@@ -216,6 +216,12 @@
   .lock-btn.alt{background:none; color:#141F3D; border-color:#141F3D;}
   .lock-btn.alt:hover{background:rgba(20,31,61,0.08);}
   .lock-btn:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
+  .class-lockmsg{background:#FFF8E1; border-left:4px solid #E1A542; padding:10px 14px; border-radius:6px; color:#3F3B30; font-size:1.02rem;}
+  .class-reg{border:none; font:inherit; font-weight:700; font-size:1.1rem; cursor:pointer;}
+  .class-reg[disabled]{opacity:0.65; cursor:wait;}
+  .class-wa{display:inline-flex; align-items:center; align-self:flex-start; margin-top:10px; padding:11px 22px; border-radius:10px; border:2px solid #14633A; color:#14633A; font-weight:700; font-size:1.05rem; text-decoration:none;}
+  .class-wa:hover{background:#14633A; color:#fff;}
+  .class-wa:focus-visible{outline:3px solid #14633A; outline-offset:3px;}
   .class-nolink{margin-top:auto; font-weight:600; color:#0F5C55; font-size:1.05rem;}
   .class-join:hover{background:#F0C878;}
   .class-join:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
@@ -444,6 +450,71 @@
   .rec-watch svg{width:20px; height:20px;}
   .rec-empty{padding:22px; border:1.5px dashed rgba(20,31,61,0.3); border-radius:14px; background:#FBF8EF; font-size:1.08rem; color:#5A5648;}
 
+
+  /* ---------- Class materials: course cards, course page, PDF viewer ---------- */
+  .mat-band{padding:64px 24px; background:#fff; scroll-margin-top:12px;}
+  .mat-cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:18px;}
+  .mat-card{font:inherit; text-align:left; background:#F7F1E3; border:2px solid rgba(20,31,61,0.15); border-radius:14px; padding:22px; cursor:pointer; display:flex; flex-direction:column; gap:6px;}
+  .mat-card:hover{border-color:#0F5C55;}
+  .mat-card:focus-visible{outline:3px solid #0F5C55; outline-offset:3px;}
+  .mat-card b{font-size:1.25rem; color:#141F3D; line-height:1.3;}
+  .mat-card span{font-size:1rem; color:#5A5648;}
+  .mat-card em{font-style:normal; margin-top:8px; font-weight:700; color:#0F5C55;}
+  .mat-reg-title{margin:26px 0 12px; font-size:1.3rem; color:#141F3D;}
+  .mat-reg{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px;}
+  .mat-regcard{background:#fff; border:2px solid rgba(20,31,61,0.15); border-radius:14px; padding:18px; display:flex; flex-direction:column; align-items:flex-start; gap:10px;}
+  .mat-regcard b{font-size:1.15rem; color:#141F3D; line-height:1.3;}
+  .mat-state{color:#0F5C55; font-weight:700;}
+  .mat-top{display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:18px;}
+  .mat-back{font:inherit; font-weight:700; font-size:1rem; background:none; border:2px solid #141F3D; color:#141F3D; border-radius:10px; padding:8px 16px; cursor:pointer;}
+  .mat-back:hover{background:rgba(20,31,61,0.08);}
+  .mat-top h3{margin:0; font-size:1.5rem; color:#141F3D;}
+  .mat-layout{display:grid; grid-template-columns:minmax(280px,360px) 1fr; gap:24px; align-items:start;}
+  .mat-side{background:#F7F1E3; border:1.5px solid rgba(20,31,61,0.15); border-radius:14px; padding:14px; max-height:78vh; overflow-y:auto;}
+  .mat-side .rec-label{margin:4px 4px 8px;}
+  .mat-side .batch-row{gap:8px; margin-bottom:14px;}
+  .mat-side .batch-chip{min-width:0; padding:8px 14px;}
+  .mat-mod{background:#fff; border:1.5px solid rgba(20,31,61,0.12); border-radius:10px; margin-bottom:8px; overflow:hidden;}
+  .mat-mod summary{cursor:pointer; list-style:none; padding:12px 14px; font-weight:700; font-size:1.05rem; color:#141F3D; display:flex; justify-content:space-between; gap:10px; align-items:center;}
+  .mat-mod summary::-webkit-details-marker{display:none;}
+  .mat-mod summary::after{content:"+"; font-size:1.4rem; color:#0F5C55; line-height:1;}
+  .mat-mod[open] summary::after{content:"\2013";}
+  .mat-mod summary small{font-weight:600; color:#5A5648; font-size:0.88rem; margin-left:auto; margin-right:8px;}
+  .mat-mod summary:focus-visible{outline:3px solid #0F5C55; outline-offset:-3px;}
+  .mat-file{display:block; width:100%; text-align:left; font:inherit; background:none; border:none; border-top:1px solid rgba(20,31,61,0.1); padding:11px 14px; cursor:pointer; color:#1B1B1B;}
+  .mat-file:hover{background:#FBF8EF;}
+  .mat-file.on{background:#E8F2F0; box-shadow:inset 4px 0 0 #0F5C55;}
+  .mat-file:focus-visible{outline:3px solid #0F5C55; outline-offset:-3px;}
+  .mat-file b{display:block; font-weight:600; font-size:1rem; line-height:1.35;}
+  .mat-file span{display:block; font-size:0.86rem; color:#5A5648; margin-top:2px;}
+  .mat-viewer{background:#fff; border:1.5px solid rgba(20,31,61,0.15); border-radius:14px; overflow:hidden; min-width:0;}
+  .mat-vhead{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 16px; border-bottom:1px solid rgba(20,31,61,0.12);}
+  .mat-vtitle{flex:1; min-width:180px; font-size:1.2rem; font-weight:700; color:#141F3D; line-height:1.3;}
+  .mat-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .mat-btn{font:inherit; font-weight:700; font-size:0.98rem; padding:8px 16px; border-radius:10px; border:2px solid #141F3D; background:none; color:#141F3D; cursor:pointer;}
+  .mat-btn:hover{background:rgba(20,31,61,0.08);}
+  .mat-btn.main{background:#E1A542; border-color:#E1A542;}
+  .mat-btn.main:hover{background:#F0C878; border-color:#F0C878;}
+  .mat-btn[disabled]{opacity:0.5; cursor:not-allowed;}
+  .mat-btn:focus-visible{outline:3px solid #0F5C55; outline-offset:2px;}
+  .mat-bar{display:flex; align-items:center; gap:10px; padding:8px 16px; background:#141F3D; color:#F7F1E3; font-size:0.98rem;}
+  .mat-bar .mat-page{flex:1; text-align:center; font-weight:600;}
+  .mat-bar button{font:inherit; font-weight:700; background:rgba(247,241,227,0.12); color:#F7F1E3; border:1px solid rgba(247,241,227,0.35); border-radius:8px; min-width:40px; padding:4px 10px; cursor:pointer;}
+  .mat-bar button:hover{background:rgba(247,241,227,0.25);}
+  .mat-pages{height:72vh; overflow:auto; background:#3A3F4B; padding:12px; position:relative;}
+  .mat-pg{margin:0 auto 12px; background:#fff; box-shadow:0 2px 10px rgba(0,0,0,0.35);}
+  .mat-pg canvas{display:block;}
+  .mat-msg{padding:34px 22px; color:#F7F1E3; font-size:1.08rem; text-align:center; line-height:1.6;}
+  .mat-pages iframe{width:100%; height:100%; border:0; background:#fff;}
+  .mat-err{color:#B3261E; font-weight:600; padding:10px 16px; font-size:0.98rem;}
+  .mat-viewer:fullscreen{border-radius:0;} .mat-viewer:fullscreen .mat-pages{height:calc(100vh - 150px);}
+  @media (max-width:860px){
+    .mat-band{padding:48px 16px;}
+    .mat-layout{grid-template-columns:1fr;}
+    .mat-side{max-height:none;}
+    .mat-pages{height:70vh;}
+  }
+
   /* phone arrangement of the top-right items (kept last so it wins) */
   @media (max-width:560px){
     .bar-right{gap:12px 14px;}
@@ -525,17 +596,26 @@
     <div class="classes-wrap">
       <div class="kicker">Zoom classes</div>
       <h2>Join a Class in Zoom</h2>
-      <p class="classes-note">Tap <b>Join in Zoom</b> on your class. Or open the Zoom app, tap <b>Join</b>, and type the <b>Meeting ID</b> and <b>Password</b> shown on the class card. If a card shows neither, please check our WhatsApp group.</p>
+      <p class="classes-note">Every class is listed below. To join one, tap <b>Register for this course</b> on its card. Then its <b>Zoom link</b>, <b>Meeting ID</b>, <b>password</b> and <b>WhatsApp community</b> appear on the card. If a card shows no link, please check our WhatsApp group.</p>
       <div class="class-grid" id="classList" aria-live="polite"></div>
     </div>
   </section>
 
   <section class="rec-band" id="recordings">
     <div class="rec-wrap">
-      <div class="kicker">Shrimad Bhagavad Gita</div>
+      <div class="kicker">Recorded classes</div>
       <h2>Class Recordings</h2>
-      <p class="rec-note">Choose a batch to watch its recorded classes, chapter by chapter. Every registered devotee can watch the recordings of every batch.</p>
+      <p class="rec-note">Choose a course and a batch to watch its recorded classes. Every registered devotee can watch the recordings of every batch.</p>
       <div id="recBody" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="mat-band" id="materials">
+    <div class="rec-wrap">
+      <div class="kicker">Study materials</div>
+      <h2>Class Materials</h2>
+      <p class="rec-note">Choose your course to open its PDF handouts. You can read them here, download them and print them. They are for the use of registered devotees only.</p>
+      <div id="matBody" aria-live="polite"></div>
     </div>
   </section>
 
@@ -854,14 +934,389 @@ const FIREBASE_CONFIG = {
 
 <script>
 (function(){
-  /* Class recordings of the Shrimad Bhagavad Gita batches. They come from the Sabha's recordings Google Sheet,
-     through a small script attached to that sheet (recordings-script.gs). The script gives them only to a
-     logged-in devotee. Update the sheet and this page shows the change by itself (within about 10 minutes).
-     Paste the script's web address between the quotes after you deploy it. */
+  /* Class materials: PDF files kept in a PRIVATE Google Drive folder, one folder for each course (and batch).
+     The same small script that serves the recordings (recordings-script.gs) hands a file over only to a
+     logged-in devotee. Upload a PDF to the right folder in Drive and it appears here within about 10 minutes. */
+  var API_URL = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  var body = document.getElementById('matBody');
+  var state = null, courses = null, enrolled = [], regList = [], communities = [], current = null, pickBatch = {}, cacheBytes = {};
+  var LOCKED = 'The class materials are for registered devotees. Please login, or register if you are new.';
+  var V = null;                                   /* the open viewer: elements, the file, the pdf */
+
+  function box(text, locked){
+    body.innerHTML = '';
+    var d = document.createElement('div'); d.className = 'class-msg' + (locked ? ' class-locked' : '');
+    if(!locked){ d.textContent = text; body.appendChild(d); return; }
+    var p = document.createElement('p'); p.textContent = text;
+    var row = document.createElement('div'); row.className = 'class-lock-actions';
+    var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'lock-btn'; b1.textContent = 'Login';
+    var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'lock-btn alt'; b2.textContent = 'Register';
+    b1.addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('login'); });
+    b2.addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('signup'); });
+    row.appendChild(b1); row.appendChild(b2); d.appendChild(p); d.appendChild(row); body.appendChild(d);
+  }
+  function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+  function natural(a, b){ return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }); }
+  function sizeText(n){ n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+
+  /* ---------- the list of courses, batches and modules ---------- */
+  function build(files){
+    var list = [], by = {};
+    files.forEach(function(f){
+      var name = String(f.course || 'General');
+      var c = by[name]; if(!c){ c = by[name] = { name: name, count: 0, batches: {} }; list.push(c); }
+      var n = parseInt(f.batch, 10) || 0;
+      var b = c.batches[n] || (c.batches[n] = { n: n, sections: {} });
+      var sn = String(f.section || '');
+      (b.sections[sn] = b.sections[sn] || []).push({ id: f.id, name: String(f.name || 'PDF'), size: f.size });
+      c.count++;
+    });
+    function mods(b){
+      return Object.keys(b.sections).sort(function(x, y){ return (x === '' ? -1 : y === '' ? 1 : natural(x, y)); }).map(function(k){
+        return { name: k || 'Handouts', items: b.sections[k].sort(function(x, y){ return natural(x.name, y.name); }) };
+      });
+    }
+    list.forEach(function(c){
+      c.common = c.batches[0] ? mods(c.batches[0]) : [];
+      c.nums = Object.keys(c.batches).map(Number).filter(function(n){ return n > 0; }).sort(function(a, b){ return b - a; });
+      c.byBatch = {}; c.nums.forEach(function(n){ c.byBatch[n] = mods(c.batches[n]); });
+    });
+    list.sort(function(a, b){ return (a.name === 'General') - (b.name === 'General'); });
+    return list;
+  }
+
+  /* ---------- getting a PDF ---------- */
+  async function getBytes(id){
+    if(cacheBytes[id]) return cacheBytes[id];
+    var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+    if(!token) throw new Error('Please login again.');
+    var r = await fetch(API_URL + '?action=file&id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(token));
+    if(!r.ok) throw new Error('The file could not be fetched right now.');
+    var j = await r.json();
+    if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'The file could not be fetched right now.');
+    var bin = atob(j.data), bytes = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    cacheBytes[id] = bytes;
+    return bytes;
+  }
+  function blobOf(bytes){ return new Blob([bytes], { type: 'application/pdf' }); }
+
+  var pdfJsLoading = null;
+  function loadPdfJs(){
+    if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if(pdfJsLoading) return pdfJsLoading;
+    pdfJsLoading = new Promise(function(resolve, reject){
+      var s = document.createElement('script'); s.src = PDFJS_URL; s.async = true;
+      s.onload = function(){ if(window.pdfjsLib){ try{ window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; }catch(e){} resolve(window.pdfjsLib); } else reject(new Error('viewer missing')); };
+      s.onerror = function(){ pdfJsLoading = null; reject(new Error('viewer could not load')); };
+      document.head.appendChild(s);
+    });
+    return pdfJsLoading;
+  }
+
+  /* ---------- the PDF viewer ---------- */
+  function closeDoc(){ if(V && V.doc){ try{ V.doc.destroy(); }catch(e){} } if(V && V.io){ V.io.disconnect(); } if(V){ V.doc = null; V.io = null; V.pages = []; } }
+
+  function layoutPages(){
+    var w = Math.max(240, (V.pagesEl.clientWidth - 24)) * V.zoom;
+    V.cssW = w;
+    V.pages.forEach(function(p){ p.style.width = w + 'px'; p.style.height = (w * V.ratio) + 'px'; p.innerHTML = ''; p.removeAttribute('data-done'); });
+    if(V.io){ V.io.disconnect(); V.pages.forEach(function(p){ V.io.observe(p); }); }
+  }
+
+  function renderPage(n, holder){
+    if(!V || !V.doc || holder.getAttribute('data-done')) return;
+    holder.setAttribute('data-done', '1');
+    var doc = V.doc;
+    doc.getPage(n).then(function(page){
+      if(V.doc !== doc) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2), cssW = V.cssW;
+      var vp0 = page.getViewport({ scale: 1 });
+      var vp = page.getViewport({ scale: (cssW / vp0.width) * dpr });
+      var canvas = document.createElement('canvas');
+      canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+      canvas.style.width = cssW + 'px'; canvas.style.height = (vp.height / dpr) + 'px';
+      holder.style.height = (vp.height / dpr) + 'px';
+      holder.innerHTML = ''; holder.appendChild(canvas);
+      return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    }).catch(function(){ holder.removeAttribute('data-done'); });
+  }
+
+  function updatePageNo(){
+    if(!V || !V.pages.length) return;
+    var top = V.pagesEl.scrollTop + 40, n = 1;
+    for(var i = 0; i < V.pages.length; i++){ if(V.pages[i].offsetTop + V.pages[i].offsetHeight > top){ n = i + 1; break; } n = i + 1; }
+    V.pageEl.textContent = 'Page ' + n + ' / ' + V.pages.length;
+  }
+
+  async function showPdf(f){
+    closeDoc();
+    V.file = f; V.zoom = 1;
+    V.titleEl.textContent = f.name; V.errEl.textContent = '';
+    V.pagesEl.innerHTML = ''; V.pagesEl.appendChild(el('div', 'mat-msg', 'Preparing your PDF…'));
+    V.pageEl.textContent = '';
+    ['dl', 'pr', 'zo', 'zi', 'fs'].forEach(function(k){ V[k].disabled = true; });
+    var bytes;
+    try{ bytes = await getBytes(f.id); }
+    catch(err){ V.pagesEl.innerHTML = ''; V.pagesEl.appendChild(el('div', 'mat-msg', 'This file could not be opened.')); V.errEl.textContent = err && err.message ? err.message : ''; return; }
+    if(V.file !== f) return;                       /* another file was chosen meanwhile */
+    V.bytes = bytes; V.dl.disabled = false; V.pr.disabled = false;
+    try{
+      var lib = await loadPdfJs();
+      var doc = await lib.getDocument({ data: bytes.slice(0) }).promise;
+      if(V.file !== f){ try{ doc.destroy(); }catch(e){} return; }
+      V.doc = doc;
+      var first = await doc.getPage(1), vp = first.getViewport({ scale: 1 });
+      V.ratio = vp.height / vp.width;
+      V.pagesEl.innerHTML = ''; V.pages = [];
+      for(var i = 1; i <= doc.numPages; i++){
+        var h = el('div', 'mat-pg'); h.setAttribute('data-n', String(i)); V.pagesEl.appendChild(h); V.pages.push(h);
+      }
+      V.io = new IntersectionObserver(function(entries){
+        entries.forEach(function(en){ if(en.isIntersecting) renderPage(parseInt(en.target.getAttribute('data-n'), 10), en.target); });
+      }, { root: V.pagesEl, rootMargin: '400px 0px' });
+      layoutPages(); updatePageNo();
+      V.zo.disabled = false; V.zi.disabled = false; V.fs.disabled = !V.root.requestFullscreen;
+    }catch(e){
+      /* the page viewer could not start: show the PDF with the browser's own viewer instead */
+      V.pagesEl.innerHTML = '';
+      var url = URL.createObjectURL(blobOf(bytes));
+      var fr = document.createElement('iframe'); fr.src = url; fr.title = f.name;
+      V.pagesEl.appendChild(fr);
+      V.pageEl.textContent = 'If you do not see the PDF, tap Download.';
+    }
+  }
+
+  function download(){
+    if(!V || !V.bytes) return;
+    var url = URL.createObjectURL(blobOf(V.bytes)), a = document.createElement('a');
+    a.href = url; a.download = V.file.name.replace(/[\\/:*?"<>|]+/g, ' ') + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 120000);
+  }
+  function printPdf(){
+    if(!V || !V.bytes) return;
+    var url = URL.createObjectURL(blobOf(V.bytes));
+    var fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    fr.src = url;
+    fr.onload = function(){
+      try{ fr.contentWindow.focus(); fr.contentWindow.print(); }
+      catch(e){ window.open(url, '_blank'); }
+    };
+    document.body.appendChild(fr);
+    setTimeout(function(){ try{ fr.remove(); URL.revokeObjectURL(url); }catch(e){} }, 120000);
+  }
+  function setZoom(delta){
+    if(!V || !V.doc) return;
+    V.zoom = Math.min(2.5, Math.max(0.6, Math.round((V.zoom + delta) * 100) / 100));
+    layoutPages(); updatePageNo();
+  }
+
+  /* ---------- the screens ---------- */
+  function regOptions(){ return regList.filter(function(c){ return c.status !== 'approved'; }); }
+
+  /* a devotee registers for a course: the Sabha's sheet gets a new row by itself */
+  async function enrol(name, btn, msgEl){
+    msgEl.textContent = ''; btn.disabled = true; btn.textContent = 'Registering…';
+    try{
+      var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+      if(!token) throw new Error('Please login again.');
+      var r = await fetch(API_URL + '?action=enrol&course=' + encodeURIComponent(name) + '&token=' + encodeURIComponent(token));
+      var j = await r.json();
+      if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'We could not register you right now. Please try again.');
+      await load();
+    }catch(err){
+      btn.disabled = false; btn.textContent = 'Register';
+      msgEl.textContent = err && err.message ? err.message : 'We could not register you right now. Please try again.';
+    }
+  }
+
+  function renderCourses(){
+    closeDoc(); V = null; current = null;
+    body.innerHTML = '';
+    var opts = regOptions(), have = enrolled.length > 0;
+    if(have && courses.length === 1 && !opts.length){ openCourse(courses[0].name); return; }
+    if(have && !courses.length && !opts.length){ box('No class materials have been added yet. Please check back soon.'); return; }
+    if(!have){
+      var n = el('div', 'class-msg');
+      n.appendChild(el('p', null, opts.length
+        ? 'You have not registered for a course yet. Choose a course below and tap Register. Its PDF handouts will then appear here.'
+        : 'You are not registered for any course yet, so no course materials are shown. Please tell us the mobile number or email you used to log in on this website, and we will add you. Call +91 98418 11210 or write to shrikrishnabhaktasabha2020@gmail.com.'));
+      body.appendChild(n);
+    }
+    if(courses.length){
+      if(have) body.appendChild(el('h4', 'mat-reg-title', 'Your courses'));
+      var grid = el('div', 'mat-cards');
+      courses.forEach(function(c){
+        var b = el('button', 'mat-card'); b.type = 'button';
+        b.appendChild(el('b', null, c.name));
+        b.appendChild(el('span', null, c.count + (c.count === 1 ? ' PDF file' : ' PDF files')));
+        b.appendChild(el('em', null, 'Open course materials →'));
+        b.addEventListener('click', function(){ openCourse(c.name); });
+        grid.appendChild(b);
+      });
+      body.appendChild(grid);
+    }
+    if(opts.length){
+      body.appendChild(el('h4', 'mat-reg-title', 'Register for a course'));
+      var rg = el('div', 'mat-reg');
+      opts.forEach(function(c){
+        var card = el('div', 'mat-regcard');
+        card.appendChild(el('b', null, c.name));
+        var msg = el('div', 'mat-err'); msg.setAttribute('role', 'alert');
+        if(c.status === 'pending'){
+          card.appendChild(el('span', 'mat-state', 'Registered. Waiting for approval.'));
+        } else {
+          var btn = el('button', 'mat-btn main', 'Register'); btn.type = 'button';
+          btn.setAttribute('aria-label', 'Register for ' + c.name);
+          btn.addEventListener('click', function(){ enrol(c.name, btn, msg); });
+          card.appendChild(btn);
+        }
+        card.appendChild(msg); rg.appendChild(card);
+      });
+      body.appendChild(rg);
+    }
+  }
+
+  function openCourse(name){
+    current = name;
+    var c = courses.filter(function(x){ return x.name === name; })[0];
+    closeDoc(); body.innerHTML = '';
+
+    var top = el('div', 'mat-top');
+    if(courses.length > 1){
+      var back = el('button', 'mat-back', '← All courses'); back.type = 'button';
+      back.addEventListener('click', renderCourses); top.appendChild(back);
+    }
+    top.appendChild(el('h3', null, c.name));
+    var key = c.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    communities.forEach(function(m){
+      if(String(m.course || '').toLowerCase().replace(/[^a-z0-9]/g, '') === key){
+        var wa = el('a', 'class-wa', 'Join the WhatsApp community'); wa.href = m.url; wa.target = '_blank'; wa.rel = 'noopener';
+        wa.style.marginTop = '0'; top.appendChild(wa);
+      }
+    });
+    body.appendChild(top);
+
+    var layout = el('div', 'mat-layout');
+    var side = el('aside', 'mat-side'); side.setAttribute('aria-label', 'PDF files of ' + c.name);
+    var viewer = el('div', 'mat-viewer');
+    layout.appendChild(side); layout.appendChild(viewer); body.appendChild(layout);
+
+    /* viewer shell */
+    var head = el('div', 'mat-vhead'), title = el('div', 'mat-vtitle', 'Choose a PDF from the list');
+    var acts = el('div', 'mat-actions');
+    function mk(label, cls, fn){ var b = el('button', 'mat-btn ' + cls, label); b.type = 'button'; b.addEventListener('click', fn); b.disabled = true; acts.appendChild(b); return b; }
+    var dl = mk('Download', 'main', download), pr = mk('Print', '', printPdf), fs = mk('Full screen', '', function(){ if(V.root.requestFullscreen) V.root.requestFullscreen(); });
+    head.appendChild(title); head.appendChild(acts);
+    var bar = el('div', 'mat-bar');
+    var zo = el('button', null, '−'); zo.type = 'button'; zo.setAttribute('aria-label', 'Zoom out'); zo.disabled = true;
+    var pg = el('div', 'mat-page', '');
+    var zi = el('button', null, '+'); zi.type = 'button'; zi.setAttribute('aria-label', 'Zoom in'); zi.disabled = true;
+    zo.addEventListener('click', function(){ setZoom(-0.2); }); zi.addEventListener('click', function(){ setZoom(0.2); });
+    bar.appendChild(zo); bar.appendChild(pg); bar.appendChild(zi);
+    var pages = el('div', 'mat-pages'); pages.appendChild(el('div', 'mat-msg', 'Choose a PDF from the list to read it here.'));
+    var err = el('div', 'mat-err'); err.setAttribute('role', 'alert');
+    viewer.appendChild(head); viewer.appendChild(bar); viewer.appendChild(pages); viewer.appendChild(err);
+    V = { root: viewer, titleEl: title, pagesEl: pages, pageEl: pg, errEl: err, dl: dl, pr: pr, fs: fs, zo: zo, zi: zi, doc: null, io: null, pages: [], zoom: 1, file: null, bytes: null };
+    pages.addEventListener('scroll', function(){ if(V && !V.tick){ V.tick = true; requestAnimationFrame(function(){ if(V) V.tick = false; updatePageNo(); }); } });
+    window.addEventListener('resize', function(){ if(V && V.doc && V.root.isConnected) layoutPages(); });
+
+    /* the list on the left: batch buttons, then modules */
+    function drawSide(){
+      side.innerHTML = '';
+      var sel = null;
+      if(c.nums.length){
+        var bid = pickBatch[c.name] || String(c.nums[0]);
+        if(!c.byBatch[bid]) bid = String(c.nums[0]);
+        pickBatch[c.name] = bid; sel = bid;
+        side.appendChild(el('p', 'rec-label', 'Choose your batch'));
+        var row = el('div', 'batch-row');
+        c.nums.forEach(function(n){
+          var b = el('button', 'batch-chip' + (String(n) === bid ? ' on' : '')); b.type = 'button';
+          b.appendChild(el('b', null, 'Batch ' + n)); b.setAttribute('aria-pressed', String(n) === bid ? 'true' : 'false');
+          b.addEventListener('click', function(){ pickBatch[c.name] = String(n); drawSide(); });
+          row.appendChild(b);
+        });
+        side.appendChild(row);
+      }
+      var groups = [];
+      function named(m, nm){ return { name: nm, items: m.items }; }
+      if(c.common.length) groups = groups.concat(c.common.map(function(m){ return { m: (c.nums.length && m.name === 'Handouts') ? named(m, 'For every batch') : m }; }));
+      if(sel) groups = groups.concat(c.byBatch[sel].map(function(m){ return { m: m.name === 'Handouts' ? named(m, 'Batch ' + sel + ' handouts') : m }; }));
+      if(!groups.length){ side.appendChild(el('p', 'rec-sub', 'No PDF files here yet.')); return; }
+      groups.forEach(function(g, gi){
+        var d = el('details', 'mat-mod'); if(groups.length === 1 || gi === 0) d.open = true;
+        var sm = el('summary'); sm.appendChild(el('span', null, g.m.name));
+        sm.appendChild(el('small', null, g.m.items.length + (g.m.items.length === 1 ? ' file' : ' files'))); d.appendChild(sm);
+        g.m.items.forEach(function(f){
+          var b = el('button', 'mat-file' + (V && V.file && V.file.id === f.id ? ' on' : '')); b.type = 'button';
+          b.appendChild(el('b', null, f.name)); b.appendChild(el('span', null, 'PDF · ' + sizeText(f.size)));
+          b.addEventListener('click', function(){
+            Array.prototype.forEach.call(side.querySelectorAll('.mat-file.on'), function(x){ x.classList.remove('on'); });
+            b.classList.add('on'); showPdf(f);
+            if(window.matchMedia('(max-width:860px)').matches) viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          d.appendChild(b);
+        });
+        side.appendChild(d);
+      });
+    }
+    drawSide();
+  }
+
+  async function load(){
+    box('Loading class materials…');
+    try{
+      var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+      if(!token) throw new Error('no login token on this page');
+      var r = await fetch(API_URL + '?action=materials&token=' + encodeURIComponent(token));
+      if(!r.ok) throw new Error('the script answered with status ' + r.status);
+      var j = await r.json();
+      if(!j || !j.ok){
+        if(j && /MATERIALS_FOLDER_ID|Course Access/.test(String(j.error || ''))){ box('The class materials are being set up. Please check back soon.'); return; }
+        throw new Error(((j && j.error) || 'not ok') + ((j && j.detail) ? ' - ' + j.detail : ''));
+      }
+      enrolled = j.enrolled || []; communities = j.communities || []; courses = build(j.files || []);
+      regList = [];
+      try{
+        var rr = await fetch(API_URL + '?action=courses&token=' + encodeURIComponent(token));
+        var jj = await rr.json(); if(jj && jj.ok) regList = jj.courses || [];
+      }catch(e){}
+      renderCourses();
+    }catch(err){
+      box('We could not load the class materials right now. Please try again a little later.');
+      var d = el('small', 'rec-detail', 'Details: ' + (err && err.message ? err.message : 'unknown'));
+      if(body.firstChild) body.firstChild.appendChild(d);
+    }
+  }
+
+  window.skbsReloadMaterials = function(){ if(state) load(); };
+  (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(loggedIn){
+    if(loggedIn === state) return;
+    state = loggedIn;
+    if(loggedIn) load(); else { closeDoc(); V = null; cacheBytes = {}; box(LOCKED, true); }
+  });
+  box('Checking your login…');
+  setTimeout(function(){ if(state === null){ state = false; box(LOCKED, true); } }, 5000);
+})();
+</script>
+
+<script>
+(function(){
+  /* Class recordings. They come from the Sabha's recordings Google Sheet, through a small script attached to that
+     sheet (recordings-script.gs). That script reads the sheet's tabs and the YouTube playlists listed on the
+     "Website Settings" tab, and gives them only to a logged-in devotee. Update the sheet or a playlist and this page
+     shows the change by itself (within about 10 minutes). */
   var REC_API_URL = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var DEFAULT_COURSE = 'Shrimad Bhagavad Gita';
 
   var body = document.getElementById('recBody');
-  var state = null, data = null, pickBatch = null, pickGroup = {};
+  var state = null, data = null, pickCourse = null, pickBatch = {}, pickGroup = {};
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   var LOCKED = 'The class recordings are for registered devotees. Please login, or register if you are new.';
 
@@ -880,27 +1335,34 @@ const FIREBASE_CONFIG = {
 
   function natural(a, b){ return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' }); }
 
-  /* the feed is a list of groups: one per teacher tab, each with rows [chapter, order, session, shlokas, link] */
+  /* the feed is a list of groups, one per teacher tab or playlist:
+     { course, batch, teacher, language, rows: [ [chapter, order, session, shlokas, link, title?], ... ] } */
   function build(feed){
-    var batches = {};
+    var courses = [], byName = {};
     feed.forEach(function(g, gi){
-      var n = parseInt(g.batch, 10); if(!n) return;
-      var b = batches[n] || (batches[n] = { n: n, groups: [] });
+      var name = String(g.course || DEFAULT_COURSE).trim();
+      var c = byName[name];
+      if(!c){ c = byName[name] = { name: name, batches: {} }; courses.push(c); }
+      var n = parseInt(g.batch, 10) || 0;
+      var b = c.batches[n] || (c.batches[n] = { n: n, groups: [] });
       var chapters = {}, idx = 0;
       (g.rows || []).forEach(function(r){
         var link = String(r[4] || '').trim(); if(!/^https:\/\//i.test(link)) return;
-        var name = String(r[0] || 'Recordings');
-        var c = chapters[name] || (chapters[name] = { name: name, order: Number(r[1]) || 0, items: [] });
-        c.items.push({ session: String(r[2] || ''), range: String(r[3] || ''), link: link, idx: idx++ });
+        var cn = String(r[0] || 'Recordings');
+        var ch = chapters[cn] || (chapters[cn] = { name: cn, order: Number(r[1]) || 0, items: [] });
+        ch.items.push({ session: String(r[2] || ''), range: String(r[3] || ''), link: link, title: String(r[5] || ''), idx: idx++ });
       });
       var list = Object.keys(chapters).map(function(k){ return chapters[k]; });
       if(!list.length) return;
       list.sort(function(x, y){ return (x.order - y.order) || natural(x.name, y.name); });
       var label = [String(g.teacher || '').trim(), String(g.language || '').trim()].filter(Boolean).join(' · ');
-      b.groups.push({ id: n + '-' + gi, label: label || ('Group ' + (b.groups.length + 1)), chapters: list, count: idx });
+      b.groups.push({ id: name + '|' + n + '|' + gi, label: label || ('Group ' + (b.groups.length + 1)), chapters: list });
     });
-    return Object.keys(batches).map(Number).sort(function(a, b){ return b - a; })
-      .map(function(n){ return batches[n]; }).filter(function(b){ return b.groups.length; });
+    courses.forEach(function(c){
+      c.list = Object.keys(c.batches).map(Number).sort(function(a, b){ return b - a; })
+        .map(function(n){ return c.batches[n]; }).filter(function(b){ return b.groups.length; });
+    });
+    return courses.filter(function(c){ return c.list.length; });
   }
 
   function rangeText(r){
@@ -910,42 +1372,55 @@ const FIREBASE_CONFIG = {
     return r;
   }
 
-  function render(){
-    body.innerHTML = '';
-    if(!data.length){ box('No recordings have been added yet. Please check back soon.'); return; }
-    if(pickBatch === null || !data.some(function(b){ return b.n === pickBatch; })) pickBatch = data[0].n;
-
-    var row = document.createElement('div'); row.className = 'batch-row'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Choose a batch');
-    data.forEach(function(b){
-      var c = document.createElement('button'); c.type = 'button'; c.className = 'batch-chip' + (b.n === pickBatch ? ' on' : '');
-      c.setAttribute('aria-pressed', b.n === pickBatch ? 'true' : 'false');
-      var t = document.createElement('b'); t.textContent = 'Batch ' + b.n; c.appendChild(t);
-      var s = document.createElement('span'); s.textContent = b.groups.length === 1 ? b.groups[0].label : (b.groups.length + ' teacher groups'); c.appendChild(s);
-      c.addEventListener('click', function(){ pickBatch = b.n; render(); });
+  function chips(labelText, items, current, onPick, cls){
+    if(labelText){ var lab = document.createElement('p'); lab.className = 'rec-label'; lab.textContent = labelText; body.appendChild(lab); }
+    var row = document.createElement('div'); row.className = cls; row.setAttribute('role', 'group'); row.setAttribute('aria-label', labelText || 'Choose');
+    items.forEach(function(it){
+      var c = document.createElement('button'); c.type = 'button';
+      var on = it.id === current;
+      if(cls === 'batch-row'){
+        c.className = 'batch-chip' + (on ? ' on' : '');
+        var t = document.createElement('b'); t.textContent = it.title; c.appendChild(t);
+        if(it.sub){ var s = document.createElement('span'); s.textContent = it.sub; c.appendChild(s); }
+      } else { c.className = 'group-chip' + (on ? ' on' : ''); c.textContent = it.title; }
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      c.addEventListener('click', function(){ onPick(it.id); render(); });
       row.appendChild(c);
     });
     body.appendChild(row);
+  }
 
-    var cur = data.filter(function(b){ return b.n === pickBatch; })[0];
-    var gid = pickGroup[cur.n];
-    var group = cur.groups.filter(function(g){ return g.id === gid; })[0] || cur.groups[0];
-    pickGroup[cur.n] = group.id;
+  function render(){
+    body.innerHTML = '';
+    if(!data.length){ box('No recordings have been added yet. Please check back soon.'); return; }
+    if(pickCourse === null || !data.some(function(c){ return c.name === pickCourse; })) pickCourse = data[0].name;
+    var course = data.filter(function(c){ return c.name === pickCourse; })[0];
 
-    if(cur.groups.length > 1){
-      var lab = document.createElement('p'); lab.className = 'rec-label'; lab.textContent = 'Choose the teacher group'; body.appendChild(lab);
-      var gr = document.createElement('div'); gr.className = 'group-row'; gr.setAttribute('role', 'group'); gr.setAttribute('aria-label', 'Choose the teacher group');
-      cur.groups.forEach(function(g){
-        var c = document.createElement('button'); c.type = 'button'; c.className = 'group-chip' + (g.id === group.id ? ' on' : '');
-        c.setAttribute('aria-pressed', g.id === group.id ? 'true' : 'false'); c.textContent = g.label;
-        c.addEventListener('click', function(){ pickGroup[cur.n] = g.id; render(); });
-        gr.appendChild(c);
-      });
-      body.appendChild(gr);
+    if(data.length > 1){
+      chips('Choose a course', data.map(function(c){ return { id: c.name, title: c.name }; }), course.name, function(id){ pickCourse = id; }, 'group-row');
+    }
+
+    var bid = pickBatch[course.name];
+    var batch = course.list.filter(function(b){ return String(b.n) === String(bid); })[0] || course.list[0];
+    pickBatch[course.name] = String(batch.n);
+    var hasBatches = course.list.some(function(b){ return b.n > 0; });
+    if(hasBatches){
+      chips('', course.list.map(function(b){
+        return { id: String(b.n), title: b.n > 0 ? 'Batch ' + b.n : 'Recordings',
+                 sub: b.groups.length === 1 ? b.groups[0].label : (b.groups.length + ' teacher groups') };
+      }), String(batch.n), function(id){ pickBatch[course.name] = id; }, 'batch-row');
+    }
+
+    var gk = course.name + '|' + batch.n;
+    var group = batch.groups.filter(function(g){ return g.id === pickGroup[gk]; })[0] || batch.groups[0];
+    pickGroup[gk] = group.id;
+    if(batch.groups.length > 1){
+      chips('Choose the teacher group', batch.groups.map(function(g){ return { id: g.id, title: g.label }; }), group.id, function(id){ pickGroup[gk] = id; }, 'group-row');
     }
 
     var wrap = document.createElement('div'); wrap.className = 'rec-sections';
     group.chapters.forEach(function(ch){
-      var d = document.createElement('details');
+      var d = document.createElement('details'); if(group.chapters.length === 1) d.open = true;
       var sm = document.createElement('summary');
       var nm = document.createElement('span'); nm.textContent = ch.name;
       var ct = document.createElement('span'); ct.className = 'rec-count'; ct.textContent = ch.items.length + (ch.items.length === 1 ? ' video' : ' videos');
@@ -955,13 +1430,13 @@ const FIREBASE_CONFIG = {
         var li = document.createElement('li');
         var left = document.createElement('div'); left.className = 'rec-left';
         var t = document.createElement('span'); t.className = 'rec-title';
-        t.textContent = it.session ? ('Session ' + it.session) : ('Recording ' + (k + 1));
+        t.textContent = it.title || (it.session ? ('Session ' + it.session) : ('Recording ' + (k + 1)));
         left.appendChild(t);
         var rt = rangeText(it.range);
         if(rt){ var sub = document.createElement('span'); sub.className = 'rec-sub'; sub.textContent = rt; left.appendChild(sub); }
         var a = document.createElement('a'); a.className = 'rec-watch'; a.href = it.link; a.target = '_blank'; a.rel = 'noopener';
         a.innerHTML = PLAY + '<span>Watch</span>';
-        a.setAttribute('aria-label', 'Watch ' + ch.name + ', ' + t.textContent + (rt ? ', ' + rt : ''));
+        a.setAttribute('aria-label', 'Watch ' + t.textContent + (rt ? ', ' + rt : ''));
         li.appendChild(left); li.appendChild(a); ul.appendChild(li);
       });
       d.appendChild(ul); wrap.appendChild(d);
@@ -1592,7 +2067,7 @@ const FIREBASE_CONFIG = {
     ]},
     { title:'Class in Zoom', icon:ICON_ZOOM, items:[
       { q:'Where do I find the Zoom link for my class?',
-        a:'Log in to this website (or register if you are new), then go to the <a href="#classes">Join a Class in Zoom</a> section. Each class has its own card with the day and time, and a <b>Join in Zoom</b> button. If a card has no Join button or Meeting ID, the link is shared in our WhatsApp group.' },
+        a:'Log in to this website (or register if you are new), then go to the <a href="#classes">Join a Class in Zoom</a> section. Every class is listed there. Tap <b>Register for this course</b> on the class you wish to attend, and its Zoom link, Meeting ID and password appear on the card, together with a link to join that course’s WhatsApp community. Each class has its own card with the day and time, and a <b>Join in Zoom</b> button. If a card has no Join button or Meeting ID, the link is shared in our WhatsApp group.' },
       { q:'I am joining a class in Zoom for the first time. What do I do?',
         a:'Install the free Zoom app on your phone or computer. Then tap <b>Join in Zoom</b> on your class card. Zoom will open and ask for your name. Each class has its own way of writing the name: some classes use your <b>Roll Number followed by your registered name</b>, and some use <b>just your registered name</b>. Please look for the line <b>Name in Zoom</b> on your class card and type your name exactly that way. If your card does not show it, please check the WhatsApp group or ask your teacher. Then allow the microphone when Zoom asks, and tap <b>Join</b>.' },
 
@@ -1607,6 +2082,8 @@ const FIREBASE_CONFIG = {
         a:'Please use the link from the <a href="#classes">Join a Class in Zoom</a> section, because old links from earlier messages may no longer work. If the class has already started, the meeting is locked, so please follow it on our YouTube livestream. If Zoom says the meeting has ended, the class may be over for the day. If it still does not open, write to us at '+MAIL+' or call '+PHONE+'.' },
       { q:'Where can I watch the recordings of earlier Gita batches?',
         a:'Log in, then open the <a href="#recordings">Class Recordings</a> section. Choose a batch, then a chapter, and tap <b>Watch</b>. Every registered devotee can watch the recordings of every batch.' },
+      { q:'Where can I find the PDF handouts for my class?',
+        a:'Log in, then open the <a href="#materials">Class Materials</a> section. Choose your course, then your batch, and tap a file in the list to read it on the page. Use <b>Download</b> to save it or <b>Print</b> to print it. The handouts are for registered devotees only.' },
       { q:'How can I check my attendance for a class?',
         a:'Open the '+a(L.att,'My Attendance page')+'. Enter your Roll Number-Name, or just your Roll Number, or your full name if you do not have a Roll Number, then tap “View My Attendance”.' },
       { q:'How will I know about a new class or a change in timing?',
@@ -1770,6 +2247,24 @@ const FIREBASE_CONFIG = {
       var when = [c.day, c.time].filter(Boolean).join(' · ');
       if(when){ var w = document.createElement('div'); w.className = 'class-when'; w.textContent = when; card.appendChild(w); }
       if(c.teacher){ var t = document.createElement('div'); t.className = 'class-teacher'; t.textContent = 'with ' + c.teacher; card.appendChild(t); }
+      if(c.locked){
+        /* STEP 1 only: the devotee may see that the class exists, but not its Zoom details */
+        var lk = document.createElement('div'); lk.className = 'class-extra class-lockmsg';
+        lk.textContent = 'Register for this course to see the Zoom link, Meeting ID and password.';
+        card.appendChild(lk);
+        var errEl = document.createElement('div'); errEl.className = 'mat-err'; errEl.setAttribute('role', 'alert');
+        if(c.status === 'pending'){
+          var ps = document.createElement('div'); ps.className = 'class-nolink'; ps.textContent = 'Registered. Waiting for approval.'; card.appendChild(ps);
+        } else {
+          var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'class-join class-reg'; rb.textContent = 'Register for this course';
+          rb.setAttribute('aria-label', 'Register for ' + (c.course || c.name));
+          rb.addEventListener('click', function(){ enrolFromCard(c.course || c.name, rb, errEl); });
+          card.appendChild(rb);
+        }
+        card.appendChild(errEl);
+        listEl.appendChild(card);
+        return;
+      }
       if(c.note){ var n = document.createElement('div'); n.className = 'class-extra'; n.textContent = c.note; card.appendChild(n); }
       if(c.fmt){
         var f = document.createElement('div'); f.className = 'class-fmt';
@@ -1793,8 +2288,14 @@ const FIREBASE_CONFIG = {
       } else if(!c.mid){
         var hint = document.createElement('div');
         hint.className = 'class-nolink';
-        hint.textContent = 'Please check the WhatsApp group for the link.';
+        hint.textContent = 'The Zoom link for this class will be added soon.';
         card.appendChild(hint);
+      }
+      if(c.whatsapp){
+        var wa = document.createElement('a'); wa.className = 'class-wa'; wa.href = c.whatsapp; wa.target = '_blank'; wa.rel = 'noopener';
+        wa.textContent = 'Join the WhatsApp community';
+        wa.setAttribute('aria-label', 'Join the WhatsApp community of ' + (c.course || c.name));
+        card.appendChild(wa);
       }
       listEl.appendChild(card);
     });
@@ -1814,27 +2315,70 @@ const FIREBASE_CONFIG = {
       pwd: String(d.password || '').trim(),
       link: link,
       order: Number(d.order) || 0,
-      active: d.active !== false
+      active: d.active !== false,
+      course: String(d.course || '').trim(),
+      locked: !!d.locked,
+      status: String(d.status || ''),
+      whatsapp: /^https:\/\//i.test(String(d.whatsapp || '')) ? String(d.whatsapp) : ''
     };
   }
 
-  function loadFromFirebase(){
-    if(!window.skbsClassesApi){ message('We could not load the class list right now. Please check the WhatsApp group for the link.'); return; }
-    message('Loading classes…');
-    window.skbsClassesApi.list().then(function(rows){
-      var cards = rows.map(normalise).filter(function(c){ return c.active && c.name; });
-      cards.sort(function(x, y){ return (x.order - y.order) || x.name.localeCompare(y.name); });
-      renderCards(cards);
-    }).catch(function(){
-      message('We could not load the class list right now. Please check the WhatsApp group for the link.');
+  /* The Zoom classes come from the Sabha's Google Sheet, through the private script (recordings-script.gs).
+     If the sheet cannot be read, the older list kept in the Admin page is shown instead. */
+  var CLASSES_API_URL = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+
+  async function fetchSheetClasses(){
+    var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+    if(!token) throw new Error('no login token');
+    var r = await fetch(CLASSES_API_URL + '?action=classes&token=' + encodeURIComponent(token));
+    if(!r.ok) throw new Error('bad status');
+    var j = await r.json();
+    if(!j || !j.ok) throw new Error((j && j.error) || 'not ok');
+    return (j.classes || []).map(function(c, i){
+      return { name: c.name, day: c.day, time: c.time, teacher: c.teacher, name_in_zoom: c.fmt, zoom_link: c.link,
+               meeting_id: c.mid, password: c.pwd, note: c.note, order: i + 1, active: true,
+               course: c.course, locked: c.locked, status: c.status, whatsapp: c.whatsapp };
     });
+  }
+
+  function showRows(rows){
+    var cards = rows.map(normalise).filter(function(c){ return c.active && c.name; });
+    cards.sort(function(x, y){ return (x.order - y.order) || x.name.localeCompare(y.name); });
+    renderCards(cards);
+  }
+
+  function loadClasses(){
+    message('Loading classes…');
+    fetchSheetClasses().then(showRows).catch(function(err){
+      message('We could not load the class list right now. Please try again a little later.');
+      var d = document.createElement('small'); d.className = 'rec-detail';
+      d.textContent = 'Details: ' + (err && err.message ? err.message : 'unknown');
+      if(listEl.firstChild) listEl.firstChild.appendChild(d);
+    });
+  }
+
+  /* a devotee registers for a course straight from a class card; the Sabha's sheet gets a new row by itself */
+  async function enrolFromCard(course, btn, errEl){
+    errEl.textContent = ''; btn.disabled = true; btn.textContent = 'Registering…';
+    try{
+      var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+      if(!token) throw new Error('Please login again.');
+      var r = await fetch(CLASSES_API_URL + '?action=enrol&course=' + encodeURIComponent(course) + '&token=' + encodeURIComponent(token));
+      var j = await r.json();
+      if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'We could not register you right now. Please try again.');
+      loadClasses();
+      if(window.skbsReloadMaterials) window.skbsReloadMaterials();
+    }catch(err){
+      btn.disabled = false; btn.textContent = 'Register for this course';
+      errEl.textContent = err && err.message ? err.message : 'We could not register you right now. Please try again.';
+    }
   }
 
   var state = null;                       /* null = not known yet, true = logged in, false = logged out */
   (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(loggedIn){
     if(loggedIn === state) return;
     state = loggedIn;
-    if(loggedIn) loadFromFirebase(); else lockedView();
+    if(loggedIn) loadClasses(); else lockedView();
   });
 
   message('Checking your login…');
