@@ -59,6 +59,12 @@
   .form-actions{display:flex; gap:12px; margin-top:22px; flex-wrap:wrap;}
   .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#141F3D; color:#F7F1E3; padding:14px 22px; border-radius:10px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,0.35); opacity:0; pointer-events:none; transition:opacity .25s; z-index:50; max-width:92vw;}
   .toast.show{opacity:1;}
+  .admin-tabs{margin:0 0 20px;}
+  .mem-row{background:#fff; border:1.5px solid rgba(20,31,61,0.15); border-radius:12px; padding:12px 16px; margin-bottom:8px; display:grid; grid-template-columns:1.4fr 1.2fr 1fr 1fr; gap:6px 16px; align-items:center;}
+  .mem-row b{font-size:1.08rem; color:#141F3D;}
+  .mem-row span{font-size:0.98rem; color:#3F3B30; word-break:break-word;}
+  .mem-row small{display:block; color:#5A5648; font-size:0.85rem;}
+  @media (max-width:760px){ .mem-row{grid-template-columns:1fr 1fr;} }
   [hidden]{display:none !important;}
 </style>
 </head>
@@ -109,6 +115,13 @@
 
   <!-- Admin area -->
   <section id="adminArea" hidden>
+    <div class="tabs admin-tabs">
+      <button type="button" class="tab on" id="tabClasses">Zoom classes (older list)</button>
+      <button type="button" class="tab" id="tabMembers">Registered devotees</button>
+    </div>
+
+    <div id="panelClasses">
+    <p class="sub">The website now shows the Zoom classes from your Google Sheet and no longer uses this older list. You can ignore this tab.</p>
     <div class="toolbar">
       <button class="btn" type="button" id="addBtn">+ Add a class</button>
       <button class="btn alt" type="button" id="importBtn">Import from a CSV file</button>
@@ -140,6 +153,17 @@
     </section>
 
     <div id="classList"></div>
+    </div>
+
+    <!-- Registered devotees -->
+    <div id="panelMembers" hidden>
+      <div class="toolbar">
+        <input type="text" id="memSearch" placeholder="Search by name, mobile, email or state" style="max-width:420px">
+        <button class="btn" type="button" id="memCsv">Download as CSV</button>
+      </div>
+      <p class="sub" id="memCount"></p>
+      <div id="memList"></div>
+    </div>
   </section>
 </main>
 
@@ -358,6 +382,54 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
     toast(added + ' classes added.'); await loadClasses();
   });
 
+  /* ---------- tabs ---------- */
+  let members = [], membersLoaded = false;
+  function showTab(which){
+    show('panelClasses', which === 'classes'); show('panelMembers', which === 'members');
+    $('tabClasses').classList.toggle('on', which === 'classes'); $('tabMembers').classList.toggle('on', which === 'members');
+    if(which === 'members' && !membersLoaded) loadMembers().catch(() => { $('memCount').textContent = 'Could not load the devotees. Please publish the newest Firestore rules and refresh.'; });
+  }
+  $('tabClasses').onclick = () => showTab('classes');
+  $('tabMembers').onclick = () => showTab('members');
+
+  /* ---------- registered devotees ---------- */
+  const val = (x) => clean(x);
+  function login_(m){ return val(m.login_method) === 'mobile' ? val(m.mobile) : (val(m.auth_email) || val(m.email)); }
+  function phone_(m){ return val(m.mobile) || val(m.phone); }
+  async function loadMembers(){
+    const snap = await fsM.getDocs(fsM.collection(db, 'members'));
+    members = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    members.sort((a, b) => val(b.created_at).localeCompare(val(a.created_at)));
+    membersLoaded = true; renderMembers();
+  }
+  function renderMembers(){
+    const q = clean($('memSearch').value).toLowerCase();
+    const rows = members.filter(m => !q || [m.full_name, login_(m), phone_(m), m.state, m.country, m.mother_tongue].map(val).join(' ').toLowerCase().indexOf(q) >= 0);
+    $('memCount').textContent = rows.length + ' of ' + members.length + ' registered devotees';
+    const box = $('memList'); box.innerHTML = '';
+    rows.forEach(m => {
+      const r = document.createElement('div'); r.className = 'mem-row';
+      const add = (tag, text, sub) => { const c = document.createElement(tag === 'b' ? 'div' : 'div'); const e = document.createElement(tag); e.textContent = text || '-'; c.appendChild(e); if(sub){ const s = document.createElement('small'); s.textContent = sub; c.appendChild(s); } r.appendChild(c); };
+      add('b', val(m.full_name), val(m.login_method) === 'email' ? 'Email login' : 'Mobile login');
+      add('span', login_(m), val(m.login_method) === 'email' && phone_(m) ? 'Phone ' + phone_(m) : '');
+      add('span', [val(m.state), val(m.country)].filter(Boolean).join(', '), val(m.mother_tongue));
+      add('span', val(m.date_of_birth), val(m.created_at).slice(0, 10) ? 'Joined ' + val(m.created_at).slice(0, 10) : '');
+      box.appendChild(r);
+    });
+  }
+  $('memSearch').addEventListener('input', renderMembers);
+  $('memCsv').onclick = () => {
+    const head = ['Name', 'Login method', 'Login (mobile or email)', 'Phone', 'Email', 'State', 'Country', 'Mother tongue', 'Date of birth', 'Wedding anniversary', 'Joined'];
+    const esc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [head.map(esc).join(',')].concat(members.map(m => [
+      val(m.full_name), val(m.login_method), login_(m), phone_(m), val(m.auth_email) && val(m.login_method) === 'email' ? val(m.auth_email) : '',
+      val(m.state), val(m.country), val(m.mother_tongue), val(m.date_of_birth), val(m.wedding_anniversary), val(m.created_at).slice(0, 10)
+    ].map(esc).join(',')));
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'registered-devotees.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+
   /* ---------- who is logged in ---------- */
   $('copyUid').onclick = async () => {
     try{ await navigator.clipboard.writeText(current.uid); toast('User ID copied.'); }catch(e){ toast('Please select and copy the ID by hand.'); }
@@ -372,7 +444,7 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
     try{ const snap = await fsM.getDoc(fsM.doc(db, 'admins', user.uid)); isAdmin = snap.exists(); }catch(e){}
     if(!isAdmin){ $('status').textContent = ''; $('uidBox').textContent = user.uid; show('noAccess', true); return; }
     $('status').textContent = '';
-    show('adminArea', true);
+    show('adminArea', true); membersLoaded = false; members = []; showTab('members');
     try{ await loadClasses(); }catch(e){ toast('Could not load the classes. Please refresh.'); }
   });
 })();
