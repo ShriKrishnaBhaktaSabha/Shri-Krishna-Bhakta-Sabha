@@ -447,6 +447,7 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
     show('adminArea', true); membersLoaded = false; members = []; showTab('members');
     try{ await loadClasses(); }catch(e){ toast('Could not load the classes. Please refresh.'); }
   });
+ 
 })();
 </script>
 </body>
