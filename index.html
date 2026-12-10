@@ -217,6 +217,7 @@
   .lock-btn.alt:hover{background:rgba(20,31,61,0.08);}
   .lock-btn:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
   .class-lockmsg{background:#FFF8E1; border-left:4px solid #E1A542; padding:10px 14px; border-radius:6px; color:#3F3B30; font-size:1.02rem;}
+  .class-registered{font-weight:700; color:#14633A; font-size:1rem;}
   .class-reg{border:none; font:inherit; font-weight:700; font-size:1.1rem; cursor:pointer;}
   .class-reg[disabled]{opacity:0.65; cursor:wait;}
   .class-wa{display:inline-flex; align-items:center; align-self:flex-start; margin-top:10px; padding:11px 22px; border-radius:10px; border:2px solid #14633A; color:#14633A; font-weight:700; font-size:1.05rem; text-decoration:none;}
@@ -596,7 +597,7 @@
     <div class="classes-wrap">
       <div class="kicker">Zoom classes</div>
       <h2>Join a Class in Zoom</h2>
-      <p class="classes-note">Every class is listed below. To join one, tap <b>Register for this course</b> on its card. Then its <b>Zoom link</b>, <b>Meeting ID</b>, <b>password</b> and <b>WhatsApp community</b> appear on the card. If a card shows no link, please check our WhatsApp group.</p>
+      <p class="classes-note">Every class is listed below. To join one, tap <b>Register for this class</b> on its card. Then its <b>Zoom link</b>, <b>Meeting ID</b>, <b>password</b> and <b>WhatsApp community</b> appear on the card. If a card shows no link, please check our WhatsApp group.</p>
       <div class="class-grid" id="classList" aria-live="polite"></div>
     </div>
   </section>
@@ -1171,10 +1172,16 @@ const FIREBASE_CONFIG = {
         if(c.status === 'pending'){
           card.appendChild(el('span', 'mat-state', 'Registered. Waiting for approval.'));
         } else {
-          var btn = el('button', 'mat-btn main', 'Register'); btn.type = 'button';
-          btn.setAttribute('aria-label', 'Register for ' + c.name);
-          btn.addEventListener('click', function(){ enrol(c.name, btn, msg); });
-          card.appendChild(btn);
+          if(c.classCount > 0){
+            card.appendChild(el('span', 'rec-sub', 'This course has ' + (c.classCount === 1 ? 'a Zoom class' : c.classCount + ' Zoom classes') + '. Choose your class and register for it.'));
+            var go = el('a', 'mat-btn main', 'Choose your class'); go.href = '#classes'; go.style.textDecoration = 'none'; go.style.display = 'inline-block';
+            card.appendChild(go);
+          } else {
+            var btn = el('button', 'mat-btn main', 'Register'); btn.type = 'button';
+            btn.setAttribute('aria-label', 'Register for ' + c.name);
+            btn.addEventListener('click', function(){ enrol(c.name, btn, msg); });
+            card.appendChild(btn);
+          }
         }
         card.appendChild(msg); rg.appendChild(card);
       });
@@ -2067,7 +2074,7 @@ const FIREBASE_CONFIG = {
     ]},
     { title:'Class in Zoom', icon:ICON_ZOOM, items:[
       { q:'Where do I find the Zoom link for my class?',
-        a:'Log in to this website (or register if you are new), then go to the <a href="#classes">Join a Class in Zoom</a> section. Every class is listed there. Tap <b>Register for this course</b> on the class you wish to attend, and its Zoom link, Meeting ID and password appear on the card, together with a link to join that course’s WhatsApp community. Each class has its own card with the day and time, and a <b>Join in Zoom</b> button. If a card has no Join button or Meeting ID, the link is shared in our WhatsApp group.' },
+        a:'Log in to this website (or register if you are new), then go to the <a href="#classes">Join a Class in Zoom</a> section. Every class is listed there. Tap <b>Register for this class</b> on the class you wish to attend (for example the weekday or the weekend class), and its Zoom link, Meeting ID and password appear on the card, together with a link to join that course’s WhatsApp community. Each class has its own card with the day and time, and a <b>Join in Zoom</b> button. If a card has no Join button or Meeting ID, the link is shared in our WhatsApp group.' },
       { q:'I am joining a class in Zoom for the first time. What do I do?',
         a:'Install the free Zoom app on your phone or computer. Then tap <b>Join in Zoom</b> on your class card. Zoom will open and ask for your name. Each class has its own way of writing the name: some classes use your <b>Roll Number followed by your registered name</b>, and some use <b>just your registered name</b>. Please look for the line <b>Name in Zoom</b> on your class card and type your name exactly that way. If your card does not show it, please check the WhatsApp group or ask your teacher. Then allow the microphone when Zoom asks, and tap <b>Join</b>.' },
 
@@ -2250,21 +2257,22 @@ const FIREBASE_CONFIG = {
       if(c.locked){
         /* STEP 1 only: the devotee may see that the class exists, but not its Zoom details */
         var lk = document.createElement('div'); lk.className = 'class-extra class-lockmsg';
-        lk.textContent = 'Register for this course to see the Zoom link, Meeting ID and password.';
+        lk.textContent = 'Register for this class to see the Zoom link, Meeting ID and password.';
         card.appendChild(lk);
         var errEl = document.createElement('div'); errEl.className = 'mat-err'; errEl.setAttribute('role', 'alert');
         if(c.status === 'pending'){
           var ps = document.createElement('div'); ps.className = 'class-nolink'; ps.textContent = 'Registered. Waiting for approval.'; card.appendChild(ps);
         } else {
-          var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'class-join class-reg'; rb.textContent = 'Register for this course';
-          rb.setAttribute('aria-label', 'Register for ' + (c.course || c.name));
-          rb.addEventListener('click', function(){ enrolFromCard(c.course || c.name, rb, errEl); });
+          var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'class-join class-reg'; rb.textContent = 'Register for this class';
+          rb.setAttribute('aria-label', 'Register for ' + (c.course || c.name) + ', ' + (c.label || ''));
+          rb.addEventListener('click', function(){ enrolFromCard(c.course || c.name, c.label || '', rb, errEl); });
           card.appendChild(rb);
         }
         card.appendChild(errEl);
         listEl.appendChild(card);
         return;
       }
+      if(!c.open_skip){ var rg = document.createElement('div'); rg.className = 'class-registered'; rg.textContent = '✓ You are registered for this class'; card.appendChild(rg); }
       if(c.note){ var n = document.createElement('div'); n.className = 'class-extra'; n.textContent = c.note; card.appendChild(n); }
       if(c.fmt){
         var f = document.createElement('div'); f.className = 'class-fmt';
@@ -2317,6 +2325,7 @@ const FIREBASE_CONFIG = {
       order: Number(d.order) || 0,
       active: d.active !== false,
       course: String(d.course || '').trim(),
+      label: String(d.label || ''),
       locked: !!d.locked,
       status: String(d.status || ''),
       whatsapp: /^https:\/\//i.test(String(d.whatsapp || '')) ? String(d.whatsapp) : ''
@@ -2337,7 +2346,7 @@ const FIREBASE_CONFIG = {
     return (j.classes || []).map(function(c, i){
       return { name: c.name, day: c.day, time: c.time, teacher: c.teacher, name_in_zoom: c.fmt, zoom_link: c.link,
                meeting_id: c.mid, password: c.pwd, note: c.note, order: i + 1, active: true,
-               course: c.course, locked: c.locked, status: c.status, whatsapp: c.whatsapp };
+               course: c.course, label: c.label, locked: c.locked, status: c.status, whatsapp: c.whatsapp };
     });
   }
 
@@ -2358,18 +2367,18 @@ const FIREBASE_CONFIG = {
   }
 
   /* a devotee registers for a course straight from a class card; the Sabha's sheet gets a new row by itself */
-  async function enrolFromCard(course, btn, errEl){
+  async function enrolFromCard(course, label, btn, errEl){
     errEl.textContent = ''; btn.disabled = true; btn.textContent = 'Registering…';
     try{
       var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
       if(!token) throw new Error('Please login again.');
-      var r = await fetch(CLASSES_API_URL + '?action=enrol&course=' + encodeURIComponent(course) + '&token=' + encodeURIComponent(token));
+      var r = await fetch(CLASSES_API_URL + '?action=enrol&course=' + encodeURIComponent(course) + '&class=' + encodeURIComponent(label) + '&token=' + encodeURIComponent(token));
       var j = await r.json();
       if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'We could not register you right now. Please try again.');
       loadClasses();
       if(window.skbsReloadMaterials) window.skbsReloadMaterials();
     }catch(err){
-      btn.disabled = false; btn.textContent = 'Register for this course';
+      btn.disabled = false; btn.textContent = 'Register for this class';
       errEl.textContent = err && err.message ? err.message : 'We could not register you right now. Please try again.';
     }
   }
