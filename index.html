@@ -223,6 +223,15 @@
   .class-wa{display:inline-flex; align-items:center; align-self:flex-start; margin-top:10px; padding:11px 22px; border-radius:10px; border:2px solid #14633A; color:#14633A; font-weight:700; font-size:1.05rem; text-decoration:none;}
   .class-actions{display:flex; flex-wrap:wrap; gap:10px; align-items:stretch; margin-top:auto;}
   .class-card .class-actions > a{margin:0; align-self:stretch; justify-content:center; padding-left:16px; padding-right:16px;}
+  .today-band{padding:24px 16px 8px;}
+  .today-band[hidden]{display:none;}
+  .today-wrap{max-width:720px; margin:0 auto; background:#F7F1E3; border:2px solid #E2A542; border-radius:14px; padding:18px 20px; color:#141F3D;}
+  .today-wrap h2{margin:0 0 6px; font-size:1.4rem; color:#141F3D;}
+  .today-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid #E5D9BC;}
+  .today-row b{display:block; font-size:1.1rem;}
+  .today-row span{display:block; color:#0F5C55;}
+  .today-join{flex:none; min-width:96px; text-align:center; padding:12px 20px; border-radius:10px; background:#E2A542; color:#141F3D; font-weight:700; font-size:1.1rem; text-decoration:none;}
+  .auth-help{display:block; margin-top:14px; text-align:center; font-size:0.95rem; color:#14633A;}
   .class-wa:hover{background:#14633A; color:#fff;}
   .class-wa:focus-visible{outline:3px solid #14633A; outline-offset:3px;}
   .class-nolink{margin-top:auto; font-weight:600; color:#0F5C55; font-size:1.05rem;}
@@ -602,6 +611,12 @@ function skbsMobile(raw){
 </div>
 
 <main>
+  <section class="today-band" id="today" hidden aria-labelledby="todayTitle">
+    <div class="today-wrap">
+      <h2 id="todayTitle">Today's classes</h2>
+      <div id="todayList"></div>
+    </div>
+  </section>
   <!-- New content will be added here -->
 
   
@@ -866,6 +881,7 @@ function skbsMobile(raw){
       <div class="auth-error" id="liError"></div>
       <div class="auth-loading" id="liLoading">Logging in…</div>
       <button type="submit">Log In</button>
+      <a class="auth-help" href="https://wa.me/919841811210?text=Hare%20Krishna.%20I%20need%20help%20logging%20in%20to%20the%20Sabha%20website." target="_blank" rel="noopener">Forgot password or cannot log in? <b>WhatsApp us for help</b></a>
     </form>
     <div class="auth-switch">New here? <a onclick="switchAuthModal('signup')">Become a member</a></div>
   </div>
@@ -2225,7 +2241,49 @@ const FIREBASE_CONFIG = {
      to devotees who are logged in. The admin edits the list on the Admin page (admin.html). */
   var listEl = document.getElementById('classList');
 
+  /* "Today's classes": the registered classes that meet today (Indian date) */
+  var WEEK = ['sun','mon','tue','wed','thu','fri','sat'];
+  function meetsOn(days, today){
+    var t = String(days || '').toLowerCase().replace(/\s*(\bto\b|[-\u2013\u2014])\s*/g, '-');
+    if(/daily|every ?day|all days/.test(t)) return true;
+    return t.split(/[^a-z-]+/).some(function(part){
+      var ends = part.split('-').map(function(x){ return WEEK.indexOf(x.slice(0, 3)); });
+      if(ends[0] < 0) return false;
+      var last = ends.length > 1 && ends[1] >= 0 ? ends[1] : ends[0];
+      return (today - ends[0] + 7) % 7 <= (last - ends[0] + 7) % 7;
+    });
+  }
+
+  function showToday(cards){
+    var box = document.getElementById('today'), list = document.getElementById('todayList');
+    list.innerHTML = '';
+    box.hidden = !cards.length;
+    if(!cards.length) return;
+    var today = new Date(Date.now() + 330 * 60000).getUTCDay();          /* India is UTC+5:30 */
+    var mine = cards.filter(function(c){ return !c.locked && meetsOn(c.day, today); });
+    mine.forEach(function(c){
+      var row = document.createElement('div'); row.className = 'today-row';
+      var info = document.createElement('div');
+      var name = document.createElement('b'); name.textContent = c.name; info.appendChild(name);
+      var when = document.createElement('span');
+      when.textContent = [/^\d/.test(c.time) ? c.time + ' IST' : c.time, c.teacher === '-' ? '' : c.teacher].filter(Boolean).join(' \u00B7 ');
+      info.appendChild(when); row.appendChild(info);
+      var go = document.createElement('a'); go.className = 'today-join';
+      if(c.link){ go.href = c.link; go.target = '_blank'; go.rel = 'noopener'; go.textContent = 'Join'; }
+      else { go.href = '#classes'; go.textContent = 'Details'; }
+      go.setAttribute('aria-label', go.textContent + ' ' + c.name);
+      row.appendChild(go); list.appendChild(row);
+    });
+    if(!mine.length){
+      var none = document.createElement('p'); none.textContent = 'None of your registered classes meets today. ';
+      var all = document.createElement('a'); all.href = '#classes'; all.textContent = 'See all classes';
+      none.appendChild(all); list.appendChild(none);
+    }
+  }
+  window.skbsShowToday = showToday;
+
   function message(text){
+    showToday([]);
     listEl.innerHTML = '';
     var d = document.createElement('div');
     d.className = 'class-msg';
@@ -2269,6 +2327,7 @@ const FIREBASE_CONFIG = {
   }
 
   function lockedView(){
+    showToday([]);
     window.skbsClassCards = [];
     listEl.innerHTML = '';
     var box = document.createElement('div');
@@ -2289,6 +2348,7 @@ const FIREBASE_CONFIG = {
   function renderCards(cards){
     if(!cards.length){ window.skbsClassCards = []; message('No classes are listed right now. Please check the WhatsApp group for the link.'); return; }
     window.skbsClassCards = cards;
+    showToday(cards);
     listEl.innerHTML = '';
     cards.forEach(function(c, idx){
       var card = document.createElement('div');
