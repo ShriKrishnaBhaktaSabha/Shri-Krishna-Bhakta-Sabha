@@ -232,6 +232,28 @@
   .today-row span{display:block; color:#0F5C55;}
   .today-join{flex:none; min-width:96px; text-align:center; padding:12px 20px; border-radius:10px; background:#E2A542; color:#141F3D; font-weight:700; font-size:1.1rem; text-decoration:none;}
   .auth-help{display:block; margin-top:14px; text-align:center; font-size:0.95rem; color:#14633A;}
+  html{scroll-behavior:smooth;}
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} }
+  .quick-nav{position:sticky; top:0; z-index:90; background:#F7F1E3; border-bottom:2px solid #E1A542;}
+  .quick-nav-in{max-width:1180px; margin:0 auto; display:flex; gap:4px; overflow-x:auto; padding:8px 12px;}
+  .quick-nav a{flex:1 0 auto; text-align:center; padding:10px 14px; border-radius:8px; color:#141F3D; font-weight:700; text-decoration:none;}
+  .quick-nav a:hover{background:#fff; color:#0F5C55;}
+  .quick-nav a:focus-visible{outline:3px solid #0F5C55; outline-offset:-3px;}
+  #classes, #recordings, #materials, #nitya, #gita, #faq, #today, #testimonials{scroll-margin-top:72px;}
+  #nitya .gita-actions{display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr));}
+  #nitya .gita-btn{justify-content:space-between; padding:18px 20px; min-height:64px; line-height:1.35;}
+  #nitya .gita-btn::after{content:"\2192"; font-size:1.3rem;}
+  #nitya .gita-text{max-width:none; flex:1; width:100%;}
+  @media (max-width:480px){ .quick-nav-in{gap:0; padding:6px 4px;} .quick-nav a{padding:10px 4px; font-size:0.86rem;} }
+  .faq-search{width:100%; box-sizing:border-box; font:inherit; font-size:1.08rem; padding:14px 16px; margin-bottom:22px; border:2px solid rgba(20,31,61,0.25); border-radius:10px; background:#fff; color:#141F3D;}
+  .faq-search:focus{outline:3px solid #0F5C55; outline-offset:1px;}
+  .faq-none{font-size:1.1rem; color:#3F3B30;}
+  .site-foot{background:#141F3D; color:#F7F1E3; text-align:center; padding:32px 16px 40px;}
+  .site-foot .foot-name{font-weight:700; font-size:1.2rem; margin:0 0 10px;}
+  .site-foot a{display:inline-block; color:#F0C878; margin:6px 10px;}
+  @media (max-width:560px){
+    .classes-band, .rec-band, .mat-band, .faq-band{padding:40px 16px;}
+  }
   .class-wa:hover{background:#14633A; color:#fff;}
   .class-wa:focus-visible{outline:3px solid #14633A; outline-offset:3px;}
   .class-nolink{margin-top:auto; font-weight:600; color:#0F5C55; font-size:1.05rem;}
@@ -610,6 +632,16 @@ function skbsMobile(raw){
   </div>
 </div>
 
+<nav class="quick-nav" aria-label="Sections of this page">
+  <div class="quick-nav-in">
+    <a href="#classes">Classes</a>
+    <a href="#recordings">Recordings</a>
+    <a href="#materials">Materials</a>
+    <a href="#nitya">Parayanam</a>
+    <a href="#faq">FAQ</a>
+  </div>
+</nav>
+
 <main>
   <section class="today-band" id="today" hidden aria-labelledby="todayTitle">
     <div class="today-wrap">
@@ -704,6 +736,7 @@ function skbsMobile(raw){
       <div class="faq-layout">
         <div class="faq-cats" id="faqCats" role="tablist" aria-label="FAQ categories"></div>
         <div class="faq-main" id="faqMain" role="tabpanel" aria-live="polite">
+          <input type="search" class="faq-search" id="faqSearch" placeholder="Search the questions" aria-label="Search the questions">
           <div class="faq-list" id="faqList"></div>
         </div>
       </div>
@@ -717,6 +750,17 @@ function skbsMobile(raw){
     <div class="placeholder-card">Devotee stories will appear here.</div>
   </section>
 </main>
+
+<footer class="site-foot">
+  <p class="foot-name">Shri Krishna Bhakta Sabha</p>
+  <p>
+    <a href="https://wa.me/919841811210" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="tel:+919841811210">+91 98418 11210</a>
+    <a href="mailto:shrikrishnabhaktasabha2020@gmail.com">Email</a>
+    <a href="https://www.youtube.com/c/ShriKrishna18" target="_blank" rel="noopener">YouTube</a>
+    <a href="https://t.me/Shri_Krishna_Bhakta_Sabha" target="_blank" rel="noopener">Telegram</a>
+  </p>
+</footer>
 
 
 
@@ -2122,7 +2166,7 @@ const FIREBASE_CONFIG = {
       { q:'I can’t remember which mobile number or email I used.',
         a:'Your login ID is the mobile number or the email address you used when you registered. If you are not sure which one you used, try your mobile number first and then your email. If you still cannot find it, please write to us at '+MAIL+' or call '+PHONE+' with your name, and we will help you.' },
       { q:'I have forgotten my password. What now?',
-        a:'If you registered with an <b>email</b>, tap <b>Forgot password?</b> on the login screen, type your email, and open the reset link we send to your inbox. If you registered with a <b>mobile number</b>, the password cannot be reset automatically. Please call '+PHONE+' or write to '+MAIL+' and we will reset it for you.' },
+        a:'If you registered with an <b>email</b>, tap <b>Forgot password?</b> on the login screen, type your email, and open the reset link we send to your inbox. If you registered with a <b>mobile number</b>, the password cannot be reset automatically. Tap <b>WhatsApp us for help</b> on the login screen, or call '+PHONE+' or write to '+MAIL+', and we will reset it for you.' },
       { q:'Can I change my password?',
         a:'Yes. If you signed up with an <b>email</b>, use <b>Forgot password?</b> on the login screen to set a new one. For a mobile-number account, please call '+PHONE+' or write to '+MAIL+' and we will change it for you.' },
       { q:'Login is not working for me. What can I check?',
@@ -2130,7 +2174,9 @@ const FIREBASE_CONFIG = {
       { q:'Where can I watch the recitations and find the program links?',
         a:'You do not need to login to watch the videos. Our recordings are on our YouTube channels, '+a(L.yt1,'Shri Krishna')+' and '+a(L.yt2,'Radhe Krishna')+', and the full '+a(L.gitaVideos,'Sampoorna Bhagavad Gita Parayanam videos')+' are in one place.' },
       { q:'How do I join another program?',
-        a:'For the Narayaneeyam recitation, use the '+a(L.reg,'Registration form')+'. For the Bhagavad Gita Parayanam, use the '+a(L.gita,'Devotee Register')+'. For anything else, message us on '+a(L.tg,'Telegram')+' or call '+PHONE+'.' }
+        a:'See <a href="#nitya">Join Us in Parayanam</a> for our parayanam pages. For the Narayaneeyam recitation, use the '+a(L.reg,'Registration form')+'. For the Bhagavad Gita Parayanam, use the '+a(L.gita,'Devotee Register')+'. For anything else, message us on '+a(L.tg,'Telegram')+' or call '+PHONE+'.' },
+      { q:'I live outside India. How do I register and log in?',
+        a:'Type your mobile number with your country code, for example +65 9171 3607, and choose your country on the registration form. Use the same number, written with the country code, every time you log in. You can also register with an email address.' }
     ]},
     { title:'Class in Zoom', icon:ICON_ZOOM, items:[
       { q:'Where do I find the Zoom link for my class?',
@@ -2154,7 +2200,13 @@ const FIREBASE_CONFIG = {
       { q:'How can I check my attendance for a class?',
         a:'Open the '+a(L.att,'My Attendance page')+'. Enter your Roll Number-Name, or just your Roll Number, or your full name if you do not have a Roll Number, then tap “View My Attendance”.' },
       { q:'How will I know about a new class or a change in timing?',
-        a:'New classes and changes are updated in the <a href="#classes">Join a Class in Zoom</a> section, and we also share them in our WhatsApp group. You can also follow us on '+a(L.tg,'Telegram')+'.' }
+        a:'New classes and changes are updated in the <a href="#classes">Join a Class in Zoom</a> section, and we also share them in our WhatsApp group. You can also follow us on '+a(L.tg,'Telegram')+'.' },
+      { q:'Which of my classes are today?',
+        a:'Log in. <b>Today’s classes</b> appears near the top of the page with a <b>Join</b> button for each class you have registered for that meets today. It does not show holidays or cancellations, so please also check the WhatsApp group.' },
+      { q:'What time are the classes if I live outside India?',
+        a:'Class times are in Indian Standard Time (IST), which is 5 hours 30 minutes ahead of UTC (GMT). Please convert to your local time, and remember that clock changes in your country can shift the difference.' },
+      { q:'How do I join my class WhatsApp group?',
+        a:'Log in and go to <a href="#classes">Join a Class in Zoom</a>. After you register for a class, tap the WhatsApp button on that class card. If there is no button, please ask us on '+PHONE+'.' }
     ]},
     { title:'Technology Help', icon:ICON_BULB, items:[
       { q:'How do I report a technical problem?',
@@ -2188,10 +2240,11 @@ const FIREBASE_CONFIG = {
     catsEl.appendChild(b);
   });
 
-  function render(i){
-    var c = DATA[i];
+  function render(i){ renderItems(DATA[i].items, i); }
+
+  function renderItems(items, i){
     listEl.innerHTML = '';
-    c.items.forEach(function(it, k){
+    items.forEach(function(it, k){
       var item = document.createElement('div');
       item.className = 'faq-item';
       var id = 'faqA'+i+'_'+k;
@@ -2211,7 +2264,26 @@ const FIREBASE_CONFIG = {
     });
   }
 
+  var searchEl = document.getElementById('faqSearch');
+  searchEl.addEventListener('input', function(){
+    var words = searchEl.value.toLowerCase().split(/\s+/).filter(Boolean);
+    if(!words.length){ select(current, false); return; }
+    var found = [];
+    DATA.forEach(function(c){
+      c.items.forEach(function(it){
+        var text = (it.q + ' ' + it.a.replace(/<[^>]*>/g, ' ')).toLowerCase();
+        if(words.every(function(w){ return text.indexOf(w) >= 0; })) found.push(it);
+      });
+    });
+    Array.prototype.forEach.call(catsEl.children, function(b){ b.setAttribute('aria-selected', 'false'); });
+    renderItems(found, 'S');
+    if(!found.length) listEl.innerHTML = '<p class="faq-none">No answer found. Try another word, or call us on ' + PHONE + '.</p>';
+  });
+
+  var current = 0;
   function select(i, userClick){
+    current = i;
+    searchEl.value = '';
     Array.prototype.forEach.call(catsEl.children, function(b, k){
       b.setAttribute('aria-selected', k===i ? 'true' : 'false');
     });
