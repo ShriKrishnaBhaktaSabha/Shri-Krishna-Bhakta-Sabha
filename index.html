@@ -221,6 +221,8 @@
   .class-reg{border:none; font:inherit; font-weight:700; font-size:1.1rem; cursor:pointer;}
   .class-reg[disabled]{opacity:0.65; cursor:wait;}
   .class-wa{display:inline-flex; align-items:center; align-self:flex-start; margin-top:10px; padding:11px 22px; border-radius:10px; border:2px solid #14633A; color:#14633A; font-weight:700; font-size:1.05rem; text-decoration:none;}
+  .class-actions{display:flex; flex-wrap:wrap; gap:10px; align-items:stretch; margin-top:auto;}
+  .class-card .class-actions > a{margin:0; align-self:stretch; justify-content:center; padding-left:16px; padding-right:16px;}
   .class-wa:hover{background:#14633A; color:#fff;}
   .class-wa:focus-visible{outline:3px solid #14633A; outline-offset:3px;}
   .class-nolink{margin-top:auto; font-weight:600; color:#0F5C55; font-size:1.05rem;}
@@ -2346,6 +2348,11 @@ const FIREBASE_CONFIG = {
         wa.textContent = 'Join the WhatsApp community';
         wa.setAttribute('aria-label', 'Join the WhatsApp community of ' + (c.course || c.name));
         card.appendChild(wa);
+        if(c.link){                                   /* Zoom and WhatsApp buttons side by side */
+          var acts = document.createElement('div'); acts.className = 'class-actions';
+          card.insertBefore(acts, a); acts.appendChild(a); acts.appendChild(wa);
+          wa.textContent = 'WhatsApp group';
+        }
       }
       listEl.appendChild(card);
     });
