@@ -526,6 +526,17 @@
     .auth-link{font-size:0.95rem;}
   }
 </style>
+<script>
+/* Mobile numbers: 10-digit Indian numbers, or 7-15 digits with the country code.
+   "+91" is removed, so existing Indian logins keep working. Returns '' if not valid. */
+function skbsMobile(raw){
+  var s = String(raw || '').trim();
+  if(!/^[0-9+()\-. ]+$/.test(s)) return '';
+  var d = s.replace(/\D/g, '').replace(/^00/, '');
+  if(/^91\d{10}$/.test(d)) d = d.slice(2);
+  return /^\d{7,15}$/.test(d) ? d : '';
+}
+</script>
 </head>
 <body>
 
@@ -620,6 +631,34 @@
     </div>
   </section>
 
+  <section class="gita-band" id="nitya">
+    <div class="gita-wrap">
+      <div class="gita-card">
+        <div class="gita-text">
+          <h2>Join Us in Parayanam</h2>
+          <div class="gita-actions">
+            <a class="gita-btn" href="https://script.google.com/macros/s/AKfycbwXxlGIq6YvYdUAUUnjfQ1p_YjPZ08fGAeaCmKfIGHf9mdom2wOKwDLlcgQpfLqhQv7Mw/exec" target="_blank" rel="noopener">
+              <span>Nitya Parayanam - Sriman Narayaneeyam</span>
+            </a>
+            <a class="gita-btn" href="https://journeytonarayaneeyamday.netlify.app/" target="_blank" rel="noopener">
+              <span>Journey to Narayaneeyam Day</span>
+            </a>
+            <a class="gita-btn" href="https://tinyurl.com/bhagavad-gita-parayanam" target="_blank" rel="noopener">
+              <span>Ekadashi Parayanam - Shrimad Bhagavad Gita</span>
+            </a>
+            <a class="gita-btn" href="https://script.google.com/macros/s/AKfycbz-ILOFfFUX1lwjytcihcDwaaf-ZwK-rBDJVN7YJBDksC18s2cR2ocPyzqT76SWFIVV/exec" target="_blank" rel="noopener">
+              <span>Ekadashi Parayanam - Sriman Narayaneeyam</span>
+            </a>
+            <a class="gita-btn" href="https://script.google.com/macros/s/AKfycbw9frGMpVCUP3RNX3x1jY4p2awDYgfvmzqpgVuHcu3gzdTVRR2xvPpTaWKCIxWWfAR5vQ/exec" target="_blank" rel="noopener">
+              <span>Shrimad Bhagavad Gita - Memorized Parayanam</span>
+            </a>
+          </div>
+          <p class="gita-note">Each page opens in a new tab.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="gita-band" id="gita">
     <div class="gita-wrap">
       <div class="gita-card">
@@ -691,7 +730,7 @@
       <p class="pf-title">Already filled your Gita Parayanam profile?</p>
       <p class="pf-sub">Type your mobile number and we will fill this form for you.</p>
       <div class="pf-row">
-        <input id="pfMobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" autocomplete="off">
+        <input id="pfMobile" type="tel" inputmode="tel" maxlength="20" placeholder="Mobile number (+ country code)" autocomplete="off">
         <button type="button" class="pf-btn" id="pfGo">Fill my details</button>
       </div>
       <div id="pfAsk" hidden>
@@ -715,15 +754,15 @@
 
       <div class="method-mobile" id="suMobileGroup">
         <label for="suMobile">Mobile Number</label>
-        <input id="suMobile" type="tel" required placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10">
-        <p class="auth-hint">Quick to remember. Note: password recovery isn't available for mobile-only accounts — keep your password safe.</p>
+        <input id="suMobile" type="tel" required placeholder="Mobile number (+ country code)" maxlength="20">
+        <p class="auth-hint">Outside India, include your country code, for example +65 9171 3607. Quick to remember. Note: password recovery isn't available for mobile-only accounts — keep your password safe.</p>
       </div>
       <div class="method-email" id="suEmailGroup" style="display:none;">
         <label for="suEmail">Email Address</label>
         <input id="suEmail" type="email" placeholder="you@example.com">
         <p class="auth-hint">You'll be able to reset your password by email if you ever forget it.</p>
         <label for="suPhone">Phone Number</label>
-        <input id="suPhone" type="tel" placeholder="10-digit phone number" pattern="[0-9]{10}" maxlength="10">
+        <input id="suPhone" type="tel" placeholder="Phone number (+ country code)" maxlength="20">
       </div>
 
       <label for="suMotherTongue">Mother Tongue</label>
@@ -813,7 +852,7 @@
     <form id="loginForm">
       <div class="method-mobile" id="liMobileGroup">
         <label for="liMobile">Mobile Number</label>
-        <input id="liMobile" type="tel" required placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10">
+        <input id="liMobile" type="tel" required placeholder="Mobile number (+ country code)" maxlength="20">
       </div>
       <div class="method-email" id="liEmailGroup" style="display:none;">
         <label for="liEmail">Email Address</label>
@@ -1586,8 +1625,8 @@ const FIREBASE_CONFIG = {
   }
 
   $('pfGo').addEventListener('click', function(){
-    var m = $('pfMobile').value.replace(/\D/g, '');
-    if(!/^\d{10}$/.test(m)){ msg('Please type a valid 10-digit mobile number.', true); return; }
+    var m = skbsMobile($('pfMobile').value);
+    if(!m){ msg('Please enter a valid mobile number. Outside India, include your country code.', true); return; }
     asked = m; $('pfAsk').hidden = true; $('pfChoose').hidden = true;
     msg('Looking for your profile… this can take a few seconds.'); busy(true);
     ask(m).then(function(r){ handle(r, m); }).catch(fail);
@@ -1750,13 +1789,16 @@ const FIREBASE_CONFIG = {
         photo: pendingPhotoDataUrl
       };
       if(method === 'mobile'){
-        const mobile = document.getElementById('suMobile').value.trim();
-        if(!/^[0-9]{10}$/.test(mobile)){ errEl.textContent='Please enter a valid 10-digit mobile number.'; errEl.style.display='block'; return; }
+        const mobile = skbsMobile(document.getElementById('suMobile').value);
+        if(!mobile){ errEl.textContent='Please enter a valid mobile number. Outside India, include your country code.'; errEl.style.display='block'; return; }
+        if(country === 'India' && mobile.length !== 10){ errEl.textContent='Indian mobile numbers have 10 digits. If your number is from another country, please choose that country below.'; errEl.style.display='block'; return; }
         credentialEmail = mobileToPseudoEmail(mobile);
         metadata = Object.assign({full_name:name, mobile:mobile, login_method:'mobile'}, extraFields);
       } else {
         const email = document.getElementById('suEmail').value.trim();
-        const phone = document.getElementById('suPhone').value.trim();
+        const typedPhone = document.getElementById('suPhone').value.trim();
+        const phone = skbsMobile(typedPhone);
+        if(typedPhone && !phone){ errEl.textContent='Please enter a valid mobile number. Outside India, include your country code.'; errEl.style.display='block'; return; }
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errEl.textContent='Please enter a valid email address.'; errEl.style.display='block'; return; }
         credentialEmail = email;
         metadata = Object.assign({full_name:name, phone:phone, login_method:'email'}, extraFields);
@@ -1792,8 +1834,8 @@ const FIREBASE_CONFIG = {
       const method = authMethod.login;
       let credentialEmail;
       if(method === 'mobile'){
-        const mobile = document.getElementById('liMobile').value.trim();
-        if(!/^[0-9]{10}$/.test(mobile)){ errEl.textContent='Please enter a valid 10-digit mobile number.'; errEl.style.display='block'; return; }
+        const mobile = skbsMobile(document.getElementById('liMobile').value);
+        if(!mobile){ errEl.textContent='Please enter a valid mobile number. Outside India, include your country code.'; errEl.style.display='block'; return; }
         credentialEmail = mobileToPseudoEmail(mobile);
       } else {
         credentialEmail = document.getElementById('liEmail').value.trim();
@@ -2066,7 +2108,7 @@ const FIREBASE_CONFIG = {
       { q:'Can I change my password?',
         a:'Yes. If you signed up with an <b>email</b>, use <b>Forgot password?</b> on the login screen to set a new one. For a mobile-number account, please call '+PHONE+' or write to '+MAIL+' and we will change it for you.' },
       { q:'Login is not working for me. What can I check?',
-        a:'Please check these: (1) the tab is the same one you registered with, Mobile Number or Email; (2) the mobile number is the 10 digits only, with no spaces or +91; (3) the password is typed exactly, with capital and small letters as you set them. If it still does not work, write to us at '+MAIL+' or call '+PHONE+' with your name and the mobile number or email you registered with.' },
+        a:'Please check these: (1) the tab is the same one you registered with, Mobile Number or Email; (2) the mobile number is the same one you registered with (outside India, include your country code); (3) the password is typed exactly, with capital and small letters as you set them. If it still does not work, write to us at '+MAIL+' or call '+PHONE+' with your name and the mobile number or email you registered with.' },
       { q:'Where can I watch the recitations and find the program links?',
         a:'You do not need to login to watch the videos. Our recordings are on our YouTube channels, '+a(L.yt1,'Shri Krishna')+' and '+a(L.yt2,'Radhe Krishna')+', and the full '+a(L.gitaVideos,'Sampoorna Bhagavad Gita Parayanam videos')+' are in one place.' },
       { q:'How do I join another program?',
