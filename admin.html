@@ -67,6 +67,17 @@
   @media (max-width:760px){ .mem-row{grid-template-columns:1fr 1fr;} }
   [hidden]{display:none !important;}
 </style>
+<script>
+/* Mobile numbers: 10-digit Indian numbers, or 7-15 digits with the country code.
+   "+91" is removed, so existing Indian logins keep working. Returns '' if not valid. */
+function skbsMobile(raw){
+  var s = String(raw || '').trim();
+  if(!/^[0-9+()\-. ]+$/.test(s)) return '';
+  var d = s.replace(/\D/g, '').replace(/^00/, '');
+  if(/^91\d{10}$/.test(d)) d = d.slice(2);
+  return /^\d{7,15}$/.test(d) ? d : '';
+}
+</script>
 </head>
 <body>
 
@@ -92,7 +103,7 @@
     <form id="loginForm">
       <div id="mobileGroup">
         <label for="liMobile">Mobile Number</label>
-        <input id="liMobile" type="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" placeholder="10-digit mobile number" required>
+        <input id="liMobile" type="tel" inputmode="tel" maxlength="20" placeholder="Mobile number (+ country code)" required>
       </div>
       <div id="emailGroup" hidden>
         <label for="liEmail">Email</label>
@@ -220,8 +231,8 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
     $('loginErr').textContent = '';
     let email;
     if(method === 'mobile'){
-      const m = $('liMobile').value.trim();
-      if(!/^[0-9]{10}$/.test(m)){ $('loginErr').textContent = 'Please enter a valid 10-digit mobile number.'; return; }
+      const m = skbsMobile($('liMobile').value);
+      if(!m){ $('loginErr').textContent = 'Please enter a valid mobile number. Outside India, include your country code.'; return; }
       email = 'm' + m + '@' + MEMBER_EMAIL_DOMAIN;
     } else { email = $('liEmail').value.trim(); }
     try{
