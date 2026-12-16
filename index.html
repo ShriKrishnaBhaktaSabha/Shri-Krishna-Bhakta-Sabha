@@ -129,6 +129,9 @@
   .story-form textarea,.story-form input,.story-form select{font:inherit; padding:10px 12px; border:1px solid rgba(20,31,61,.35); border-radius:8px; background:#fff; color:#141F3D; width:100%; box-sizing:border-box;}
   .story-count,.story-note{font-size:.92rem; color:#5A5648; margin:0;}
   .story-ok{color:#14633A; font-weight:700;}
+  .pw-wrap{position:relative; display:flex; flex-direction:column;}
+  .pw-wrap input{width:100%; box-sizing:border-box; padding-right:84px !important;}
+  .pw-toggle{position:absolute; right:6px; top:50%; transform:translateY(-50%); background:#F7F1E3; color:#141F3D; border:1px solid rgba(20,31,61,.25); border-radius:6px; padding:0 12px; min-height:36px; font:inherit; font-size:.92rem; font-weight:700; cursor:pointer;}
   .placeholder-card{background:#F7F1E3; border:1px dashed rgba(20,31,61,0.3); border-radius:10px; padding:28px; font-size:1.05rem; color:#5A5648;}
 
 
@@ -3022,6 +3025,26 @@ const FIREBASE_CONFIG = {
     }catch(e){ err.textContent = e && e.message ? e.message : 'We could not send this right now. Please try again.'; }
     send.disabled = false; send.textContent = old;
   });
+})();
+</script>
+<script>
+/* "Show" / "Hide" button on every password box, so elders can check what they typed */
+(function(){
+  function add(inp){
+    if(inp.dataset.pw) return; inp.dataset.pw = '1';
+    var w = document.createElement('div'); w.className = 'pw-wrap';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pw-toggle'; b.textContent = 'Show';
+    b.setAttribute('aria-label', 'Show password'); b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function(){
+      var show = inp.type === 'password'; inp.type = show ? 'text' : 'password';
+      b.textContent = show ? 'Hide' : 'Show'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); b.setAttribute('aria-pressed', show ? 'true' : 'false');
+    });
+    w.appendChild(b);
+  }
+  function run(){ Array.prototype.forEach.call(document.querySelectorAll('input[type="password"]'), add); }
+  run(); document.addEventListener('DOMContentLoaded', run);
+  new MutationObserver(run).observe(document.documentElement, {childList:true, subtree:true});
 })();
 </script>
 </body>
