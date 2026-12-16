@@ -115,6 +115,20 @@
   .section{padding:64px 24px; max-width:900px; margin:0 auto; scroll-margin-top:12px;}
   .section .kicker{color:#0F5C55; font-weight:700; font-size:1rem; margin-bottom:6px;}
   .section h2{margin:0 0 22px; font-size:clamp(1.7rem,3.4vw,2.4rem); color:#141F3D; line-height:1.2;}
+  .story-list{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr));}
+  .story-card{background:#F7F1E3; border-radius:12px; padding:22px; border-left:4px solid #E1A542;}
+  .story-card p{margin:0 0 12px; font-size:1.05rem; line-height:1.6; color:#2A2A2A;}
+  .story-card .who{font-weight:700; color:#141F3D;}
+  .story-card .what{font-size:.92rem; color:#5A5648;}
+  .story-share{margin-top:22px;}
+  .story-btn{background:#141F3D; color:#fff; border:0; border-radius:10px; padding:12px 24px; min-height:48px; font:inherit; font-weight:700; cursor:pointer;}
+  .story-btn:disabled{opacity:.6; cursor:default;}
+  .story-form{margin-top:16px; max-width:560px; display:grid; gap:8px;}
+  .story-form[hidden]{display:none;}
+  .story-form label{font-weight:700; margin-top:6px;}
+  .story-form textarea,.story-form input,.story-form select{font:inherit; padding:10px 12px; border:1px solid rgba(20,31,61,.35); border-radius:8px; background:#fff; color:#141F3D; width:100%; box-sizing:border-box;}
+  .story-count,.story-note{font-size:.92rem; color:#5A5648; margin:0;}
+  .story-ok{color:#14633A; font-weight:700;}
   .placeholder-card{background:#F7F1E3; border:1px dashed rgba(20,31,61,0.3); border-radius:10px; padding:28px; font-size:1.05rem; color:#5A5648;}
 
 
@@ -896,7 +910,27 @@ function skbsMobileVariants(d){
   <section class="section" id="testimonials">
     <div class="kicker">Impact stories</div>
     <h2>What devotees say about the Sabha</h2>
-    <div class="placeholder-card">Devotee stories will appear here.</div>
+    <div id="storyList" class="story-list"><div class="placeholder-card">Devotee stories will appear here.</div></div>
+    <div class="story-share">
+      <button type="button" class="story-btn" id="storyOpen">Share my experience</button>
+      <form id="storyForm" class="story-form" hidden>
+        <label for="storyText">Your experience with the Sabha (a few lines)</label>
+        <textarea id="storyText" rows="5" maxlength="600" placeholder="What has the Sabha meant to you?"></textarea>
+        <div class="story-count"><span id="storyLeft">600</span> letters left</div>
+        <label for="storyCourse">Course you attended (optional)</label>
+        <input id="storyCourse" type="text" maxlength="80" placeholder="For example: Bhagavad Gita">
+        <label for="storyShow">How should we show your name?</label>
+        <select id="storyShow">
+          <option value="full">My full name</option>
+          <option value="first">My first name only</option>
+          <option value="anon">Do not show my name</option>
+        </select>
+        <p class="story-note">A volunteer will read your story before it appears on the website.</p>
+        <div class="mat-err" id="storyErr" role="alert"></div>
+        <div class="story-ok" id="storyOk" role="status"></div>
+        <button type="submit" class="story-btn" id="storySend">Send</button>
+      </form>
+    </div>
   </section>
 </main>
 
@@ -2947,6 +2981,47 @@ const FIREBASE_CONFIG = {
       var box = document.getElementById('gitaStats'); if(box) box.hidden = false;
     }).catch(function(){});
   }catch(e){}
+})();
+</script>
+<script>
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var list = document.getElementById('storyList'), openB = document.getElementById('storyOpen'), form = document.getElementById('storyForm');
+  if(!list || !openB || !form) return;
+  var txt = document.getElementById('storyText'), left = document.getElementById('storyLeft'), err = document.getElementById('storyErr'), ok = document.getElementById('storyOk'), send = document.getElementById('storySend');
+  var loggedIn = false;
+  function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+  fetch(API + '?action=stories').then(function(r){ return r.json(); }).then(function(j){
+    if(!j || !j.ok || !j.stories || !j.stories.length) return;
+    list.textContent = '';
+    j.stories.forEach(function(s){
+      var c = el('div', 'story-card'); c.appendChild(el('p', '', '\u201C' + s.story + '\u201D'));
+      c.appendChild(el('div', 'who', s.name)); if(s.course) c.appendChild(el('div', 'what', s.course));
+      list.appendChild(c);
+    });
+  }).catch(function(){});
+  (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(v){ loggedIn = !!v; if(!loggedIn) form.hidden = true; });
+  openB.addEventListener('click', function(){
+    if(!loggedIn){ if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
+    form.hidden = !form.hidden; ok.textContent = ''; if(!form.hidden) txt.focus();
+  });
+  txt.addEventListener('input', function(){ left.textContent = String(600 - txt.value.length); });
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault(); err.textContent = ''; ok.textContent = '';
+    var story = txt.value.trim();
+    if(story.length < 20){ err.textContent = 'Please write a few lines (at least 20 letters).'; return; }
+    send.disabled = true; var old = send.textContent; send.textContent = 'Sending\u2026';
+    try{
+      var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+      if(!token) throw new Error('Please login again.');
+      var r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'story', token: token, story: story, course: document.getElementById('storyCourse').value, show: document.getElementById('storyShow').value }) });
+      var j = await r.json();
+      if(!j || !j.ok) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'We could not send this right now. Please try again.');
+      ok.textContent = 'Thank you. Your story has been sent. It will appear after a volunteer reads it.';
+      txt.value = ''; left.textContent = '600'; document.getElementById('storyCourse').value = '';
+    }catch(e){ err.textContent = e && e.message ? e.message : 'We could not send this right now. Please try again.'; }
+    send.disabled = false; send.textContent = old;
+  });
 })();
 </script>
 </body>
