@@ -768,14 +768,14 @@ function skbsMobileVariants(d){
         <div class="gita-text">
           <div class="kicker">Every year</div>
           <h2>Sampoorna Bhagavad Gita Parayanam</h2>
-          <p>Every year the Sabha recites the complete Bhagavad Gita together. Devotees who wish to take part register their details using the button below.</p>
+          <p>Every year the Sabha recites the complete Bhagavad Gita together. Devotees who wish to take part open the page using the button below. This page is for devotees the Sabha knows, so the first time you tap the button you will ask to join, and a volunteer will approve you.</p>
           <div class="gita-actions">
-            <a class="gita-btn" href="https://tinyurl.com/gita-parayanam" target="_blank" rel="noopener">
+            <a class="gita-btn" id="gitaOpen" href="#gita" role="button">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4z"/></svg>
-              <span>Register as a Devotee</span>
+              <span id="gitaOpenLabel">Log in to open the Parayanam page</span>
             </a>
           </div>
-          <p class="gita-note">The form opens in a new page. Please fill it in and submit it there.</p>
+          <p class="gita-note" id="gitaNote">Please log in with your Sabha website login first.</p>
         </div>
       </div>
     </div>
@@ -1762,6 +1762,84 @@ const FIREBASE_CONFIG = {
   });
   box('Checking your login…');
   setTimeout(function(){ if(state === null){ state = false; box(LOCKED, true); } }, 5000);
+})();
+</script>
+
+<script>
+(function(){
+  /* The Sampoorna Bhagavad Gita Parayanam page. It opens only for approved devotees, using the website login.
+     If its address ever changes, paste the new /exec address here. */
+  var GITA_URL = 'https://script.google.com/macros/s/AKfycbwNsYHTE--RjsULMQcRLIuinZfV6hSkuOk_zh9NmiFvXhZPS26lQrpiJzOYrntTc4rw/exec';
+  var btn = document.getElementById('gitaOpen'), label = document.getElementById('gitaOpenLabel'), note = document.getElementById('gitaNote');
+  if(!btn) return;
+  var loggedIn = null, status = '', busy = false;
+
+  function say(t){ note.textContent = t; }
+  function setLabel(t){ label.textContent = t; }
+
+  async function token(){
+    try{ return (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : ''; }catch(e){ return ''; }
+  }
+  async function ask(action){
+    var t = await token();
+    if(!t) return { ok:false, error:'login' };
+    var r = await fetch(GITA_URL + '?action=' + action + '&token=' + encodeURIComponent(t));
+    if(!r.ok) throw new Error('bad answer');
+    return r.json();
+  }
+
+  function show(st){
+    status = st;
+    if(st === 'approved'){ setLabel('Open the Parayanam page'); say('You are approved. Tap the button to open the page.'); }
+    else if(st === 'none'){ setLabel('Request to join'); say('This page is for devotees the Sabha knows. Tap "Request to join" and a volunteer will approve you.'); }
+    else if(st === 'pending'){ setLabel('Check my approval'); say('Your request has been sent and is waiting for approval. Please tap the button again after some time.'); }
+    else if(st === 'declined'){ setLabel('Open the Parayanam page'); say('Sorry, we could not approve this request. Please WhatsApp the Sabha for help.'); }
+  }
+
+  async function refresh(){
+    if(!loggedIn){ setLabel('Log in to open the Parayanam page'); say('Please log in with your Sabha website login first.'); status = ''; return; }
+    setLabel('Open the Parayanam page'); say('Checking your access\u2026');
+    try{
+      var r = await ask('status');
+      if(r && r.ok) show(r.status);
+      else if(r && r.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); }
+      else say('Tap the button to open the Parayanam page.');
+    }catch(e){ say('Tap the button to open the Parayanam page.'); }
+  }
+
+  (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){ if(l === loggedIn) return; loggedIn = l; refresh(); });
+
+  btn.addEventListener('click', async function(ev){
+    ev.preventDefault();
+    if(busy) return;
+    if(!loggedIn){ if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
+    busy = true;
+    var w = null;
+    if(status !== 'none' && status !== 'declined'){ try{ w = window.open('', '_blank'); }catch(e){} }   /* opened now, because browsers allow a new page only straight after a tap */
+    try{
+      if(status === 'none'){
+        say('Sending your request\u2026');
+        var q = await ask('request');
+        if(q && q.ok) show(q.status); else say('Sorry, the request could not be sent. Please try again a little later.');
+        return;
+      }
+      say('Opening\u2026');
+      var r = await ask('ticket');
+      if(r && r.ok && r.status === 'approved' && r.ticket){
+        var url = GITA_URL + '?t=' + encodeURIComponent(r.ticket);
+        if(w){ w.location.href = url; } else { window.location.href = url; }
+        w = null; show('approved');
+      } else if(r && r.ok){ show(r.status); }
+      else if(r && r.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); }
+      else if(r && r.error === 'login'){ say('Please log out and log in again, then try once more.'); }
+      else say('Sorry, the page could not be opened right now. Please try again a little later.');
+    }catch(e){
+      say('Sorry, the page could not be reached. Please check your internet and try again.');
+    }finally{
+      if(w){ try{ w.close(); }catch(e){} }
+      busy = false;
+    }
+  });
 })();
 </script>
 
