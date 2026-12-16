@@ -218,6 +218,9 @@
   .lock-btn:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
   .class-lockmsg{background:#FFF8E1; border-left:4px solid #E1A542; padding:10px 14px; border-radius:6px; color:#3F3B30; font-size:1.02rem;}
   .class-registered{font-weight:700; color:#14633A; font-size:1rem;}
+  .class-leave{display:inline-block; margin:12px 0 0; padding:8px 14px; min-height:44px; background:transparent; border:1px solid rgba(139,38,53,.6); color:#8B2635; border-radius:8px; font:inherit; font-size:.95rem; cursor:pointer;}
+  .class-leave:hover{background:rgba(139,38,53,.08);}
+  .class-leave:disabled{opacity:.6; cursor:default;}
   .class-reg{border:none; font:inherit; font-weight:700; font-size:1.1rem; cursor:pointer;}
   .class-reg[disabled]{opacity:0.65; cursor:wait;}
   .class-wa{display:inline-flex; align-items:center; align-self:flex-start; margin-top:10px; padding:11px 22px; border-radius:10px; border:2px solid #14633A; color:#14633A; font-weight:700; font-size:1.05rem; text-decoration:none;}
@@ -2756,6 +2759,9 @@ const FIREBASE_CONFIG = {
         var errEl = document.createElement('div'); errEl.className = 'mat-err'; errEl.setAttribute('role', 'alert');
         if(c.status === 'pending'){
           var ps = document.createElement('div'); ps.className = 'class-nolink'; ps.textContent = 'Registered. Waiting for approval.'; card.appendChild(ps);
+          var lb0 = document.createElement('button'); lb0.type = 'button'; lb0.className = 'class-leave'; lb0.textContent = 'Cancel my registration';
+          lb0.addEventListener('click', function(){ leaveFromCard(c.course || c.name, c.label || '', lb0, errEl); });
+          card.appendChild(lb0);
         } else {
           var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'class-join class-reg'; rb.textContent = 'Register for this class';
           rb.setAttribute('aria-label', 'Register for ' + (c.course || c.name) + ', ' + (c.label || ''));
@@ -2766,7 +2772,13 @@ const FIREBASE_CONFIG = {
         listEl.appendChild(card);
         return;
       }
-      if(!c.open_skip){ var rg = document.createElement('div'); rg.className = 'class-registered'; rg.textContent = '✓ You are registered for this class'; card.appendChild(rg); }
+      if(!c.open_skip){ var rg = document.createElement('div'); rg.className = 'class-registered'; rg.textContent = '✓ You are registered for this class'; card.appendChild(rg);
+        var lerr = document.createElement('div'); lerr.className = 'mat-err'; lerr.setAttribute('role', 'alert');
+        var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'class-leave'; lb.textContent = 'Leave this class';
+        lb.setAttribute('aria-label', 'Leave ' + (c.name || 'this class'));
+        lb.addEventListener('click', function(){ leaveFromCard(c.course || c.name, c.label || '', lb, lerr); });
+        card.appendChild(lb); card.appendChild(lerr);
+      }
       if(c.note){ var n = document.createElement('div'); n.className = 'class-extra'; n.textContent = c.note; card.appendChild(n); }
       if(c.fmt){
         var f = document.createElement('div'); f.className = 'class-fmt';
@@ -2879,6 +2891,25 @@ const FIREBASE_CONFIG = {
     }catch(err){
       btn.disabled = false; btn.textContent = 'Register for this class';
       errEl.textContent = err && err.message ? err.message : 'We could not register you right now. Please try again.';
+    }
+  }
+
+  /* a devotee leaves a class (for example after finishing the course); the Sabha's sheet marks the row as Left and stops counting it */
+  async function leaveFromCard(course, label, btn, errEl){
+    var ok = window.confirm('Leave this class?\n\nYou will no longer see its Zoom link, class notes and WhatsApp link. You can register again at any time.');
+    if(!ok) return;
+    errEl.textContent = ''; btn.disabled = true; var old = btn.textContent; btn.textContent = 'Please wait…';
+    try{
+      var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+      if(!token) throw new Error('Please login again.');
+      var r = await fetch(CLASSES_API_URL + '?action=leave&course=' + encodeURIComponent(course) + '&class=' + encodeURIComponent(label) + '&token=' + encodeURIComponent(token));
+      var j = await r.json();
+      if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'We could not do this right now. Please try again.');
+      loadClasses();
+      if(window.skbsReloadMaterials) window.skbsReloadMaterials();
+    }catch(err){
+      btn.disabled = false; btn.textContent = old;
+      errEl.textContent = err && err.message ? err.message : 'We could not do this right now. Please try again.';
     }
   }
 
