@@ -448,6 +448,11 @@
   .gita-btn:focus-visible{outline:3px solid #F7F1E3; outline-offset:3px;}
   .gita-btn svg{width:22px; height:22px;}
   .gita-card .gita-note{margin:16px 0 0; font-size:0.98rem; color:rgba(247,241,227,0.7);}
+  .gita-stats{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:22px;}
+  .gita-stats div{background:rgba(255,255,255,.08); border-radius:10px; padding:12px 14px;}
+  .gita-stats b{display:block; font-size:1.6rem; color:#E1A542; line-height:1.2;}
+  .gita-stats span{font-size:.95rem; opacity:.9;}
+  @media (min-width:700px){ .gita-stats{grid-template-columns:repeat(4,1fr);} }
   @media (max-width:560px){ .gita-card{padding:28px 22px;} .gita-band{padding:0 16px 48px;} }
 
 
@@ -779,6 +784,12 @@ function skbsMobileVariants(d){
             </a>
           </div>
           <p class="gita-note" id="gitaNote">Please log in with your Sabha website login first.</p>
+          <div class="gita-stats" id="gitaStats" hidden aria-label="Parayanam so far">
+            <div><b id="gsDev">-</b><span>devotees registered</span></div>
+            <div><b id="gsBooked">-</b><span>slots booked</span></div>
+            <div><b id="gsDone">-</b><span>slots completed</span></div>
+            <div><b id="gsCountries">-</b><span>countries</span></div>
+          </div>
         </div>
       </div>
     </div>
@@ -2925,5 +2936,18 @@ const FIREBASE_CONFIG = {
 })();
 </script>
 
+<script>
+(function(){
+  try{
+    var u = 'https://script.google.com/macros/s/AKfycbwNsYHTE--RjsULMQcRLIuinZfV6hSkuOk_zh9NmiFvXhZPS26lQrpiJzOYrntTc4rw/exec?action=stats';
+    fetch(u).then(function(r){return r.json();}).then(function(j){
+      if(!j || !j.ok) return;
+      function set(id,v){ var e=document.getElementById(id); if(e) e.textContent = Number(v).toLocaleString('en-IN'); }
+      set('gsDev', j.devotees); set('gsBooked', j.booked); set('gsDone', j.done); set('gsCountries', j.countries);
+      var box = document.getElementById('gitaStats'); if(box) box.hidden = false;
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
