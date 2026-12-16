@@ -1136,11 +1136,25 @@ function skbsMobileVariants(d){
       </div>
       <label for="liPassword">Password</label>
       <input id="liPassword" type="password" required placeholder="Your password">
-      <a class="auth-forgot" id="liForgot" onclick="requestPasswordReset()" style="display:none;">Forgot password?</a>
+      <a class="auth-forgot" id="liForgot" onclick="requestPasswordReset()" role="button" tabindex="0" style="display:block;">Forgot password?</a>
       <div class="auth-error" id="liError"></div>
       <div class="auth-loading" id="liLoading">Logging in…</div>
       <button type="submit">Log In</button>
-      <a class="auth-help" href="https://wa.me/919841811210?text=Hare%20Krishna.%20I%20need%20help%20logging%20in%20to%20the%20Sabha%20website." target="_blank" rel="noopener">Forgot password or cannot log in? <b>WhatsApp us for help</b></a>
+    </form>
+    <form id="resetForm" style="display:none;">
+      <p class="auth-sub">Forgot your password? Type your mobile number and the date of birth saved in your Sabha profile. Then choose a new password.</p>
+      <label for="rpMobile">Mobile Number</label>
+      <input id="rpMobile" type="tel" required placeholder="Mobile number (+ country code)" maxlength="20">
+      <label for="rpDob">Date of Birth</label>
+      <input id="rpDob" type="date" required>
+      <label for="rpPass">New Password</label>
+      <input id="rpPass" type="password" required minlength="6" placeholder="At least 6 characters">
+      <div class="auth-error" id="rpError"></div>
+      <div class="story-ok" id="rpOk" role="status"></div>
+      <div class="auth-loading" id="rpLoading">Please wait…</div>
+      <button type="submit" id="rpSend">Change my password</button>
+      <a class="auth-help" id="rpBack" onclick="showResetPanel(false)" role="button" tabindex="0">&larr; Back to Log In</a>
+      <a class="auth-help" href="https://wa.me/919841811210?text=Hare%20Krishna.%20I%20need%20help%20logging%20in%20to%20the%20Sabha%20website." target="_blank" rel="noopener" style="font-size:.88rem;">Still stuck? <b>WhatsApp us</b></a>
     </form>
     <div class="auth-switch">New here? <a onclick="switchAuthModal('signup')">Become a member</a></div>
   </div>
@@ -2070,12 +2084,43 @@ const FIREBASE_CONFIG = {
     document.getElementById(prefix+'Mobile').required = (method==='mobile');
     document.getElementById(prefix+'Email').required = (method==='email');
     if(form === 'login'){
-      document.getElementById('liForgot').style.display = method==='email' ? 'block' : 'none';
     }
   }
   window.setAuthMethod = setAuthMethod;
 
+  var RESET_API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  function showResetPanel(on){
+    document.getElementById('loginForm').style.display = on ? 'none' : '';
+    document.getElementById('resetForm').style.display = on ? 'flex' : 'none';
+    var tabs = document.querySelector('#loginOverlay .auth-tabs'); if(tabs) tabs.style.display = on ? 'none' : '';
+    if(on){
+      document.getElementById('rpError').textContent = ''; document.getElementById('rpOk').textContent = '';
+      var m = document.getElementById('liMobile').value; if(m && !document.getElementById('rpMobile').value) document.getElementById('rpMobile').value = m;
+    }
+  }
+  window.showResetPanel = showResetPanel;
+  document.getElementById('resetForm').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var err = document.getElementById('rpError'), ok = document.getElementById('rpOk'), ld = document.getElementById('rpLoading'), btn = document.getElementById('rpSend');
+    err.textContent = ''; ok.textContent = '';
+    var mobile = document.getElementById('rpMobile').value.trim(), dob = document.getElementById('rpDob').value, pw = document.getElementById('rpPass').value;
+    if(!skbsMobile(mobile)){ err.textContent = 'Please enter a valid mobile number.'; err.style.display = 'block'; return; }
+    if(pw.length < 6){ err.textContent = 'The new password needs at least 6 characters.'; err.style.display = 'block'; return; }
+    btn.disabled = true; ld.style.display = 'block';
+    try{
+      var r = await fetch(RESET_API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'resetpw', mobile: mobile, dob: dob, password: pw }) });
+      var j = await r.json();
+      if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'We could not do this right now. Please try again.');
+      document.getElementById('rpPass').value = '';
+      document.getElementById('liMobile').value = mobile; document.getElementById('liPassword').value = '';
+      showResetPanel(false);
+      var le = document.getElementById('liError'); le.style.color = 'var(--peacock)'; le.textContent = 'Your password has been changed. Please log in with the new password.'; le.style.display = 'block';
+    }catch(e){ err.textContent = e && e.message ? e.message : 'We could not do this right now. Please try again.'; err.style.display = 'block'; }
+    btn.disabled = false; ld.style.display = 'none';
+  });
+
   function requestPasswordReset(){
+    if(authMethod && authMethod.login === 'mobile'){ showResetPanel(true); return; }
     const errEl = document.getElementById('liError');
     const email = document.getElementById('liEmail').value.trim();
     if(!email){ errEl.textContent='Enter your email above first, then click "Forgot password?" again.'; errEl.style.display='block'; return; }
