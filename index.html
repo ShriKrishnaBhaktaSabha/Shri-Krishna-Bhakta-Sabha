@@ -765,7 +765,7 @@ function skbsMobileVariants(d){
         <div class="gita-text">
           <h2>Join Us in Parayanam</h2>
           <div class="gita-actions">
-            <a class="gita-btn" href="https://script.google.com/macros/s/AKfycbwXxlGIq6YvYdUAUUnjfQ1p_YjPZ08fGAeaCmKfIGHf9mdom2wOKwDLlcgQpfLqhQv7Mw/exec" target="_blank" rel="noopener">
+            <a class="gita-btn" id="nityaOpen" href="#nitya" role="button">
               <span>Nitya Parayanam - Sriman Narayaneeyam</span>
             </a>
             <a class="gita-btn" href="https://journeytonarayaneeyamday.netlify.app/" target="_blank" rel="noopener">
@@ -3095,53 +3095,58 @@ const FIREBASE_CONFIG = {
 </script>
 <script>
 (function(){
-  /* Memorized Parayanam booking page: opens only for approved devotees, using the website login. */
-  var MEM_URL = 'https://script.google.com/macros/s/AKfycbw9frGMpVCUP3RNX3x1jY4p2awDYgfvmzqpgVuHcu3gzdTVRR2xvPpTaWKCIxWWfAR5vQ/exec';
-  var btn = document.getElementById('memOpen'), note = document.getElementById('memNote');
-  if(!btn) return;
+  /* Pages that open only for approved devotees, using the website login (Nitya Parayanam, Memorized Parayanam). */
+  var note = document.getElementById('memNote');
+  if(!note) return;
   var loggedIn = false, busy = false;
   (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){ loggedIn = !!l; if(!l) note.textContent = ''; });
   function say(x){ note.textContent = x; }
-  async function ask(action){
+  async function ask(url, action){
     var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
     if(!t) return { ok:false, error:'login' };
-    var r = await fetch(MEM_URL + '?action=' + action + '&token=' + encodeURIComponent(t));
+    var r = await fetch(url + '?action=' + action + '&token=' + encodeURIComponent(t));
     if(!r.ok) throw new Error('bad answer');
     return r.json();
   }
-  btn.addEventListener('click', async function(ev){
-    ev.preventDefault();
-    if(busy) return;
-    if(!loggedIn){ say('Please log in with your Sabha website login to open the Memorized Parayanam page.'); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
-    busy = true;
-    var w = null; try{ w = window.open('', '_blank'); }catch(e){}     /* opened now, because browsers allow a new page only straight after a tap */
-    try{
-      say('Checking\u2026');
-      var s = await ask('status');
-      if(s && s.ok && s.status === 'none'){
-        var q = await ask('request');
-        if(q && q.ok){ say('Your request has been sent. A volunteer will approve you. Please tap the button again after some time.'); }
-        else say('Sorry, the request could not be sent. Please try again a little later.');
-        return;
+  function wire(id, url, title){
+    var btn = document.getElementById(id);
+    if(!btn) return;
+    btn.addEventListener('click', async function(ev){
+      ev.preventDefault();
+      if(busy) return;
+      if(!loggedIn){ say('Please log in with your Sabha website login to open ' + title + '.'); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
+      busy = true;
+      var w = null; try{ w = window.open('', '_blank'); }catch(e){}     /* opened now, because browsers allow a new page only straight after a tap */
+      try{
+        say('Checking\u2026');
+        var s = await ask(url, 'status');
+        if(s && s.ok && s.status === 'none'){
+          var q = await ask(url, 'request');
+          if(q && q.ok){ say('Your request for ' + title + ' has been sent. A volunteer will approve you. Please tap the button again after some time.'); }
+          else say('Sorry, the request could not be sent. Please try again a little later.');
+          return;
+        }
+        if(s && s.ok && s.status === 'pending'){ say('Your request is waiting for approval. Please tap the button again after some time.'); return; }
+        if(s && s.ok && s.status === 'declined'){ say('Sorry, we could not approve this request. Please WhatsApp the Sabha for help.'); return; }
+        if(s && s.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); return; }
+        if(s && s.error === 'login'){ say('Please log out and log in again, then try once more.'); return; }
+        var r = await ask(url, 'ticket');
+        if(r && r.ok && r.status === 'approved' && r.ticket){
+          var go = url + '?t=' + encodeURIComponent(r.ticket);
+          if(w){ w.location.href = go; } else { window.location.href = go; }
+          w = null; say('You are approved. The page is opening.');
+        } else if(r && r.error === 'noname'){ say('Your website profile has no name. Please add your name in "My profile", then try again.'); }
+        else say('Sorry, the page could not be opened right now. Please try again a little later.');
+      }catch(e){
+        say('Sorry, the page could not be reached. Please check your internet and try again.');
+      }finally{
+        if(w){ try{ w.close(); }catch(e){} }
+        busy = false;
       }
-      if(s && s.ok && s.status === 'pending'){ say('Your request is waiting for approval. Please tap the button again after some time.'); return; }
-      if(s && s.ok && s.status === 'declined'){ say('Sorry, we could not approve this request. Please WhatsApp the Sabha for help.'); return; }
-      if(s && s.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); return; }
-      if(s && s.error === 'login'){ say('Please log out and log in again, then try once more.'); return; }
-      var r = await ask('ticket');
-      if(r && r.ok && r.status === 'approved' && r.ticket){
-        var url = MEM_URL + '?t=' + encodeURIComponent(r.ticket);
-        if(w){ w.location.href = url; } else { window.location.href = url; }
-        w = null; say('You are approved. The page is opening.');
-      } else if(r && r.error === 'noname'){ say('Your website profile has no name. Please add your name in "My profile", then try again.'); }
-      else say('Sorry, the page could not be opened right now. Please try again a little later.');
-    }catch(e){
-      say('Sorry, the page could not be reached. Please check your internet and try again.');
-    }finally{
-      if(w){ try{ w.close(); }catch(e){} }
-      busy = false;
-    }
-  });
+    });
+  }
+  wire('memOpen', 'https://script.google.com/macros/s/AKfycbw9frGMpVCUP3RNX3x1jY4p2awDYgfvmzqpgVuHcu3gzdTVRR2xvPpTaWKCIxWWfAR5vQ/exec', 'the Memorized Parayanam page');
+  wire('nityaOpen', 'https://script.google.com/macros/s/AKfycbwXxlGIq6YvYdUAUUnjfQ1p_YjPZ08fGAeaCmKfIGHf9mdom2wOKwDLlcgQpfLqhQv7Mw/exec', 'the Nitya Parayanam page');
 })();
 </script>
 </body>
