@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy notice | Shri Krishna Bhakta Sabha</title>
+<meta name="description" content="How Shri Krishna Bhakta Sabha keeps and uses the details of its members.">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  body{margin:0; background:#FBF6E9; color:#222; font-family:'Mukta',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; line-height:1.65; font-size:1.05rem;}
+  header{background:#141F3D; color:#F7F1E3; padding:14px 16px;}
+  header a{color:#F7F1E3; font-weight:700; text-decoration:none;}
+  main{max-width:760px; margin:0 auto; padding:20px 16px 48px;}
+  h1{color:#6B1E2B; font-size:1.7rem; margin:.2em 0 .1em;}
+  h2{color:#141F3D; font-size:1.2rem; margin:1.6em 0 .3em;}
+  .upd{color:#5A5648; margin:0 0 1em;}
+  ul{padding-left:1.2em;} li{margin:.3em 0;}
+  a{color:#0F5C55;}
+  .box{background:#fff; border:1px solid #E5D9B8; border-radius:10px; padding:12px 16px; margin:1em 0;}
+</style>
+</head>
+<body>
+<header><a href="./">&larr; Shri Krishna Bhakta Sabha</a></header>
+<main>
+  <h1>Privacy notice</h1>
+  <p class="upd">Last updated: 18 December 2026</p>
+  <p>Hari Om. This page explains, in simple words, what details the Sabha keeps about you when you become a member on this website, why we keep them, and who can see them.</p>
+
+  <h2>What we keep</h2>
+  <ul>
+    <li>Your <b>name</b> and your <b>mobile number or email</b> (this is your login).</li>
+    <li>If you give them: another phone number, mother tongue, state and country, <b>date of birth</b>, <b>wedding anniversary</b> and a <b>profile photo</b>.</li>
+    <li>The classes and Parayanam programs you register for, and what you enter in them (for example your slots, recitation entries and attendance).</li>
+    <li>Any feedback, question, prayer request or story you send us.</li>
+  </ul>
+  <p>Your <b>password</b> is kept by Google&rsquo;s login service in a protected form. Nobody at the Sabha can see it.</p>
+
+  <h2>Why we keep it</h2>
+  <ul>
+    <li>To let you log in and to show you your classes, Zoom links, recordings and study materials.</li>
+    <li>To approve your request for a Parayanam program and to run that program.</li>
+    <li>To send you class announcements, and to send greetings on birthdays and anniversaries.</li>
+    <li>To give you a certificate when you complete a course.</li>
+  </ul>
+
+  <h2>Who can see it</h2>
+  <ul>
+    <li>The Sabha&rsquo;s administrators.</li>
+    <li>The volunteers who approve a Parayanam program can see the <b>names and mobile numbers of the devotees of that program only</b>. They cannot see the whole list of members.</li>
+    <li>Teachers and volunteers see only what they need for the class or program they look after.</li>
+  </ul>
+  <div class="box">We <b>do not sell</b> your details and we do not give them to advertisers. We do not use advertising trackers on this website.</div>
+
+  <h2>Where it is kept</h2>
+  <p>Your details are kept in Google&rsquo;s services (Firebase and Google Sheets) under accounts controlled by the Sabha. Videos from YouTube are loaded only when you tap them to play.</p>
+  <p>This website saves a few small settings on your own phone or computer, such as your login, text size and the recordings you marked as watched. You can clear them any time from your browser.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>You can change your name, phone, birthday, anniversary and photo yourself in <b>My profile</b> on the website.</li>
+    <li>You can ask us to <b>show you</b> what we keep, to <b>correct</b> it, or to <b>delete</b> it and close your membership. We will do it within a reasonable time.</li>
+    <li>You can leave a class at any time from its card on the website.</li>
+  </ul>
+
+  <h2>Contact</h2>
+  <p>Please write to us on WhatsApp or call <a href="tel:+919841811210">+91 98418 11210</a>, or email <a href="mailto:shrikrishnabhaktasabha2020@gmail.com">shrikrishnabhaktasabha2020@gmail.com</a>.</p>
+
+  <p>If we change how we use your details, we will update this page and the date at the top.</p>
+</main>
+</body>
+</html>
