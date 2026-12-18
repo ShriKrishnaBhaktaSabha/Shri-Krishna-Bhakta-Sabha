@@ -652,6 +652,22 @@ function skbsMobileVariants(d){
   .votd-sa{font-family:'Noto Serif Devanagari','Noto Sans Devanagari',serif; font-size:1.35rem; line-height:1.7; margin:0; color:#141F3D; font-weight:600;}
   .votd-en{margin:8px 0 0; color:#333; line-height:1.55;}
   .votd-ref{margin:4px 0 0; color:#0F5C55; font-weight:700;}
+  .live-band{padding:22px 16px 6px;} .live-band[hidden]{display:none;}
+  .live-wrap{max-width:980px; margin:0 auto;}
+  .live-wrap h2{margin:0 0 4px; font-size:1.3rem; color:#6B1E2B; text-align:center;}
+  .live-sub{margin:0 0 14px; text-align:center; color:#5A5648;}
+  .live-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px;}
+  .live-card{background:#fff; border:1px solid #E5D9B8; border-radius:12px; padding:12px; min-width:0;}
+  .live-card h3{margin:6px 0 2px; font-size:1.02rem; color:#141F3D;}
+  .live-badge{display:inline-block; font-size:.78rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; padding:3px 9px; border-radius:99px; background:#EFE8D2; color:#5A4A12;}
+  .live-badge.on{background:#C1121F; color:#fff;}
+  .live-video{position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:8px; overflow:hidden; margin-top:8px;}
+  .live-video img, .live-video iframe{position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:cover;}
+  .live-play{position:absolute; inset:0; width:100%; height:100%; border:0; background:transparent; cursor:pointer; padding:0;}
+  .live-play span{display:flex; align-items:center; justify-content:center; width:64px; height:64px; margin:auto; border-radius:50%; background:rgba(0,0,0,.65); color:#fff; font-size:28px; position:absolute; inset:0;}
+  .live-title{margin:8px 0 2px; font-weight:700; color:#333; line-height:1.4; overflow-wrap:anywhere;}
+  .live-when{margin:0; color:#5A5648; font-size:.92rem;}
+  .live-links{margin:8px 0 0; display:flex; flex-wrap:wrap; gap:6px 16px; font-weight:700;}
   .ap-card{background:#fff; border:1px solid #E5D9B8; border-radius:8px; padding:12px 14px; margin:0 0 10px;}
   .ap-card h3{margin:0 0 6px; font-size:1.05rem; color:#6B1E2B;}
   .ap-item{display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:space-between; border-top:1px solid #EEE; padding:8px 0;}
@@ -782,6 +798,13 @@ function skbsMobileVariants(d){
     <p class="votd-sa" lang="sa" id="votdSa"></p>
     <p class="votd-en" id="votdEn"></p>
     <p class="votd-ref" id="votdRef"></p>
+  </section>
+  <section class="live-band" id="live" hidden aria-labelledby="liveTitle">
+    <div class="live-wrap">
+      <h2 id="liveTitle">Live from the Sabha</h2>
+      <p class="live-sub">The class that is on YouTube right now, or the last one we streamed. Open to everyone.</p>
+      <div class="live-grid" id="liveGrid"></div>
+    </div>
   </section>
   <section class="today-band" id="today" hidden aria-labelledby="todayTitle">
     <div class="today-wrap">
@@ -3462,6 +3485,48 @@ const FIREBASE_CONFIG = {
   fetch(API + '?action=announcements').then(function(r){ return r.json(); }).then(function(j){
     if(j && j.ok){ paint(j.items); try{ localStorage.setItem('skbsNews', JSON.stringify(j.items)); }catch(e){} }
   }).catch(function(){});
+
+  /* ---- live class from the two YouTube channels (public) ---- */
+  var liveSec = document.getElementById('live'), liveGrid = document.getElementById('liveGrid');
+  function liveWhen(iso){ var d = new Date(iso); if(isNaN(d)) return ''; return d.toLocaleString('en-IN', {timeZone:'Asia/Kolkata', day:'numeric', month:'short', year:'numeric', hour:'numeric', minute:'2-digit', hour12:true}) + ' (India time)'; }
+  function paintLive(chs){
+    if(liveGrid.querySelector('iframe')) return;                       // never interrupt a video that is playing
+    var rows = (chs || []).filter(function(c){ return c && c.video && /^[\w-]{6,20}$/.test(c.video.id || ''); });
+    rows.sort(function(a, b){ return (b.video.live ? 1 : 0) - (a.video.live ? 1 : 0); });
+    liveGrid.innerHTML = '';
+    if(!rows.length){ liveSec.hidden = true; return; }
+    rows.forEach(function(c){
+      var v = c.video, card = document.createElement('div'); card.className = 'live-card';
+      var badge = document.createElement('span'); badge.className = 'live-badge' + (v.live ? ' on' : ''); badge.textContent = v.live ? '\u25CF Live now' : 'Last live class';
+      var h = document.createElement('h3'); h.textContent = c.name || 'YouTube';
+      var box = document.createElement('div'); box.className = 'live-video';
+      var img = document.createElement('img'); img.loading = 'lazy'; img.alt = ''; img.src = 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg';
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'live-play'; btn.setAttribute('aria-label', 'Play: ' + (v.title || 'video')); btn.innerHTML = '<span>\u25B6</span>';
+      btn.addEventListener('click', function(){
+        var f = document.createElement('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0';
+        f.title = v.title || 'Live class'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+        box.innerHTML = ''; box.appendChild(f);
+      });
+      box.appendChild(img); box.appendChild(btn);
+      var t = document.createElement('p'); t.className = 'live-title'; t.textContent = v.title || '';
+      var w = document.createElement('p'); w.className = 'live-when'; w.textContent = (v.live ? 'Started: ' : 'Streamed: ') + liveWhen(v.start);
+      var l = document.createElement('p'); l.className = 'live-links';
+      var a1 = document.createElement('a'); a1.href = 'https://www.youtube.com/watch?v=' + v.id; a1.target = '_blank'; a1.rel = 'noopener'; a1.textContent = 'Watch on YouTube';
+      l.appendChild(a1);
+      if(/^https:\/\/www\.youtube\.com\//.test(c.channelUrl || '')){ var a2 = document.createElement('a'); a2.href = c.channelUrl; a2.target = '_blank'; a2.rel = 'noopener'; a2.textContent = 'Visit the channel'; l.appendChild(a2); }
+      card.appendChild(badge); card.appendChild(h); card.appendChild(box); card.appendChild(t); card.appendChild(w); card.appendChild(l);
+      liveGrid.appendChild(card);
+    });
+    liveSec.hidden = false;
+  }
+  function loadLive(){
+    fetch(API + '?action=live').then(function(r){ return r.json(); }).then(function(j){
+      if(j && j.ok){ paintLive(j.channels); try{ localStorage.setItem('skbsLive', JSON.stringify(j.channels)); }catch(e){} }
+    }).catch(function(){});
+  }
+  try{ var oldLive = JSON.parse(localStorage.getItem('skbsLive') || 'null'); if(oldLive) paintLive(oldLive); }catch(e){}
+  loadLive();
+  setInterval(function(){ if(!document.hidden) loadLive(); }, 180000);
 
   /* ---- certificates ---- */
   var certBox = document.getElementById('mineCerts'), certList = document.getElementById('certList');
