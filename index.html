@@ -668,6 +668,17 @@ function skbsMobileVariants(d){
   .live-title{margin:8px 0 2px; font-weight:700; color:#333; line-height:1.4; overflow-wrap:anywhere;}
   .live-when{margin:0; color:#5A5648; font-size:.92rem;}
   .live-links{margin:8px 0 0; display:flex; flex-wrap:wrap; gap:6px 16px; font-weight:700;}
+  .rp-btn{border:2px solid #6B1E2B; background:#fff; color:#6B1E2B; border-radius:6px; padding:8px 14px; font-weight:700; font-family:'Mukta',sans-serif; cursor:pointer; min-height:40px; margin:6px 0 0;}
+  .rp-box{margin-top:8px; border-top:1px solid #EEE; padding-top:8px;} .rp-box[hidden]{display:none;}
+  .rp-pills{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 8px;}
+  .rp-pill{border:1px solid #D9C98F; background:#fff; color:#333; border-radius:99px; padding:6px 12px; font-size:.92rem; cursor:pointer; font-family:'Mukta',sans-serif;}
+  .rp-pill[aria-pressed="true"]{background:#6B1E2B; color:#fff; border-color:#6B1E2B;}
+  .rp-tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:0 0 6px;}
+  .rp-tools input{flex:1 1 160px; min-width:0; padding:9px 10px; border:1px solid #CFC7A8; border-radius:6px; font-size:1rem;}
+  .rp-note{margin:4px 0 6px; font-size:.88rem; color:#5A5648;}
+  .rp-list{max-height:340px; overflow:auto; border:1px solid #EEE; border-radius:6px;}
+  .rp-row{padding:7px 10px; border-top:1px solid #F1ECDA;} .rp-row:first-child{border-top:0;}
+  .rp-row small{display:block; color:#5A5648; overflow-wrap:anywhere;}
   .ap-card{background:#fff; border:1px solid #E5D9B8; border-radius:8px; padding:12px 14px; margin:0 0 10px;}
   .ap-card h3{margin:0 0 6px; font-size:1.05rem; color:#6B1E2B;}
   .ap-item{display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; justify-content:space-between; border-top:1px solid #EEE; padding:8px 0;}
@@ -3563,6 +3574,74 @@ const FIREBASE_CONFIG = {
     ['Ekadashi Parayanam (Gita)', 'https://script.google.com/macros/s/AKfycbyf_MSKn-G6mxuZS-FTBGpjuJjm5OibwrbkAB6Vl9FlTxif_nTI6GOkj9J0V8tIJw8M/exec']
   ];
   var apBox = document.getElementById('mineApprovals'), apList = document.getElementById('apList');
+  /* ---- reports for approvers: approved / pending / declined / not yet asked ---- */
+  function addReports(card, a, t){
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'rp-btn'; btn.textContent = 'Reports: approved, pending, yet to join';
+    var box = document.createElement('div'); box.className = 'rp-box'; box.hidden = true;
+    var loaded = false;
+    btn.addEventListener('click', function(){
+      box.hidden = !box.hidden;
+      if(box.hidden || loaded) return;
+      box.textContent = 'Loading...';
+      fetch(a[1] + '?action=report&token=' + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(j){
+        if(!j || !j.ok || !j.approver){ box.textContent = 'The report could not be loaded. Please try again.'; return; }
+        loaded = true; renderReport(box, a[0], j);
+      }).catch(function(){ box.textContent = 'The report could not be loaded. Please try again.'; });
+    });
+    card.appendChild(btn); card.appendChild(box);
+  }
+  function renderReport(box, appName, j){
+    var tabs = [
+      ['approved', 'Approved', j.approved, ''],
+      ['pending', 'Pending', j.pending, ''],
+      ['declined', 'Declined', j.declined, ''],
+      ['yet', 'Yet to ask (this app\u2019s list)', j.yet, j.yetNote],
+      ['site', 'On the website, not asked', j.site, j.siteNote]
+    ].filter(function(x){ return x[2] !== null; });
+    var cur = 'approved';
+    box.innerHTML = '';
+    var pills = document.createElement('div'); pills.className = 'rp-pills';
+    var tools = document.createElement('div'); tools.className = 'rp-tools';
+    var q = document.createElement('input'); q.type = 'search'; q.placeholder = 'Search name or mobile'; q.setAttribute('aria-label', 'Search');
+    var dl = document.createElement('button'); dl.type = 'button'; dl.className = 'rp-btn'; dl.style.margin = '0'; dl.textContent = 'Download CSV';
+    var note = document.createElement('div'); note.className = 'rp-note';
+    var list = document.createElement('div'); list.className = 'rp-list';
+    tools.appendChild(q); tools.appendChild(dl);
+    box.appendChild(pills); box.appendChild(tools); box.appendChild(note); box.appendChild(list);
+    function rowsOf(){ var t = tabs.filter(function(x){ return x[0] === cur; })[0]; return { t: t, rows: (t && t[2]) || [] }; }
+    function shown(){ var s = q.value.trim().toLowerCase(); return rowsOf().rows.filter(function(r){ return !s || String(r.name || '').toLowerCase().indexOf(s) >= 0 || String(r.mobile || '').indexOf(s) >= 0; }); }
+    function paint(){
+      pills.innerHTML = '';
+      tabs.forEach(function(x){
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'rp-pill'; b.setAttribute('aria-pressed', x[0] === cur ? 'true' : 'false');
+        b.textContent = x[1] + (x[2] === null ? '' : ' (' + x[2].length + ')');
+        b.addEventListener('click', function(){ cur = x[0]; paint(); });
+        pills.appendChild(b);
+      });
+      var o = rowsOf(); note.textContent = (o.t && o.t[3]) || '';
+      var rows = shown(); list.innerHTML = '';
+      if(o.t && o.t[2] === null){ list.textContent = o.t[3]; dl.hidden = true; return; }
+      dl.hidden = false;
+      if(!rows.length){ var e = document.createElement('div'); e.className = 'rp-row'; e.textContent = 'Nobody in this list.'; list.appendChild(e); return; }
+      rows.forEach(function(r){
+        var it = document.createElement('div'); it.className = 'rp-row';
+        var b = document.createElement('b'); b.textContent = r.name || '(no name)'; it.appendChild(b);
+        var bits = []; if(r.mobile) bits.push(r.mobile); if(r.extra) bits.push(r.extra); if(r.when) bits.push('asked ' + r.when); if(r.by && (cur === 'approved' || cur === 'declined')) bits.push('by ' + r.by);
+        if(bits.length){ var sm = document.createElement('small'); sm.textContent = bits.join(' \u00B7 '); it.appendChild(sm); }
+        list.appendChild(it);
+      });
+    }
+    q.addEventListener('input', paint);
+    dl.addEventListener('click', function(){
+      var o = rowsOf(), rows = shown();
+      function c(x){ x = String(x == null ? '' : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+      var csv = '\uFEFF' + 'Name,Mobile,Details,Asked on,Decided by\n' + rows.map(function(r){ return [r.name, r.mobile, r.extra, r.when, r.by].map(c).join(','); }).join('\n');
+      var a2 = document.createElement('a'); a2.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+      a2.download = (appName + ' - ' + (o.t ? o.t[1] : cur)).replace(/[^\w\- ]+/g, '') + '.csv';
+      document.body.appendChild(a2); a2.click(); setTimeout(function(){ URL.revokeObjectURL(a2.href); a2.remove(); }, 500);
+    });
+    paint();
+  }
   async function loadApprovals(){
     var t; try{ t = await window.skbsAuth.idToken(); }catch(e){} if(!t) return;
     apList.innerHTML = ''; var any = false, pending = AP.length;
@@ -3574,6 +3653,7 @@ const FIREBASE_CONFIG = {
         var card = document.createElement('div'); card.className = 'ap-card';
         var h = document.createElement('h3'); h.textContent = a[0] + ' (' + (j.rows || []).length + ' waiting)'; card.appendChild(h);
         if(!(j.rows || []).length){ var n = document.createElement('div'); n.textContent = 'Nobody is waiting.'; card.appendChild(n); }
+        addReports(card, a, t);
         (j.rows || []).forEach(function(row){
           var it = document.createElement('div'); it.className = 'ap-item';
           var info = document.createElement('div'); var b = document.createElement('b'); b.textContent = row.name || '(no name)'; info.appendChild(b);
