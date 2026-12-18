@@ -670,6 +670,20 @@ function skbsMobileVariants(d){
   .live-when{margin:0; color:#5A5648; font-size:.92rem;}
   .live-links{margin:8px 0 0; display:flex; flex-wrap:wrap; gap:6px 16px; font-weight:700;}
   .auth-agree{display:flex; gap:8px; align-items:flex-start; font-size:.92rem; line-height:1.45; margin:10px 0; font-weight:400;} .auth-agree input{width:auto; margin-top:3px; flex:none;}
+  .cel-band{padding:14px 16px 4px;} .cel-band[hidden]{display:none;}
+  .cel-wrap{max-width:720px; margin:0 auto;}
+  .cel-wrap h2{margin:0 0 2px; font-size:1.25rem; color:#6B1E2B; text-align:center;}
+  .cel-sub{margin:0 0 10px; text-align:center; color:#5A5648;}
+  .cel-mine{background:linear-gradient(135deg,#FFF3D6,#FBE3E6); border:1px solid #E8C77A; border-radius:12px; padding:14px 16px; margin:0 0 12px;}
+  .cel-mine h2{text-align:left; font-size:1.25rem;}
+  .cel-wish{border-top:1px solid rgba(107,30,43,.15); padding:8px 0; margin:0;} .cel-wish:first-of-type{border-top:0;}
+  .cel-wish b{color:#141F3D;} .cel-wish small{color:#5A5648; margin-left:6px;} .cel-wish p{margin:2px 0 0; line-height:1.5; overflow-wrap:anywhere;}
+  .cel-group{background:#fff; border:1px solid #E5D9B8; border-radius:12px; padding:10px 14px; margin:0 0 10px;}
+  .cel-group h3{margin:0 0 4px; font-size:1.02rem; color:#141F3D;}
+  .cel-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid #F1ECDA;} .cel-row:first-of-type{border-top:0;}
+  .cel-row span{min-width:0; overflow-wrap:anywhere; font-weight:600;}
+  .cel-go{border:2px solid #6B1E2B; background:#fff; color:#6B1E2B; border-radius:6px; padding:7px 12px; font-weight:700; font-family:'Mukta',sans-serif; cursor:pointer; min-height:40px; flex:none;}
+  .cel-go[disabled]{border-color:#9CC9A8; color:#1B5E32; background:#E3F1E6; cursor:default;}
   .next-band{max-width:720px; width:calc(100% - 32px); margin:12px auto 0; background:#141F3D; color:#F7F1E3; border-radius:12px; padding:12px 16px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;}
   .next-band[hidden]{display:none;}
   .next-info{display:flex; flex-direction:column; gap:2px; min-width:0;}
@@ -810,6 +824,17 @@ function skbsMobileVariants(d){
   <section class="next-band" id="nextClass" hidden aria-label="Your next class">
     <div class="next-info"><span class="next-label" id="nextLabel"></span><b id="nextName"></b><span class="next-when" id="nextWhen"></span></div>
     <a class="today-join" id="nextGo" href="#classes">Details</a>
+  </section>
+  <section class="cel-band" id="celebrate" hidden aria-label="Birthdays and anniversaries">
+    <div class="cel-wrap">
+      <div id="celMine"></div>
+      <div id="celToday" hidden>
+        <h2 id="celTitle">Celebrating today</h2>
+        <p class="cel-sub">Send your good wishes. Only logged-in members can see this.</p>
+        <div id="celBirth"></div>
+        <div id="celAnn"></div>
+      </div>
+    </div>
   </section>
   <figure class="verse">
     <blockquote>
@@ -1113,6 +1138,24 @@ function skbsMobileVariants(d){
   </div>
 </div>
 
+<!-- Send wishes -->
+<div class="auth-overlay" id="celOverlay">
+  <div class="auth-box sb-modal" role="dialog" aria-label="Send your wishes">
+    <button class="auth-close" type="button" id="celClose" aria-label="Close">&times;</button>
+    <h3>Send your wishes</h3>
+    <p class="auth-sub" id="celFor"></p>
+    <form id="celForm">
+      <button type="button" class="rp-btn" id="celQuick" style="margin:0 0 8px;">Use a ready wish</button>
+      <label for="celText">Your wishes</label>
+      <textarea id="celText" maxlength="300" placeholder="Write a few kind words"></textarea>
+      <p class="auth-hint">Your name will be shown with your wishes. Please do not add links.</p>
+      <div class="mat-err" id="celErr" role="alert"></div>
+      <div class="story-ok" id="celOk" role="status"></div>
+      <button type="submit" id="celSend">Send wishes</button>
+    </form>
+  </div>
+</div>
+
 <!-- Add to home screen -->
 <div class="auth-overlay" id="a2hOverlay">
   <div class="auth-box sb-modal" role="dialog" aria-label="Add to home screen">
@@ -1247,6 +1290,7 @@ function skbsMobileVariants(d){
 
       <label for="suAnniversary">Wedding Anniversary (if applicable)</label>
       <input id="suAnniversary" type="date">
+      <p class="auth-hint">Other members see your name on the day of your birthday and anniversary (never the year), so they can send you wishes. You can ask us to hide your name at any time.</p>
 
       <label for="suPhoto">Profile Photo (optional)</label>
       <input id="suPhoto" type="file" accept="image/*" onchange="handlePhotoSelect(event)">
@@ -1278,6 +1322,7 @@ function skbsMobileVariants(d){
       <input id="mpPhone" type="tel" maxlength="20" placeholder="With country code, e.g. +61 477 773 503">
       <label for="mpDob">Date of Birth</label>
       <input id="mpDob" type="date">
+      <p class="auth-hint">Other members see your name on the day of your birthday and anniversary (never the year), so they can send you wishes. You can ask us to hide your name at any time.</p>
       <label for="mpAnniv">Wedding Anniversary</label>
       <input id="mpAnniv" type="date">
       <label for="mpState">State</label>
@@ -3679,6 +3724,84 @@ const FIREBASE_CONFIG = {
     }catch(e){}
   }
 
+  /* ---- celebrations: birthdays and wedding anniversaries today, wishes (logged-in members only) ---- */
+  var celSec = document.getElementById('celebrate'), celMine = document.getElementById('celMine'), celToday = document.getElementById('celToday');
+  var celOv = document.getElementById('celOverlay'), celTarget = null, celBtn = null;
+  var QUICK = { B: 'Happy Birthday! May Lord Krishna bless you with good health, happiness and ever-growing devotion. Hari Om.',
+                A: 'Happy Wedding Anniversary! May Lord Krishna bless your life together with love, peace and devotion. Hari Om.' };
+  function celClear(){ celSec.hidden = true; celMine.innerHTML = ''; celToday.hidden = true; document.getElementById('celBirth').innerHTML = ''; document.getElementById('celAnn').innerHTML = ''; }
+  function celGroup(box, icon, title, kind, list){
+    box.innerHTML = ''; if(!list.length) return false;
+    var g = document.createElement('div'); g.className = 'cel-group';
+    var h = document.createElement('h3'); h.textContent = icon + ' ' + title; g.appendChild(h);
+    list.forEach(function(x){
+      var row = document.createElement('div'); row.className = 'cel-row';
+      var nm = document.createElement('span'); nm.textContent = x.name;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'cel-go';
+      function paint(){ b.disabled = !!x.sent; b.textContent = x.sent ? '\u2713 Sent' : 'Send wishes'; b.setAttribute('aria-label', (x.sent ? 'Wishes sent to ' : 'Send wishes to ') + x.name); }
+      paint();
+      b.addEventListener('click', function(){
+        celTarget = { id: x.id, kind: kind, name: x.name, done: function(){ x.sent = true; paint(); } };
+        document.getElementById('celFor').textContent = 'For ' + x.name + (kind === 'A' ? ' (wedding anniversary)' : ' (birthday)');
+        document.getElementById('celText').value = ''; document.getElementById('celErr').textContent = ''; document.getElementById('celOk').textContent = '';
+        document.getElementById('celSend').disabled = false; celOv.classList.add('open'); setTimeout(function(){ document.getElementById('celText').focus(); }, 60);
+      });
+      row.appendChild(nm); row.appendChild(b); g.appendChild(row);
+    });
+    box.appendChild(g); return true;
+  }
+  function celPaint(j){
+    celClear();
+    var any = false;
+    var m = j.mine;
+    if(m && (m.wishes || []).length){
+      var d = document.createElement('div'); d.className = 'cel-mine';
+      var h = document.createElement('h2');
+      var kinds = m.kinds || [];
+      h.textContent = m.today ? '\uD83C\uDF89 ' + (kinds.length > 1 ? 'Happy Birthday and Happy Anniversary' : (kinds[0] === 'A' ? 'Happy Wedding Anniversary' : 'Happy Birthday')) + (m.first ? ', ' + m.first : '') + '!' : '\uD83C\uDF89 Wishes you received this week';
+      d.appendChild(h);
+      m.wishes.forEach(function(w){
+        var p = document.createElement('div'); p.className = 'cel-wish';
+        var b = document.createElement('b'); b.textContent = w.from; p.appendChild(b);
+        if(w.date){ var sm = document.createElement('small'); sm.textContent = w.date; p.appendChild(sm); }
+        var t = document.createElement('p'); t.textContent = w.message; p.appendChild(t); d.appendChild(p);
+      });
+      celMine.appendChild(d); any = true;
+    }
+    var a = celGroup(document.getElementById('celBirth'), '\uD83C\uDF82', 'Birthdays today', 'B', j.birthdays || []);
+    var b2 = celGroup(document.getElementById('celAnn'), '\uD83D\uDC8D', 'Wedding anniversaries today', 'A', j.anniversaries || []);
+    if(a || b2){ celToday.hidden = false; any = true; }
+    celSec.hidden = !any;
+  }
+  var celLoaded = 0;
+  async function loadCelebrations(){
+    try{
+      var t = await window.skbsAuth.idToken(); if(!t) return;
+      var r = await fetch(API + '?action=celebrations&token=' + encodeURIComponent(t)), j = await r.json();
+      if(j && j.ok){ celLoaded = Date.now(); celPaint(j); }
+    }catch(e){}
+  }
+  document.getElementById('celClose').addEventListener('click', function(){ celOv.classList.remove('open'); });
+  document.getElementById('celQuick').addEventListener('click', function(){ if(celTarget) document.getElementById('celText').value = QUICK[celTarget.kind] || QUICK.B; });
+  document.getElementById('celForm').addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    var err = document.getElementById('celErr'), ok = document.getElementById('celOk'), b = document.getElementById('celSend');
+    err.textContent = ''; ok.textContent = '';
+    var msg = document.getElementById('celText').value.trim();
+    if(!celTarget) return;
+    if(msg.length < 3){ err.textContent = 'Please write a few kind words.'; return; }
+    b.disabled = true;
+    try{
+      var t = await window.skbsAuth.idToken(); if(!t) throw new Error('Please log in again.');
+      var r = await fetch(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action:'greet', token:t, id:celTarget.id, message:msg }) });
+      var j = await r.json();
+      if(!j || !j.ok) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'Please log in again and try once more.');
+      ok.textContent = 'Your wishes have been sent. Thank you.'; celTarget.done();
+      setTimeout(function(){ celOv.classList.remove('open'); }, 1100);
+    }catch(e){ err.textContent = e && e.message ? e.message : 'Sorry, it could not be sent. Please try again.'; b.disabled = false; }
+  });
+  setInterval(function(){ if(!document.hidden && celLoaded && !celOv.classList.contains('open') && Date.now() - celLoaded > 600000) loadCelebrations(); }, 120000);
+
   /* ---- one page for approvals of all the apps ---- */
   var AP = [
     ['Sampoorna Gita Parayanam', 'https://script.google.com/macros/s/AKfycbwNsYHTE--RjsULMQcRLIuinZfV6hSkuOk_zh9NmiFvXhZPS26lQrpiJzOYrntTc4rw/exec'],
@@ -3789,8 +3912,8 @@ const FIREBASE_CONFIG = {
     });
   }
   (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){
-    if(l){ setTimeout(function(){ loadCerts(); loadApprovals(); }, 900); }
-    else { certBox.hidden = true; apBox.hidden = true; certList.innerHTML = ''; apList.innerHTML = ''; }
+    if(l){ setTimeout(function(){ loadCerts(); loadApprovals(); loadCelebrations(); }, 900); }
+    else { certBox.hidden = true; apBox.hidden = true; certList.innerHTML = ''; apList.innerHTML = ''; celLoaded = 0; celClear(); celOv.classList.remove('open'); }
   });
 
   /* ---- visitor counter (free GoatCounter). Put the Sabha's code between the quotes, for example 'skbs' ---- */
