@@ -1,6 +1,6 @@
 /* Shri Krishna Bhakta Sabha: keeps the page and pictures on the phone so repeat visits open fast.
    The page itself is always fetched fresh when there is internet (so updates appear), and the saved copy is used only when it is slow or offline. */
-var V = 'skbs-v1';
+var V = 'skbs-v2';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'images/logo.jpg', 'icon-192.png'];
 
 self.addEventListener('install', function(e){
@@ -12,7 +12,7 @@ self.addEventListener('activate', function(e){
 self.addEventListener('fetch', function(e){
   var r = e.request, u = new URL(r.url);
   if(r.method !== 'GET' || u.origin !== location.origin) return;           /* never touch logins, Google or Firebase calls */
-  var isPage = r.mode === 'navigate' || /(^|\/)(index\.html)?$/.test(u.pathname);
+  var isPage = /(^|\/)(index\.html)?$/.test(u.pathname);                /* only the home page; admin.html, privacy.html and others are left alone */
   if(isPage){
     e.respondWith(new Promise(function(resolve){
       var done = false;
