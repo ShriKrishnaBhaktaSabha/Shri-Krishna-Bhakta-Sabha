@@ -1,6 +1,6 @@
 /* Shri Krishna Bhakta Sabha: keeps the page and pictures on the phone so repeat visits open fast.
    The page itself is always fetched fresh when there is internet (so updates appear), and the saved copy is used only when it is slow or offline. */
-var V = 'skbs-v2';
+var V = 'skbs-v3';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'images/logo.jpg', 'icon-192.png'];
 
 self.addEventListener('install', function(e){
@@ -30,7 +30,7 @@ self.addEventListener('fetch', function(e){
   }
   if(/\.(jpg|png|webmanifest)$/.test(u.pathname)){                          /* pictures: saved copy first */
     e.respondWith(caches.match(r).then(function(c){
-      return c || fetch(r).then(function(res){ var copy = res.clone(); caches.open(V).then(function(k){ k.put(r, copy); }); return res; });
+      return c || fetch(r).then(function(res){ if(res && res.ok){ var copy = res.clone(); caches.open(V).then(function(k){ k.put(r, copy); }); } return res; });   /* only good pictures are saved, never a missing one */
     }));
   }
 });
