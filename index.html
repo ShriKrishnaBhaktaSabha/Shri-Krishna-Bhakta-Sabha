@@ -14,6 +14,8 @@
 <meta property="og:image" content="https://shrikrishnabhaktasabha.github.io/Shri-Krishna-Bhakta-Sabha/og-image.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://shrikrishnabhaktasabha.github.io/Shri-Krishna-Bhakta-Sabha/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"EducationalOrganization","name":"Shri Krishna Bhakta Sabha","url":"https://shrikrishnabhaktasabha.github.io/Shri-Krishna-Bhakta-Sabha/","logo":"https://shrikrishnabhaktasabha.github.io/Shri-Krishna-Bhakta-Sabha/images/logo.jpg","description":"Online Bhagavad Gita, Sriman Narayaneeyam and Parayanam classes, recordings and study materials for devotees.","sameAs":["https://www.youtube.com/c/ShriKrishna18","https://www.youtube.com/@shrikrishnabhaktasabha","https://t.me/Shri_Krishna_Bhakta_Sabha","https://whatsapp.com/channel/0029Vb8Cho68kyyMNvLq9t1o"]}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" as="image" href="images/logo.jpg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -395,6 +397,18 @@
   .search-item .t{display:block; font-size:1.08rem; font-weight:700;}
   .search-item .s{display:block; font-size:0.95rem; color:#5A5648; margin-top:2px;}
   .search-empty{font-size:1.05rem; color:#5A5648; padding:6px 2px;}
+  .class-hub{margin-top:14px; padding-top:12px; border-top:1px dashed #D9CBA8;}
+  .hub-h{font-size:.82rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#6B5A2E; margin-bottom:8px;}
+  .hub-row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;}
+  .hub-btn{flex:1 1 120px; min-height:44px; padding:9px 14px; border-radius:10px; border:2px solid #141F3D; background:#fff; color:#141F3D; font:inherit; font-weight:700; cursor:pointer;}
+  .hub-btn:hover{background:#141F3D; color:#fff;}
+  .hub-btn:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
+  .hub-det{border:1px solid #E6DCC0; border-radius:10px; margin-top:6px; background:#FFFDF6;}
+  .hub-det summary{cursor:pointer; padding:11px 14px; min-height:44px; box-sizing:border-box; font-weight:700; color:#141F3D;}
+  .hub-box{padding:0 14px 12px;}
+  .hub-line{margin:6px 0 0; line-height:1.5; overflow-wrap:anywhere;}
+  .hub-none{color:#5A5A5A;}
+  .hub-line a{color:#14633A; font-weight:700;}
   .class-card.flash{animation:flashCard 1.8s ease;}
   @keyframes flashCard{0%,60%{box-shadow:0 0 0 4px #E1A542;} 100%{box-shadow:0 0 0 0 rgba(225,165,66,0);}}
 
@@ -692,6 +706,56 @@ function skbsMobileVariants(d){
   .ics-row{margin:10px 0 0; text-align:center;} .ics-row[hidden]{display:none;}
   .class-find{margin:0 0 12px;} .class-find[hidden]{display:none;}
   .class-find input{width:100%; max-width:420px; padding:10px 12px; border:1px solid #CFC7A8; border-radius:8px; font-size:1rem; font-family:inherit;}
+  .join-band{padding:26px 16px; background:#fff; border-bottom:1px solid #EADFC2;} .join-band[hidden]{display:none;}
+  .join-wrap{max-width:900px; margin:0 auto; text-align:center;}
+  .join-wrap h2{margin:0 0 4px; font-size:clamp(1.5rem,3vw,2rem); color:#141F3D;} .join-sub{margin:0 0 16px; color:#5A5648;}
+  .join-steps{list-style:none; margin:0 0 16px; padding:0; display:grid; gap:12px; grid-template-columns:repeat(3,1fr); counter-reset:j;}
+  @media (max-width:640px){ .join-steps{grid-template-columns:1fr;} }
+  .join-steps li{background:#F7F1E3; border-top:4px solid #E1A542; border-radius:12px; padding:14px 12px; text-align:left; color:#3F3B30;}
+  .join-steps b{display:block; color:#141F3D; font-size:1.1rem; margin-bottom:2px;}
+  .join-steps .jn{display:inline-flex; width:30px; height:30px; border-radius:50%; background:#6B1E2B; color:#fff; align-items:center; justify-content:center; font-weight:700; margin-bottom:6px;}
+  .join-act{display:flex; flex-wrap:wrap; gap:10px; justify-content:center;}
+  .join-act button,.join-act a{border:2px solid #0F5C55; background:#0F5C55; color:#fff; border-radius:99px; padding:8px 20px; font-size:1rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit;}
+  .join-act .alt{background:#fff; color:#0F5C55;}
+  .story-strip{padding:18px 16px; background:#F7F1E3; text-align:center; border-bottom:1px solid #EADFC2;} .story-strip[hidden]{display:none;}
+  .story-strip blockquote{margin:0 auto 6px; max-width:720px; font-style:italic; color:#141F3D; font-size:1.1rem; line-height:1.6;}
+  .story-strip .ss-who{margin:0 0 10px; color:#6B1E2B; font-weight:700;}
+  .story-strip .ss-act{display:flex; flex-wrap:wrap; gap:8px; justify-content:center;}
+  .story-strip .ss-act a,.story-strip .ss-act button{border:1.5px solid #0F5C55; color:#0F5C55; background:#fff; border-radius:99px; padding:4px 14px; font-weight:700; font-size:.92rem; cursor:pointer; text-decoration:none; font-family:inherit;}
+  .fam-box{margin-top:18px;} .fam-box h3{margin:0 0 6px; color:#6B1E2B;} .fam-hint{margin:0 0 10px; color:#5A5648; font-size:.95rem;}
+  .fam-list{list-style:none; margin:0 0 10px; padding:0; display:grid; gap:8px;}
+  .fam-list li{display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1px solid #E6DDC3; border-radius:10px; padding:8px 12px;}
+  .fam-list .fam-rm{border:1px solid rgba(139,38,53,.6); color:#8B2635; background:transparent; border-radius:8px; padding:4px 10px; cursor:pointer; font:inherit; font-size:.9rem;}
+  .fam-form{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end;}
+  .fam-form label{display:block; font-size:.9rem; font-weight:700; color:#141F3D;} .fam-form input,.fam-form select{font:inherit; padding:8px 10px; border:1px solid #CFC7A8; border-radius:8px; min-height:42px;}
+  .fam-msg{min-height:1.3em; margin:8px 0 0; font-weight:700;} .fam-msg.err{color:#B3261E;} .fam-msg.ok{color:#1B5E32;}
+  .class-fam{margin:10px 0 0; padding:10px; background:#fff; border:1px solid #E6DDC3; border-radius:10px;}
+  .class-fam .cf-row{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0; flex-wrap:wrap;}
+  .class-fam .cf-name{font-weight:700; color:#141F3D;} .class-fam .cf-ok{color:#14633A; font-weight:700;} .class-fam .cf-wait{color:#8A5A00; font-weight:700;}
+  .class-fam button{padding:6px 12px; min-height:38px; border-radius:8px; font:inherit; font-size:.92rem; cursor:pointer;}
+  .class-fam .cf-reg{background:#0F5C55; color:#fff; border:none; font-weight:700;} .class-fam .cf-leave{background:transparent; border:1px solid rgba(139,38,53,.6); color:#8B2635;}
+  .cal-band{padding:22px 16px 6px;} .cal-band[hidden]{display:none;}
+  .cal-wrap{max-width:820px; margin:0 auto;}
+  .cal-wrap h2{margin:0 0 6px; font-size:clamp(1.5rem,3vw,2rem); color:#141F3D;}
+  .cal-sub{margin:0 0 14px; color:#5A5648;}
+  .cal-list{list-style:none; margin:0; padding:0; display:grid; gap:10px;}
+  .cal-item{display:flex; gap:14px; align-items:flex-start; background:#F7F1E3; border-left:5px solid #E1A542; border-radius:12px; padding:12px 14px;}
+  .cal-date{flex:0 0 64px; text-align:center; background:#fff; border:1.5px solid #E1A542; border-radius:10px; padding:4px 0; color:#141F3D; line-height:1.15;}
+  .cal-date b{display:block; font-size:1.5rem;} .cal-date span{display:block; font-size:.8rem; font-weight:700; text-transform:uppercase; color:#6B1E2B;}
+  .cal-body{flex:1; min-width:0;} .cal-body h3{margin:0 0 2px; font-size:1.12rem; color:#141F3D;}
+  .cal-when{margin:0 0 4px; color:#0F5C55; font-weight:700; font-size:.95rem;} .cal-det{margin:0 0 6px; color:#3F3B30;}
+  .cal-act{display:flex; flex-wrap:wrap; gap:8px;}
+  .cal-act a,.cal-act button{border:1.5px solid #0F5C55; color:#0F5C55; background:#fff; border-radius:99px; padding:4px 12px; font-size:.88rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit;}
+  .cal-more{margin:10px 0 0; text-align:center;}
+  .share-band{padding:26px 16px; background:#F7F1E3; text-align:center; border-top:1px solid #EADFC2;}
+  .share-band h2{margin:0 0 6px; font-size:clamp(1.4rem,3vw,1.9rem); color:#141F3D;} .share-band p{margin:0 0 14px; color:#3F3B30;}
+  .share-act{display:flex; flex-wrap:wrap; gap:10px; justify-content:center;}
+  .share-act a,.share-act button{border:2px solid #0F5C55; background:#0F5C55; color:#fff; border-radius:99px; padding:8px 18px; font-size:1rem; font-weight:700; cursor:pointer; text-decoration:none; font-family:inherit;}
+  .share-act .alt{background:#fff; color:#0F5C55;}
+  .share-msg{min-height:1.4em; margin:10px 0 0; color:#1B5E32; font-weight:700;}
+  .rec-prog{margin:0 0 12px; padding:10px 12px; background:#F7F1E3; border-radius:10px;}
+  .rec-prog p{margin:0 0 6px; font-weight:700; color:#141F3D;}
+  .rec-prog .bar{height:10px; background:#E6DDC3; border-radius:99px; overflow:hidden;} .rec-prog .bar i{display:block; height:100%; width:0; background:#0F5C55; border-radius:99px; transition:width .3s;}
   .rec-seen{border:1px solid #CFC7A8; background:#fff; color:#5A5648; border-radius:99px; padding:3px 10px; font-size:.8rem; cursor:pointer; margin-top:4px; font-family:inherit;}
   .rec-seen[aria-pressed="true"]{background:#E3F1E6; color:#1B5E32; border-color:#9CC9A8;}
   .rp-btn{border:2px solid #6B1E2B; background:#fff; color:#6B1E2B; border-radius:6px; padding:8px 14px; font-weight:700; font-family:'Mukta',sans-serif; cursor:pointer; min-height:40px; margin:6px 0 0;}
@@ -813,9 +877,11 @@ function skbsMobileVariants(d){
   <div class="quick-nav-in">
     <a href="#classes">Classes</a>
     <a href="#recordings">Recordings</a>
+    <a href="#calendar">Calendar</a>
     <a href="#materials">Materials</a>
     <a href="#nitya">Parayanam</a>
     <a href="#teachers">Teachers</a>
+    <a href="#testimonials">Stories</a>
     <a href="#faq">FAQ</a>
   </div>
 </nav>
@@ -844,6 +910,27 @@ function skbsMobileVariants(d){
     </blockquote>
     <figcaption>Shrimad Bhagavad Gita 9.22</figcaption>
   </figure>
+  <section class="join-band" id="howJoin" hidden aria-labelledby="hjTitle">
+    <div class="join-wrap">
+      <h2 id="hjTitle">New here? Join in 3 easy steps</h2>
+      <p class="join-sub">It takes only a few minutes. You need your mobile number.</p>
+      <ol class="join-steps">
+        <li><span class="jn" aria-hidden="true">1</span><b>Sign up</b>Make your free login with your name, mobile number and a password.</li>
+        <li><span class="jn" aria-hidden="true">2</span><b>Choose a class</b>Open <i>Join a Class in Zoom</i> and tap <i>Register for this class</i>.</li>
+        <li><span class="jn" aria-hidden="true">3</span><b>Join on Zoom</b>The Zoom link, Meeting ID and password appear on your class card. Tap <i>Join</i> at class time.</li>
+      </ol>
+      <div class="join-act">
+        <button type="button" id="hjSignup">Sign up now</button>
+        <button type="button" class="alt" id="hjLogin">I already have a login</button>
+        <a class="alt" href="#classes">See the classes</a>
+      </div>
+    </div>
+  </section>
+  <section class="story-strip" id="storyStrip" hidden aria-label="What devotees say">
+    <blockquote id="ssText"></blockquote>
+    <p class="ss-who" id="ssWho"></p>
+    <div class="ss-act"><a href="#testimonials">Read more stories</a><button type="button" id="ssShare">Share your experience</button></div>
+  </section>
   <div id="announce" role="region" aria-label="Announcements"></div>
   <section class="votd" id="votd" aria-labelledby="votdTitle" hidden>
     <h2 id="votdTitle">Verse of the day</h2>
@@ -856,6 +943,14 @@ function skbsMobileVariants(d){
       <h2 id="liveTitle">Live from the Sabha</h2>
       <p class="live-sub">The class that is on YouTube right now, or the last one we streamed. Open to everyone.</p>
       <div class="live-grid" id="liveGrid"></div>
+    </div>
+  </section>
+  <section class="cal-band" id="calendar" hidden aria-labelledby="calTitle">
+    <div class="cal-wrap">
+      <h2 id="calTitle">Sabha calendar</h2>
+      <p class="cal-sub">Coming events and special days. Tap “Add to my calendar” to get a reminder on your phone.</p>
+      <ul class="cal-list" id="calList"></ul>
+      <p class="cal-more" id="calMore" hidden><button type="button" class="rp-btn" id="calMoreBtn">Show all events</button></p>
     </div>
   </section>
   <section class="today-band" id="today" hidden aria-labelledby="todayTitle">
@@ -872,6 +967,17 @@ function skbsMobileVariants(d){
       <p class="mine-sub">Everything you can open with your Sabha website login, and where you stand.</p>
       <div id="mineList"></div>
       <p class="mine-note" id="mineNote" role="status" aria-live="polite"></p>
+      <div class="fam-box" id="mineFamily" hidden>
+        <h3>My family</h3>
+        <p class="fam-hint">Add your husband, wife, parent or others who learn with you. Each person is registered, approved and counted separately, and gets their own certificate. Then, on each class card, choose who joins.</p>
+        <ul class="fam-list" id="famList"></ul>
+        <form class="fam-form" id="famForm">
+          <div><label for="famName">Name</label><input id="famName" type="text" maxlength="60" autocomplete="off" placeholder="Full name"></div>
+          <div><label for="famRel">Relation</label><select id="famRel"><option>Spouse</option><option>Parent</option><option>Child</option><option>Sibling</option><option>Other</option></select></div>
+          <button type="submit" class="mine-go" id="famAdd">Add</button>
+        </form>
+        <p class="fam-msg" id="famMsg" role="status" aria-live="polite"></p>
+      </div>
       <div id="mineCerts" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">My certificates</h3><div id="certList"></div></div>
       <div id="mineApprovals" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">Requests waiting for your approval</h3><div id="apList"></div></div>
       <p class="mine-links"><a href="#classes">My classes and Zoom links</a><a href="#recordings">Recordings</a><a href="#materials">Class materials</a></p>
@@ -1140,6 +1246,21 @@ function skbsMobileVariants(d){
       </article>
 
       <article class="teach-card">
+        <img class="teach-photo" src="images/teacher-9.jpg" loading="lazy" decoding="async" width="150" height="150" alt="Kum. Srinitya Ganesh">
+        <h3>Kum. Srinitya Ganesh</h3>
+        <ul class="teach-courses" aria-label="Courses she teaches">
+          <li>Shrimad Bhagavad Gita (Weekend Batch 7)</li>
+        </ul>
+        <details class="teach-more"><summary>Read about the teacher</summary>
+        <p>Born in 1999 at Chinchwad Gaon, Pune, and a native of Chennai, Kum. Srinitya is an accountant. She completed her B.Com. in 2020 and M.Com. in 2022, and an MBA in Finance in 2025, all at Pune University.</p>
+        <p>She has learnt to chant the Bhagavad Gita, Sriman Narayaneeyam and Vishnu Sahasranamam, and follows simple meditation practices. Her Spiritual Gurus are Mata Amritanandamayi Devi and Tejguru Sirshree.</p>
+        <p>At the Shri Krishna Bhakta Sabha she conducts the Bhagavad Gita Weekend Batch 7 classes, in English.</p>
+        <p>She knows Tamil, English, Hindi, Marathi and a little Sanskrit. She enjoys drawing, painting and reading books.</p>
+        <p class="teach-quote">Her ambition is to serve people by sharing the knowledge she has, and to help them grow spiritually.</p>
+        </details>
+      </article>
+
+      <article class="teach-card">
         <img class="teach-photo" src="images/teacher-6.jpg" loading="lazy" decoding="async" width="150" height="150" alt="Smt. Lakshmi H. S">
         <h3>Smt. Lakshmi H. S</h3>
         <ul class="teach-courses" aria-label="Courses she teaches">
@@ -1156,6 +1277,32 @@ function skbsMobileVariants(d){
         <p class="teach-quote">Her ambition is to earn a PhD in Sanskrit.</p>
         </details>
       </article>
+    </div>
+  </section>
+
+  <section class="section" id="testimonials">
+    <div class="kicker">Impact stories</div>
+    <h2>What devotees say about the Sabha</h2>
+    <div id="storyList" class="story-list"><div class="placeholder-card">Be the first to share what the Sabha has meant to you. Tap <b>Share my experience</b> below.</div></div>
+    <div class="story-share">
+      <button type="button" class="story-btn" id="storyOpen">Share my experience</button>
+      <form id="storyForm" class="story-form" hidden>
+        <label for="storyText">Your experience with the Sabha (a few lines)</label>
+        <textarea id="storyText" rows="5" maxlength="600" placeholder="What has the Sabha meant to you?"></textarea>
+        <div class="story-count"><span id="storyLeft">600</span> letters left</div>
+        <label for="storyCourse">Course you attended (optional)</label>
+        <input id="storyCourse" type="text" maxlength="80" placeholder="For example: Bhagavad Gita">
+        <label for="storyShow">How should we show your name?</label>
+        <select id="storyShow">
+          <option value="first">My first name only</option>
+          <option value="full">My full name</option>
+          <option value="anon">Do not show my name</option>
+        </select>
+        <p class="story-note">You decide how your name is shown. A volunteer will read your story before it appears on the website.</p>
+        <div class="mat-err" id="storyErr" role="alert"></div>
+        <div class="story-ok" id="storyOk" role="status"></div>
+        <button type="submit" class="story-btn" id="storySend">Send</button>
+      </form>
     </div>
   </section>
 
@@ -1176,30 +1323,14 @@ function skbsMobileVariants(d){
     </div>
   </section>
 
-  <section class="section" id="testimonials">
-    <div class="kicker">Impact stories</div>
-    <h2>What devotees say about the Sabha</h2>
-    <div id="storyList" class="story-list"><div class="placeholder-card">Devotee stories will appear here.</div></div>
-    <div class="story-share">
-      <button type="button" class="story-btn" id="storyOpen">Share my experience</button>
-      <form id="storyForm" class="story-form" hidden>
-        <label for="storyText">Your experience with the Sabha (a few lines)</label>
-        <textarea id="storyText" rows="5" maxlength="600" placeholder="What has the Sabha meant to you?"></textarea>
-        <div class="story-count"><span id="storyLeft">600</span> letters left</div>
-        <label for="storyCourse">Course you attended (optional)</label>
-        <input id="storyCourse" type="text" maxlength="80" placeholder="For example: Bhagavad Gita">
-        <label for="storyShow">How should we show your name?</label>
-        <select id="storyShow">
-          <option value="full">My full name</option>
-          <option value="first">My first name only</option>
-          <option value="anon">Do not show my name</option>
-        </select>
-        <p class="story-note">A volunteer will read your story before it appears on the website.</p>
-        <div class="mat-err" id="storyErr" role="alert"></div>
-        <div class="story-ok" id="storyOk" role="status"></div>
-        <button type="submit" class="story-btn" id="storySend">Send</button>
-      </form>
+  <section class="share-band" id="share" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">Invite a friend</h2>
+    <p>Know someone who would love to learn the Gita or Narayaneeyam? Send them the Sabha.</p>
+    <div class="share-act">
+      <a id="shareWa" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+      <button type="button" class="alt" id="shareCopy">Copy the link</button>
     </div>
+    <p class="share-msg" id="shareMsg" role="status" aria-live="polite"></p>
   </section>
 </main>
 
@@ -1215,6 +1346,7 @@ function skbsMobileVariants(d){
   </p>
   <p class="foot-tools">
     <button type="button" id="fbOpen">Share feedback</button>
+    <button type="button" id="shareFoot">Invite a friend</button>
     <button type="button" id="a2hOpen">Add to home screen</button>
   </p>
 </footer>
@@ -1945,6 +2077,12 @@ const FIREBASE_CONFIG = {
     drawSide();
   }
 
+  window.skbsShowMaterials = function(course){
+    var k = String(course || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if(courses && k){ var m = courses.filter(function(c){ return c.name.toLowerCase().replace(/[^a-z0-9]/g, '') === k; })[0]; if(m){ try{ openCourse(m.name); }catch(e){} } }
+    var t = document.getElementById('materials'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   async function load(){
     box('Loading class materials…');
     try{
@@ -2095,6 +2233,20 @@ const FIREBASE_CONFIG = {
       chips('Choose the teacher group', batch.groups.map(function(g){ return { id: g.id, title: g.label }; }), group.id, function(id){ pickGroup[gk] = id; }, 'group-row');
     }
 
+    var prog = document.createElement('div'); prog.className = 'rec-prog';
+    var progP = document.createElement('p'), progBar = document.createElement('div'), progFill = document.createElement('i');
+    progBar.className = 'bar'; progBar.appendChild(progFill); prog.appendChild(progP); prog.appendChild(progBar);
+    var progKeys = []; group.chapters.forEach(function(ch){ ch.items.forEach(function(it){ if(it.link) progKeys.push('v:' + it.link); }); });
+    function updProg(){
+      var n = 0; progKeys.forEach(function(k){ if(SEEN[k]) n++; });
+      var t = progKeys.length;
+      progP.textContent = n >= t && t ? 'You have watched all ' + t + ' recordings. Hari Om!' : 'You have watched ' + n + ' of ' + t + ' recordings';
+      progFill.style.width = (t ? Math.round(n * 100 / t) : 0) + '%';
+      prog.setAttribute('role', 'progressbar'); prog.setAttribute('aria-valuemin', '0'); prog.setAttribute('aria-valuemax', String(t)); prog.setAttribute('aria-valuenow', String(n));
+      prog.setAttribute('aria-label', progP.textContent);
+    }
+    updProg();
+    if(progKeys.length > 1) body.appendChild(prog);
     var wrap = document.createElement('div'); wrap.className = 'rec-sections';
     group.chapters.forEach(function(ch){
       var d = document.createElement('details'); if(group.chapters.length === 1) d.open = true;
@@ -2117,7 +2269,7 @@ const FIREBASE_CONFIG = {
         var sk = 'v:' + (it.link || '');
         var seenBtn = document.createElement('button'); seenBtn.type = 'button'; seenBtn.className = 'rec-seen';
         function paintSeen(){ var on = !!SEEN[sk]; seenBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); seenBtn.textContent = on ? '\u2713 Watched' : 'Mark as watched'; }
-        function setSeen(on){ if(on) SEEN[sk] = 1; else delete SEEN[sk]; try{ localStorage.setItem('skbsSeen', JSON.stringify(SEEN)); }catch(e){} paintSeen(); }
+        function setSeen(on){ if(on) SEEN[sk] = 1; else delete SEEN[sk]; try{ localStorage.setItem('skbsSeen', JSON.stringify(SEEN)); }catch(e){} paintSeen(); updProg(); }
         seenBtn.addEventListener('click', function(){ setSeen(!SEEN[sk]); });
         a.addEventListener('click', function(){ setSeen(true); });
         paintSeen(); left.appendChild(seenBtn);
@@ -2141,6 +2293,12 @@ const FIREBASE_CONFIG = {
     if(!j || !j.ok) throw new Error(((j && j.error) || 'not ok') + ((j && j.detail) ? ' - ' + j.detail : ''));
     return j.groups || [];
   }
+
+  window.skbsShowRecordings = function(course){
+    var k = String(course || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if(data && k){ var m = data.filter(function(c){ return c.name.toLowerCase().replace(/[^a-z0-9]/g, '') === k; })[0]; if(m){ pickCourse = m.name; render(); } }
+    var t = document.getElementById('recordings'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   function load(){
     if(!REC_API_URL){ box('The class recordings are being set up. Please check back soon.'); return; }
@@ -2171,7 +2329,18 @@ const FIREBASE_CONFIG = {
   var GITA_URL = 'https://script.google.com/macros/s/AKfycbwNsYHTE--RjsULMQcRLIuinZfV6hSkuOk_zh9NmiFvXhZPS26lQrpiJzOYrntTc4rw/exec';
   var btn = document.getElementById('gitaOpen'), label = document.getElementById('gitaOpenLabel'), note = document.getElementById('gitaNote');
   if(!btn) return;
-  var loggedIn = null, status = '', busy = false;
+  var loggedIn = null, status = '', busy = false, pre = null;      /* pre = a ticket fetched in advance, so the page opens at once */
+
+  /* the new page shows "Opening ..." at once, so nobody stares at a blank page while Google wakes the app up */
+  window.skbsSplash = function(w, what){
+    try{
+      if(!w) return;
+      var d = w.document; d.open();
+      d.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opening\u2026</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F7F1E3;color:#141F3D;font-family:system-ui,Arial,sans-serif;text-align:center}main{padding:24px;max-width:420px}.s{width:44px;height:44px;border:5px solid #E1A542;border-top-color:#6B1E2B;border-radius:50%;margin:0 auto 18px;animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}h1{font-size:1.4rem;margin:0 0 8px}p{margin:0;color:#3F3B30;line-height:1.5}</style><main><div class="s"></div><h1>Hari Om!</h1><p id="m"></p></main>');
+      d.close();
+      d.getElementById('m').textContent = 'Opening ' + what + '. The first time it can take up to 10 seconds. Please wait.';
+    }catch(e){}
+  };
 
   function say(t){ note.textContent = t; }
   function setLabel(t){ label.textContent = t; }
@@ -2196,10 +2365,11 @@ const FIREBASE_CONFIG = {
   }
 
   async function refresh(){
-    if(!loggedIn){ setLabel('Log in to open the Parayanam page'); say('Please log in with your Sabha website login first.'); status = ''; return; }
+    if(!loggedIn){ setLabel('Log in to open the Parayanam page'); say('Please log in with your Sabha website login first.'); status = ''; pre = null; return; }
     setLabel('Open the Parayanam page'); say('Checking your access\u2026');
     try{
-      var r = await ask('status');
+      var r = await ask('status&ticket=1');
+      if(r && r.ok && r.ticket){ pre = { t: r.ticket, at: Date.now() }; }
       if(r && r.ok) show(r.status);
       else if(r && r.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); }
       else say('Tap the button to open the Parayanam page.');
@@ -2212,9 +2382,15 @@ const FIREBASE_CONFIG = {
     ev.preventDefault();
     if(busy) return;
     if(!loggedIn){ if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
+    if(status === 'approved' && pre && Date.now() - pre.at < 7200000){        /* ticket already fetched: open straight away */
+      var quick = GITA_URL + '?t=' + encodeURIComponent(pre.t), wq = null;
+      try{ wq = window.open('', '_blank'); }catch(e){}
+      if(wq){ window.skbsSplash(wq, 'the Parayanam page'); wq.location.href = quick; } else { window.location.href = quick; }
+      say('The page is opening.'); return;
+    }
     busy = true;
     var w = null;
-    if(status !== 'none' && status !== 'declined'){ try{ w = window.open('', '_blank'); }catch(e){} }   /* opened now, because browsers allow a new page only straight after a tap */
+    if(status !== 'none' && status !== 'declined'){ try{ w = window.open('', '_blank'); window.skbsSplash(w, 'the Parayanam page'); }catch(e){} }   /* opened now, because browsers allow a new page only straight after a tap */
     try{
       if(status === 'none'){
         say('Sending your request\u2026');
@@ -2226,6 +2402,7 @@ const FIREBASE_CONFIG = {
       var r = await ask('ticket');
       if(r && r.ok && r.status === 'approved' && r.ticket){
         var url = GITA_URL + '?t=' + encodeURIComponent(r.ticket);
+        pre = { t: r.ticket, at: Date.now() };
         if(w){ w.location.href = url; } else { window.location.href = url; }
         w = null; show('approved');
       } else if(r && r.ok){ show(r.status); }
@@ -3304,7 +3481,9 @@ const FIREBASE_CONFIG = {
         lk.textContent = 'Register for this class to see the Zoom link, Meeting ID and password.';
         card.appendChild(lk);
         var errEl = document.createElement('div'); errEl.className = 'mat-err'; errEl.setAttribute('role', 'alert');
-        if(c.status === 'pending'){
+        if(c.reg){
+          famBlock(card, c, errEl);
+        } else if(c.status === 'pending'){
           var ps = document.createElement('div'); ps.className = 'class-nolink'; ps.textContent = 'Registered. Waiting for approval.'; card.appendChild(ps);
           var lb0 = document.createElement('button'); lb0.type = 'button'; lb0.className = 'class-leave'; lb0.textContent = 'Cancel my registration';
           lb0.addEventListener('click', function(){ leaveFromCard(c.course || c.name, c.label || '', lb0, errEl); });
@@ -3319,7 +3498,8 @@ const FIREBASE_CONFIG = {
         listEl.appendChild(card);
         return;
       }
-      if(!c.open_skip){ var rg = document.createElement('div'); rg.className = 'class-registered'; rg.textContent = '✓ You are registered for this class'; card.appendChild(rg);
+      if(c.reg){ var ferr = document.createElement('div'); ferr.className = 'mat-err'; ferr.setAttribute('role', 'alert'); famBlock(card, c, ferr); card.appendChild(ferr); }
+      else if(!c.open_skip){ var rg = document.createElement('div'); rg.className = 'class-registered'; rg.textContent = '✓ You are registered for this class'; card.appendChild(rg);
         var lerr = document.createElement('div'); lerr.className = 'mat-err'; lerr.setAttribute('role', 'alert');
         var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'class-leave'; lb.textContent = 'Leave this class';
         lb.setAttribute('aria-label', 'Leave ' + (c.name || 'this class'));
@@ -3363,8 +3543,40 @@ const FIREBASE_CONFIG = {
           wa.textContent = 'WhatsApp group';
         }
       }
+      try{ hubBlock(card, c); }catch(e){}
       listEl.appendChild(card);
     });
+  }
+
+  /* Class hub: everything for one class, in one place (shown only to devotees registered for the class) */
+  function hubText(box, txt){
+    String(txt).split('\n').forEach(function(line){
+      line = line.trim(); if(!line) return;
+      var p = document.createElement('p'); p.className = 'hub-line';
+      line.split(/(https:\/\/[^\s<>"']+)/).forEach(function(part){
+        if(/^https:\/\//.test(part)){ var a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part.replace(/^https:\/\//, '').slice(0, 40) + (part.length > 48 ? '…' : ''); p.appendChild(a); }
+        else if(part) p.appendChild(document.createTextNode(part));
+      });
+      box.appendChild(p);
+    });
+  }
+  function hubBlock(card, c){
+    var hub = document.createElement('div'); hub.className = 'class-hub';
+    var h = document.createElement('div'); h.className = 'hub-h'; h.textContent = 'Everything for this class'; hub.appendChild(h);
+    var row = document.createElement('div'); row.className = 'hub-row';
+    var course = c.course || c.name;
+    function go(label, fn, aria){ var b = document.createElement('button'); b.type = 'button'; b.className = 'hub-btn'; b.textContent = label; b.setAttribute('aria-label', aria + ' for ' + course); b.addEventListener('click', fn); row.appendChild(b); }
+    go('Recordings', function(){ if(window.skbsShowRecordings) window.skbsShowRecordings(course); }, 'Watch the recordings');
+    go('Materials', function(){ if(window.skbsShowMaterials) window.skbsShowMaterials(course); }, 'Open the study materials');
+    hub.appendChild(row);
+    [['Practice sessions', c.practice, 'The practice session details will be shared here soon.'], ['1-1 sessions', c.oneone, 'The 1-1 session details will be shared here soon.']].forEach(function(x){
+      var d = document.createElement('details'); d.className = 'hub-det';
+      var sm = document.createElement('summary'); sm.textContent = x[0]; d.appendChild(sm);
+      var bx = document.createElement('div'); bx.className = 'hub-box';
+      if(x[1]) hubText(bx, x[1]); else { var e = document.createElement('p'); e.className = 'hub-line hub-none'; e.textContent = x[2]; bx.appendChild(e); }
+      d.appendChild(bx); hub.appendChild(d);
+    });
+    card.appendChild(hub);
   }
 
   function normalise(d){
@@ -3386,7 +3598,9 @@ const FIREBASE_CONFIG = {
       label: String(d.label || ''),
       locked: !!d.locked,
       status: String(d.status || ''),
-      whatsapp: /^https:\/\//i.test(String(d.whatsapp || '')) ? String(d.whatsapp) : ''
+      whatsapp: /^https:\/\//i.test(String(d.whatsapp || '')) ? String(d.whatsapp) : '',
+      practice: String(d.practice || '').trim(), oneone: String(d.oneone || '').trim(),
+      reg: Array.isArray(d.reg) ? d.reg : null
     };
   }
 
@@ -3404,7 +3618,7 @@ const FIREBASE_CONFIG = {
     return (j.classes || []).map(function(c, i){
       return { name: c.name, day: c.day, time: c.time, teacher: c.teacher, name_in_zoom: c.fmt, zoom_link: c.link,
                meeting_id: c.mid, password: c.pwd, note: c.note, order: i + 1, active: true,
-               course: c.course, label: c.label, locked: c.locked, status: c.status, whatsapp: c.whatsapp };
+               course: c.course, label: c.label, locked: c.locked, status: c.status, whatsapp: c.whatsapp, practice: c.practice, oneone: c.oneone, reg: c.reg };
     });
   }
 
@@ -3429,32 +3643,59 @@ const FIREBASE_CONFIG = {
     });
   }
 
+  /* a login with family members: one line per person on the class card, so each person registers or leaves on their own */
+  function famBlock(card, c, errEl){
+    var box = document.createElement('div'); box.className = 'class-fam';
+    var hd = document.createElement('div'); hd.className = 'cf-name'; hd.textContent = 'Who is in this class?'; box.appendChild(hd);
+    c.reg.forEach(function(p){
+      var row = document.createElement('div'); row.className = 'cf-row';
+      var nm = document.createElement('span'); nm.className = 'cf-name'; nm.textContent = p.name; row.appendChild(nm);
+      var right = document.createElement('span');
+      if(p.state === 'ok' || p.state === 'pending'){
+        var stt = document.createElement('span'); stt.className = p.state === 'ok' ? 'cf-ok' : 'cf-wait'; stt.textContent = p.state === 'ok' ? '\u2713 Registered ' : 'Waiting for approval ';
+        right.appendChild(stt);
+        var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'cf-leave'; lb.textContent = 'Remove';
+        lb.setAttribute('aria-label', 'Remove ' + p.name + ' from ' + (c.name || 'this class'));
+        lb.addEventListener('click', function(){ leaveFromCard(c.course || c.name, c.label || '', lb, errEl, p.id, p.name); });
+        right.appendChild(lb);
+      } else {
+        var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'cf-reg'; rb.textContent = 'Register';
+        rb.setAttribute('aria-label', 'Register ' + p.name + ' for ' + (c.course || c.name) + ', ' + (c.label || ''));
+        rb.addEventListener('click', function(){ enrolFromCard(c.course || c.name, c.label || '', rb, errEl, p.id, 'Register'); });
+        right.appendChild(rb);
+      }
+      row.appendChild(right); box.appendChild(row);
+    });
+    card.appendChild(box);
+  }
+  window.skbsReloadClasses = function(){ if(state) loadClasses(true); };
+
   /* a devotee registers for a course straight from a class card; the Sabha's sheet gets a new row by itself */
-  async function enrolFromCard(course, label, btn, errEl){
+  async function enrolFromCard(course, label, btn, errEl, person, restoreText){
     errEl.textContent = ''; btn.disabled = true; btn.textContent = 'Registering…';
     try{
       var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
       if(!token) throw new Error('Please login again.');
-      var r = await fetch(CLASSES_API_URL + '?action=enrol&course=' + encodeURIComponent(course) + '&class=' + encodeURIComponent(label) + '&token=' + encodeURIComponent(token));
+      var r = await fetch(CLASSES_API_URL + '?action=enrol&course=' + encodeURIComponent(course) + '&class=' + encodeURIComponent(label) + (person ? '&person=' + encodeURIComponent(person) : '') + '&token=' + encodeURIComponent(token));
       var j = await r.json();
       if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'We could not register you right now. Please try again.');
       loadClasses(true);
       if(window.skbsReloadMaterials) window.skbsReloadMaterials();
     }catch(err){
-      btn.disabled = false; btn.textContent = 'Register for this class';
+      btn.disabled = false; btn.textContent = restoreText || 'Register for this class';
       errEl.textContent = err && err.message ? err.message : 'We could not register you right now. Please try again.';
     }
   }
 
   /* a devotee leaves a class (for example after finishing the course); the Sabha's sheet marks the row as Left and stops counting it */
-  async function leaveFromCard(course, label, btn, errEl){
-    var ok = window.confirm('Leave this class?\n\nYou will no longer see its Zoom link, class notes and WhatsApp link. You can register again at any time.');
+  async function leaveFromCard(course, label, btn, errEl, person, who){
+    var ok = window.confirm((who ? 'Remove ' + who + ' from this class?' : 'Leave this class?') + '\n\n' + (who ? 'Only this person is removed. ' : 'You will no longer see its Zoom link, class notes and WhatsApp link. ') + 'You can register again at any time.');
     if(!ok) return;
     errEl.textContent = ''; btn.disabled = true; var old = btn.textContent; btn.textContent = 'Please wait…';
     try{
       var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
       if(!token) throw new Error('Please login again.');
-      var r = await fetch(CLASSES_API_URL + '?action=leave&course=' + encodeURIComponent(course) + '&class=' + encodeURIComponent(label) + '&token=' + encodeURIComponent(token));
+      var r = await fetch(CLASSES_API_URL + '?action=leave&course=' + encodeURIComponent(course) + '&class=' + encodeURIComponent(label) + (person ? '&person=' + encodeURIComponent(person) : '') + '&token=' + encodeURIComponent(token));
       var j = await r.json();
       if(!j || !j.ok) throw new Error((j && j.error) ? j.error : 'We could not do this right now. Please try again.');
       loadClasses(true);
@@ -3501,6 +3742,13 @@ const FIREBASE_CONFIG = {
   fetch(API + '?action=stories').then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.ok || !j.stories || !j.stories.length) return;
     list.textContent = '';
+    try{
+      var pick = j.stories[Math.floor(Math.random() * j.stories.length)], short = String(pick.story || '');
+      if(short.length > 220) short = short.slice(0, 217).replace(/\s+\S*$/, '') + '\u2026';
+      document.getElementById('ssText').textContent = '\u201C' + short + '\u201D';
+      document.getElementById('ssWho').textContent = '\u2014 ' + pick.name + (pick.course ? ', ' + pick.course : '');
+      document.getElementById('storyStrip').hidden = false;
+    }catch(e){}
     j.stories.forEach(function(s){
       var c = el('div', 'story-card'); c.appendChild(el('p', '', '\u201C' + s.story + '\u201D'));
       c.appendChild(el('div', 'who', s.name)); if(s.course) c.appendChild(el('div', 'what', s.course));
@@ -3513,6 +3761,7 @@ const FIREBASE_CONFIG = {
     form.hidden = !form.hidden; ok.textContent = ''; if(!form.hidden) txt.focus();
   });
   txt.addEventListener('input', function(){ left.textContent = String(600 - txt.value.length); });
+  document.getElementById('ssShare').addEventListener('click', function(){ document.getElementById('testimonials').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(function(){ if(form.hidden) openB.click(); }, 450); });
   form.addEventListener('submit', async function(ev){
     ev.preventDefault(); err.textContent = ''; ok.textContent = '';
     var story = txt.value.trim();
@@ -3577,15 +3826,15 @@ const FIREBASE_CONFIG = {
       var pre = READY[id];
       if(pre && Date.now() - pre.at < 7200000){                       /* ticket already fetched: open straight away */
         var fast = url + '?t=' + encodeURIComponent(pre.t), w2 = null;
-        try{ w2 = window.open(fast, '_blank'); }catch(e){}
-        if(!w2) window.location.href = fast;
+        try{ w2 = window.open('', '_blank'); }catch(e){}
+        if(w2){ if(window.skbsSplash) window.skbsSplash(w2, title); w2.location.href = fast; } else window.location.href = fast;
         say('The page is opening.'); return;
       }
       busy = true;
-      var w = null; try{ w = window.open('', '_blank'); }catch(e){}     /* opened now, because browsers allow a new page only straight after a tap */
+      var w = null; try{ w = window.open('', '_blank'); if(window.skbsSplash) window.skbsSplash(w, title); }catch(e){}     /* opened now, because browsers allow a new page only straight after a tap */
       try{
         say('Checking\u2026');
-        var s = await ask(url, 'status');
+        var s = await ask(url, 'status&ticket=1');
         if(s && s.ok && s.status === 'none'){
           var q = await ask(url, 'request');
           if(q && q.ok){ say('Your request for ' + title + ' has been sent. A volunteer will approve you. Please tap the button again after some time.'); }
@@ -3596,7 +3845,7 @@ const FIREBASE_CONFIG = {
         if(s && s.ok && s.status === 'declined'){ say('Sorry, we could not approve this request. Please WhatsApp the Sabha for help.'); return; }
         if(s && s.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); return; }
         if(s && s.error === 'login'){ say('Please log out and log in again, then try once more.'); return; }
-        var r = await ask(url, 'ticket');
+        var r = (s && s.ok && s.status === 'approved' && s.ticket) ? s : await ask(url, 'ticket');
         if(r && r.ok && r.status === 'approved' && r.ticket){
           var go = url + '?t=' + encodeURIComponent(r.ticket);
           if(w){ w.location.href = go; } else { window.location.href = go; }
@@ -3676,6 +3925,16 @@ const FIREBASE_CONFIG = {
     { id:'jnEntryOpen',title:'Journey to Narayaneeyam Day: daily entry',   url:'https://script.google.com/macros/s/AKfycbxT0RNhM9FFJrSDqO_dDQFBLPKKga56K8HrYuri5ALqejK4PT2w-NsJQ7rM8GkM4wYNaA/exec', open:true }
   ];
   var band = document.getElementById('mine'), list = document.getElementById('mineList'), note = document.getElementById('mineNote');
+  /* wake-up: Google puts an app to sleep when nobody uses it for a few minutes, and waking it takes 5 to 10 seconds.
+     A tiny "ping" a moment before the tap wakes it. Only logged-in devotees, at most once in 2.5 minutes per app. */
+  var WARM = {}, signedIn = false;
+  function warm(a){
+    if(!signedIn || document.hidden) return;
+    var now = Date.now(); if(WARM[a.id] && now - WARM[a.id] < 150000) return;
+    WARM[a.id] = now;
+    try{ fetch(a.url + (a.id === 'jnEntryOpen' ? '?action=status&token=warm' : '?action=ping'), { mode: 'no-cors', cache: 'no-store', keepalive: true }).catch(function(){}); }catch(e){}
+  }
+  function warmAll(){ APPS.forEach(warm); }
   var TXT = {
     approved:['Approved','ok','Open'], pending:['Waiting for approval','wait','Check again'], declined:['Not approved','no','Open'],
     none:['Not requested yet','','Ask for access'], nomobile:['Add your mobile number in My profile','no','Open']
@@ -3694,15 +3953,18 @@ const FIREBASE_CONFIG = {
     try{
       var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
       if(!t) throw 0;
-      var r = await fetch(a.url + '?action=status&token=' + encodeURIComponent(t));
+      var withTicket = (a.id !== 'gitaOpen' && a.id !== 'jnEntryOpen');                 /* the five approval-gated apps return the ticket in the same answer */
+      var r = await fetch(a.url + '?action=status' + (withTicket ? '&ticket=1' : '') + '&token=' + encodeURIComponent(t));
       var j = await r.json();
+      WARM[a.id] = Date.now();
       var k = j && j.ok ? j.status : (j && j.error === 'nomobile' ? 'nomobile' : '');
       var x = TXT[k];
       if(!x){ chip.textContent = 'Status not available now'; return; }
       chip.textContent = x[0]; chip.className = 'mine-chip ' + x[1]; g.textContent = x[2];
       if(k === 'approved'){
         g.classList.remove('alt');
-        if(a.id !== 'gitaOpen'){                                     /* get the ticket now, so the page opens at once when tapped */
+        if(j && j.ticket && withTicket){ (window.skbsTickets = window.skbsTickets || {})[a.id] = { t: j.ticket, at: Date.now() }; }
+        else if(a.id !== 'gitaOpen'){                                /* get the ticket now, so the page opens at once when tapped */
           try{
             var rt = await fetch(a.url + '?action=ticket&token=' + encodeURIComponent(t));
             var jt = await rt.json();
@@ -3712,14 +3974,73 @@ const FIREBASE_CONFIG = {
       }
     }catch(e){ chip.textContent = 'Status not available now'; }
   }
+  /* ---- My family ---- */
+  var famBox = document.getElementById('mineFamily'), famList = document.getElementById('famList'), famMsg = document.getElementById('famMsg');
+  function famSay(t, bad){ famMsg.textContent = t || ''; famMsg.className = 'fam-msg' + (t ? (bad ? ' err' : ' ok') : ''); }
+  function famPaint(members){
+    famList.innerHTML = '';
+    (members || []).forEach(function(m){
+      var li = document.createElement('li'); var sp = document.createElement('span'); sp.textContent = m.name + ' (' + (m.relation || 'Other') + ')'; li.appendChild(sp);
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fam-rm'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + m.name + ' from my family');
+      b.addEventListener('click', async function(){
+        if(!window.confirm('Remove ' + m.name + '?\n\nTheir class registrations will be marked as left. You can add them again later.')) return;
+        b.disabled = true; famSay('');
+        try{ var j = await famCall({ action: 'familyremove', id: m.id }); famPaint(j.members); famSay('Removed.'); if(window.skbsReloadClasses) window.skbsReloadClasses(); }
+        catch(e){ b.disabled = false; famSay(e.message, true); }
+      });
+      li.appendChild(b); famList.appendChild(li);
+    });
+  }
+  async function famCall(body){
+    var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+    if(!t) throw new Error('Please log in again.');
+    body.token = t;
+    var r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    var j = await r.json();
+    if(!j || !j.ok) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'This could not be done right now. Please try again.');
+    return j;
+  }
+  async function famLoad(){
+    try{
+      var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : ''; if(!t) return;
+      var r = await fetch(API + '?action=family&token=' + encodeURIComponent(t)), j = await r.json();
+      if(j && j.ok){ famPaint(j.members); famBox.hidden = false; }
+    }catch(e){}
+  }
+  document.getElementById('famForm').addEventListener('submit', async function(ev){
+    ev.preventDefault(); famSay('');
+    var nm = document.getElementById('famName').value.trim();
+    if(nm.length < 2){ famSay('Please write the name.', true); return; }
+    var b = document.getElementById('famAdd'); b.disabled = true;
+    try{
+      var j = await famCall({ action: 'familyadd', name: nm, relation: document.getElementById('famRel').value });
+      famPaint(j.members); document.getElementById('famName').value = ''; famSay('Added. Now choose who joins on each class card.');
+      if(window.skbsReloadClasses) window.skbsReloadClasses();
+    }catch(e){ famSay(e.message, true); }
+    b.disabled = false;
+  });
+  APPS.forEach(function(a){
+    var b = document.getElementById(a.id); if(!b) return;
+    ['pointerenter', 'touchstart', 'focus'].forEach(function(ev){ b.addEventListener(ev, function(){ warm(a); }, { passive: true }); });
+  });
+  var warmTimer = 0, inView = {};
+  function warmTick(){ var any = false; for(var k in inView) if(inView[k]) any = true; if(!any){ clearInterval(warmTimer); warmTimer = 0; return; } warmAll(); }
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ inView[e.target.id] = e.isIntersecting; });
+      if(Object.keys(inView).some(function(k){ return inView[k]; })){ warmAll(); if(!warmTimer) warmTimer = setInterval(warmTick, 160000); }
+    }, { rootMargin: '200px' });
+    ['nitya', 'gita'].forEach(function(id){ var el = document.getElementById(id); if(el) io.observe(el); });
+  }
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && Object.keys(inView).some(function(k){ return inView[k]; })) warmAll(); });
   var built = false, tick = 0;
   function refresh(){
     list.innerHTML = '';
     APPS.forEach(function(a){ var d = row(a); list.appendChild(d); fill(a, d); });
   }
   (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){
-    band.hidden = !l;
-    if(l){ var my = ++tick; setTimeout(function(){ if(my === tick) refresh(); }, 600); } else { list.innerHTML = ''; note.textContent = ''; }
+    band.hidden = !l; signedIn = !!l;
+    if(l){ var my = ++tick; setTimeout(function(){ if(my === tick){ refresh(); famLoad(); } }, 600); } else { for(var wk in WARM) delete WARM[wk]; list.innerHTML = ''; note.textContent = ''; famBox.hidden = true; famList.innerHTML = ''; famSay(''); }
   });
   document.querySelectorAll('.js-mine').forEach(function(b){ b.addEventListener('click', function(){ band.scrollIntoView({behavior:'smooth', block:'start'}); }); });
   /* show the messages of the opening buttons here too */
@@ -3800,6 +4121,95 @@ const FIREBASE_CONFIG = {
   loadLive();
   setInterval(function(){ if(!document.hidden) loadLive(); }, 180000);
 
+  /* ---- Sabha calendar (tab "Sabha Calendar", public) ---- */
+  var calSec = document.getElementById('calendar'), calList = document.getElementById('calList'), calMore = document.getElementById('calMore'), calAll = false, calItems = [];
+  var MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function nowIst(){ var d = new Date(Date.now() + 330 * 60000); return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
+  function clock12(t){ var h = +t.slice(0, 2), m = t.slice(3, 5), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12; if(!h) h = 12; return h + ':' + m + ' ' + ap; }
+  function addMin(t, mins){ var x = (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) + mins; x = Math.min(x, 23 * 60 + 59); return pad2(Math.floor(x / 60)) + pad2(x % 60) + '00'; }
+  function evEnd(e){ return (e.end && e.start && e.end > e.start) ? e.end.replace(':', '') + '00' : (e.start ? addMin(e.start, 60) : ''); }
+  function calEsc(x){ return String(x == null ? '' : x).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function calFold(line){ var out = [], t = line; while(t.length > 60){ out.push(t.slice(0, 60)); t = ' ' + t.slice(60); } out.push(t); return out.join('\r\n'); }
+  function calIcs(e){
+    var ymd = e.date.replace(/-/g, ''), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shri Krishna Bhakta Sabha//Calendar//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+      'UID:' + ymd + '-' + Math.abs(hashStr(e.title)) + '@skbs', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, '')];
+    if(e.start){ L.push('DTSTART;TZID=Asia/Kolkata:' + ymd + 'T' + e.start.replace(':', '') + '00', 'DTEND;TZID=Asia/Kolkata:' + ymd + 'T' + evEnd(e)); }
+    else { var nx = new Date(Date.UTC(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10) + 1)); L.push('DTSTART;VALUE=DATE:' + ymd, 'DTEND;VALUE=DATE:' + nx.getUTCFullYear() + pad2(nx.getUTCMonth() + 1) + pad2(nx.getUTCDate())); }
+    L.push(calFold('SUMMARY:' + calEsc(e.title + ' (Shri Krishna Bhakta Sabha)')));
+    if(e.details) L.push(calFold('DESCRIPTION:' + calEsc(e.details)));
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', e.start ? 'TRIGGER:-PT30M' : 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+    return L.join('\r\n') + '\r\n';
+  }
+  function hashStr(t){ var h = 0; for(var i = 0; i < t.length; i++){ h = ((h << 5) - h + t.charCodeAt(i)) | 0; } return h; }
+  function gcalUrl(e){
+    var ymd = e.date.replace(/-/g, ''), dates;
+    if(e.start) dates = ymd + 'T' + e.start.replace(':', '') + '00/' + ymd + 'T' + evEnd(e);
+    else { var nx = new Date(Date.UTC(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10) + 1)); dates = ymd + '/' + nx.getUTCFullYear() + pad2(nx.getUTCMonth() + 1) + pad2(nx.getUTCDate()); }
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title + ' (Shri Krishna Bhakta Sabha)') + '&dates=' + dates + '&ctz=Asia%2FKolkata&details=' + encodeURIComponent(e.details || '');
+  }
+  function paintCal(items){
+    var today = nowIst();
+    calItems = (items || []).filter(function(e){ return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') && e.title && e.date >= today; });
+    calList.innerHTML = '';
+    if(!calItems.length){ calSec.hidden = true; return; }
+    var show = calAll ? calItems : calItems.slice(0, 4);
+    show.forEach(function(e){
+      var li = document.createElement('li'); li.className = 'cal-item';
+      var dt = new Date(Date.UTC(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10)));
+      var box = document.createElement('div'); box.className = 'cal-date'; box.innerHTML = '<span></span><b></b>';
+      box.firstChild.textContent = MONS[dt.getUTCMonth()]; box.lastChild.textContent = dt.getUTCDate();
+      var body = document.createElement('div'); body.className = 'cal-body';
+      var h = document.createElement('h3'); h.textContent = e.title; body.appendChild(h);
+      var w = document.createElement('p'); w.className = 'cal-when';
+      w.textContent = DAYS[dt.getUTCDay()] + ', ' + dt.getUTCDate() + ' ' + MONS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear() + (e.start ? ' at ' + clock12(e.start) + ' IST' : '');
+      body.appendChild(w);
+      if(e.details){ var d = document.createElement('p'); d.className = 'cal-det'; d.textContent = e.details; body.appendChild(d); }
+      var act = document.createElement('div'); act.className = 'cal-act';
+      var b1 = document.createElement('button'); b1.type = 'button'; b1.textContent = 'Add to my calendar';
+      b1.setAttribute('aria-label', 'Add ' + e.title + ' to my calendar');
+      b1.addEventListener('click', function(){
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([calIcs(e)], {type: 'text/calendar;charset=utf-8'}));
+        a.download = 'Sabha-' + e.date + '.ics'; document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      });
+      var b2 = document.createElement('a'); b2.href = gcalUrl(e); b2.target = '_blank'; b2.rel = 'noopener'; b2.textContent = 'Google Calendar';
+      act.appendChild(b1); act.appendChild(b2);
+      if(e.link){ var b3 = document.createElement('a'); b3.href = e.link; b3.textContent = /^#/.test(e.link) ? 'See details' : 'Open the link'; if(!/^#/.test(e.link)){ b3.target = '_blank'; b3.rel = 'noopener'; } act.appendChild(b3); }
+      body.appendChild(act); li.appendChild(box); li.appendChild(body); calList.appendChild(li);
+    });
+    calMore.hidden = calItems.length <= 4;
+    document.getElementById('calMoreBtn').textContent = calAll ? 'Show fewer events' : 'Show all events (' + calItems.length + ')';
+    calSec.hidden = false;
+  }
+  document.getElementById('calMoreBtn').addEventListener('click', function(){ calAll = !calAll; paintCal(calItems); });
+  try{ var oldCal = JSON.parse(localStorage.getItem('skbsEvents') || 'null'); if(oldCal) paintCal(oldCal); }catch(e){}
+  fetch(API + '?action=events').then(function(r){ return r.json(); }).then(function(j){
+    if(j && j.ok){ paintCal(j.events); try{ localStorage.setItem('skbsEvents', JSON.stringify(j.events)); }catch(e){} }
+  }).catch(function(){});
+
+  /* ---- how to join (only for visitors who are not logged in) ---- */
+  var hj = document.getElementById('howJoin');
+  (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){ hj.hidden = !!l; });
+  document.getElementById('hjSignup').addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('signup'); });
+  document.getElementById('hjLogin').addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('login'); });
+
+  /* ---- invite a friend ---- */
+  var SHARE_URL = 'https://shrikrishnabhaktasabha.github.io/Shri-Krishna-Bhakta-Sabha/';
+  var SHARE_TXT = 'Hari Om! I learn the Bhagavad Gita and Sriman Narayaneeyam with the Shri Krishna Bhakta Sabha. They have online classes, recordings and study materials. You may like it too: ';
+  var shareMsg = document.getElementById('shareMsg');
+  document.getElementById('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(SHARE_TXT + SHARE_URL);
+  function copyLink(){
+    var done = function(){ shareMsg.textContent = 'The link is copied. You can paste it in a message.'; };
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(SHARE_URL).then(done, function(){ shareMsg.textContent = 'Please copy this link: ' + SHARE_URL; }); }
+    else { shareMsg.textContent = 'Please copy this link: ' + SHARE_URL; }
+  }
+  document.getElementById('shareCopy').addEventListener('click', copyLink);
+  document.getElementById('shareFoot').addEventListener('click', function(){
+    if(navigator.share){ navigator.share({ title: 'Shri Krishna Bhakta Sabha', text: SHARE_TXT, url: SHARE_URL }).catch(function(){}); }
+    else { var s = document.getElementById('share'); if(s){ s.scrollIntoView({behavior: 'smooth', block: 'center'}); } }
+  });
+
   /* ---- certificates ---- */
   var certBox = document.getElementById('mineCerts'), certList = document.getElementById('certList');
   function esc(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -3819,7 +4229,8 @@ const FIREBASE_CONFIG = {
         var row = document.createElement('div'); row.className = 'cert-row';
         var l = document.createElement('div'); l.innerHTML = '<b></b><div class="mine-chip ok">Completed</div>'; l.querySelector('b').textContent = c.course;
         var b = document.createElement('button'); b.type = 'button'; b.className = 'mine-go'; b.textContent = 'Print certificate';
-        b.addEventListener('click', function(){ printCert(j.name || 'Devotee', c.course, c.date); });
+        if(c.who){ l.querySelector('b').textContent = c.course + ' (' + c.who + ')'; }
+        b.addEventListener('click', function(){ printCert(c.who || j.name || 'Devotee', c.course, c.date); });
         row.appendChild(l); row.appendChild(b); certList.appendChild(row);
       });
       certBox.hidden = false;
