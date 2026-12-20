@@ -409,6 +409,30 @@
   .hub-line{margin:6px 0 0; line-height:1.5; overflow-wrap:anywhere;}
   .hub-none{color:#5A5A5A;}
   .hub-line a{color:#14633A; font-weight:700;}
+  .prac-band{padding:64px 24px; background:#FBF6E9; scroll-margin-top:72px;}
+  .prac-h{margin:26px 0 10px; font-size:1.3rem; color:#141F3D;}
+  .prac-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px;}
+  .prac-card{background:#fff; border:1.5px solid rgba(20,31,61,.14); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:6px; box-shadow:0 2px 10px rgba(20,31,61,.06);}
+  .prac-card h4{margin:0; font-size:1.15rem; color:#141F3D;}
+  .prac-row{font-size:1rem; line-height:1.45; color:#333; overflow-wrap:anywhere;}
+  .prac-row b{color:#6B5A2E;}
+  .prac-left{display:inline-block; align-self:flex-start; padding:3px 10px; border-radius:99px; background:#E4F2E9; color:#14633A; font-weight:700; font-size:.92rem;}
+  .prac-left.few{background:#FDEBD3; color:#8A4B00;}
+  .prac-btn{margin-top:8px; min-height:46px; padding:10px 18px; border-radius:10px; border:2px solid #E1A542; background:#E1A542; color:#141F3D; font:inherit; font-weight:700; cursor:pointer; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center;}
+  .prac-btn:hover{background:#F0C878; border-color:#F0C878;}
+  .prac-btn.alt{background:none; border-color:#141F3D;}
+  .prac-btn.alt:hover{background:rgba(20,31,61,.08);}
+  .prac-btn.bad{background:none; border-color:#8A1F2B; color:#8A1F2B;}
+  .prac-btn:disabled{opacity:.6; cursor:wait;}
+  .prac-btn:focus-visible, .prac-form input:focus-visible, .prac-form textarea:focus-visible, .prac-who select:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
+  .prac-who{margin:0 0 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-weight:700; color:#141F3D;}
+  .prac-who select{font:inherit; padding:9px 12px; border-radius:8px; border:1.5px solid #141F3D; background:#fff; min-height:44px;}
+  .prac-form{background:#fff; border:1.5px solid rgba(20,31,61,.14); border-radius:14px; padding:18px; max-width:640px;}
+  .prac-form label{display:block; margin:12px 0 4px; font-weight:700; color:#141F3D;}
+  .prac-form input, .prac-form textarea{width:100%; box-sizing:border-box; font:inherit; padding:10px 12px; border-radius:8px; border:1.5px solid rgba(20,31,61,.4); background:#fff;}
+  .prac-msg{margin:10px 0 0; font-weight:700;}
+  .prac-msg.err{color:#8A1F2B;} .prac-msg.ok{color:#14633A;}
+  .prac-names{margin:6px 0 0; padding-left:22px;}
   .class-card.flash{animation:flashCard 1.8s ease;}
   @keyframes flashCard{0%,60%{box-shadow:0 0 0 4px #E1A542;} 100%{box-shadow:0 0 0 0 rgba(225,165,66,0);}}
 
@@ -980,7 +1004,7 @@ function skbsMobileVariants(d){
       </div>
       <div id="mineCerts" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">My certificates</h3><div id="certList"></div></div>
       <div id="mineApprovals" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">Requests waiting for your approval</h3><div id="apList"></div></div>
-      <p class="mine-links"><a href="#classes">My classes and Zoom links</a><a href="#recordings">Recordings</a><a href="#materials">Class materials</a></p>
+      <p class="mine-links"><a href="#classes">My classes and Zoom links</a><a href="#recordings">Recordings</a><a href="#materials">Class materials</a><a href="#practice">Practice sessions</a></p>
     </div>
   </section>
   <!-- New content will be added here -->
@@ -1012,6 +1036,15 @@ function skbsMobileVariants(d){
       <h2>Class Materials</h2>
       <p class="rec-note">Choose your course to open its PDF handouts. You can read them here, download them and print them. They are for the use of registered devotees only.</p>
       <div id="matBody" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="prac-band" id="practice">
+    <div class="rec-wrap">
+      <div class="kicker">Shrimad Bhagavad Gita</div>
+      <h2>Practice Sessions</h2>
+      <p class="rec-note">Practice what you learn in a small group with a practice session teacher. Devotees registered in the Gita course can choose <b>one</b> practice session. Registered devotees can also ask to become a practice session teacher.</p>
+      <div id="pracBody" aria-live="polite"></div>
     </div>
   </section>
 
@@ -3567,6 +3600,7 @@ const FIREBASE_CONFIG = {
     var course = c.course || c.name;
     function go(label, fn, aria){ var b = document.createElement('button'); b.type = 'button'; b.className = 'hub-btn'; b.textContent = label; b.setAttribute('aria-label', aria + ' for ' + course); b.addEventListener('click', fn); row.appendChild(b); }
     go('Recordings', function(){ if(window.skbsShowRecordings) window.skbsShowRecordings(course); }, 'Watch the recordings');
+    if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('Practice sessions', function(){ var t = document.getElementById('practice'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a practice session');
     go('Materials', function(){ if(window.skbsShowMaterials) window.skbsShowMaterials(course); }, 'Open the study materials');
     hub.appendChild(row);
     [['Practice sessions', c.practice, 'The practice session details will be shared here soon.'], ['1-1 sessions', c.oneone, 'The 1-1 session details will be shared here soon.']].forEach(function(x){
@@ -3868,6 +3902,143 @@ const FIREBASE_CONFIG = {
 })();
 </script>
 
+<script>
+/* Practice sessions (Gita): a teacher card for every approved practice session teacher; a devotee chooses ONE. */
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var body = document.getElementById('pracBody'); if(!body) return;
+  var state = null, data = null, forPerson = '';
+
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  function say(t){ body.innerHTML = ''; body.appendChild(el('div', 'class-msg', t)); }
+  function locked(){
+    body.innerHTML = '';
+    var d = el('div', 'class-msg class-locked'); d.appendChild(el('p', null, 'Practice sessions are for registered devotees. Please login, or register if you are new.'));
+    var row = el('div', 'class-lock-actions');
+    var b1 = el('button', 'lock-btn', 'Login'); b1.type = 'button'; b1.addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('login'); });
+    var b2 = el('button', 'lock-btn alt', 'Register'); b2.type = 'button'; b2.addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('signup'); });
+    row.appendChild(b1); row.appendChild(b2); d.appendChild(row); body.appendChild(d);
+  }
+  async function call(obj){
+    var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+    if(!t) throw new Error('Please log in again.');
+    var r;
+    if(obj){ obj.token = t; r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) }); }
+    else r = await fetch(API + '?action=practice&token=' + encodeURIComponent(t));
+    var j = await r.json();
+    if(!j || !j.ok) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'This could not be done right now. Please try again.');
+    return j;
+  }
+  function details(box, s, withLink){
+    [['Days', s.days], ['Time', s.time], ['Languages', s.langs], ['Qualification', s.qual]].forEach(function(x){
+      if(!x[1]) return; var r = el('div', 'prac-row'); r.appendChild(el('b', null, x[0] + ': ')); r.appendChild(document.createTextNode(x[1])); box.appendChild(r);
+    });
+    if(s.note) box.appendChild(el('div', 'prac-row', s.note));
+  }
+  function load(){
+    say('Loading practice sessions…');
+    call().then(function(j){ data = j; render(); }).catch(function(e){ say('We could not load the practice sessions right now. Please try again a little later.'); });
+  }
+  function act(btn, msgEl, obj, doneText){
+    var old = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; msgEl.textContent = ''; msgEl.className = 'prac-msg';
+    return call(obj).then(function(j){ if(j.sessions){ data = j; render(); } else load(); return j; })
+      .catch(function(e){ btn.disabled = false; btn.textContent = old; msgEl.textContent = e.message; msgEl.className = 'prac-msg err'; });
+  }
+
+  function render(){
+    body.innerHTML = '';
+    if(!data.eligible && data.me.status === 'none'){
+      body.appendChild(el('div', 'class-msg', 'Practice sessions are for devotees registered in the ' + data.course + ' course. Please register for a Gita class in the "Join a Class in Zoom" section first.'));
+      return;
+    }
+    /* ---- choose a session ---- */
+    if(data.eligible){
+      body.appendChild(el('h3', 'prac-h', 'Choose your practice session'));
+      var people = data.people || [];
+      if(people.length > 1){
+        var w = el('div', 'prac-who'); var lab = el('label', null, 'Choosing for: '); lab.setAttribute('for', 'pracWho');
+        var sel = el('select'); sel.id = 'pracWho';
+        people.forEach(function(p){ var o = el('option', null, p.name); o.value = p.id; if(p.id === forPerson) o.selected = true; sel.appendChild(o); });
+        sel.addEventListener('change', function(){ forPerson = sel.value; render(); });
+        w.appendChild(lab); w.appendChild(sel); body.appendChild(w);
+      }
+      var who = people.filter(function(p){ return p.id === forPerson; })[0] || people[0];
+      var err = el('div', 'prac-msg'); err.setAttribute('role', 'alert');
+      if(who && who.chosen){
+        var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
+        card.appendChild(el('span', 'prac-left', '\u2713 ' + (who.id ? who.name + ' has' : 'You have') + ' chosen this session'));
+        card.appendChild(el('h4', null, c.teacher)); details(card, c);
+        var a = el('a', 'prac-btn', 'Open the practice session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
+        var lv = el('button', 'prac-btn bad', 'Leave this session'); lv.type = 'button';
+        lv.addEventListener('click', function(){ if(window.confirm('Leave this practice session? Your place will be given to another devotee.')) act(lv, err, { action: 'practiceleave', person: who.id }); });
+        card.appendChild(lv); card.appendChild(err); body.appendChild(card);
+      } else if(!data.sessions.length){
+        body.appendChild(el('div', 'class-msg', 'No practice session has open seats right now. Please check back soon.'));
+      } else {
+        body.appendChild(err);
+        var g = el('div', 'prac-grid');
+        data.sessions.forEach(function(s){
+          var card = el('div', 'prac-card'); card.appendChild(el('h4', null, s.teacher)); details(card, s);
+          card.appendChild(el('span', 'prac-left' + (s.left <= 2 ? ' few' : ''), s.left + (s.left === 1 ? ' seat left' : ' seats left')));
+          var b = el('button', 'prac-btn', 'Choose this session'); b.type = 'button';
+          b.setAttribute('aria-label', 'Choose the practice session of ' + s.teacher + (who && who.id ? ' for ' + who.name : ''));
+          b.addEventListener('click', function(){ act(b, err, { action: 'practicechoose', id: s.id, person: who ? who.id : '' }); });
+          card.appendChild(b); g.appendChild(card);
+        });
+        body.appendChild(g);
+      }
+    }
+    /* ---- teacher corner ---- */
+    body.appendChild(el('h3', 'prac-h', 'Practice session teachers'));
+    var me = data.me, tmsg = el('div', 'prac-msg'); tmsg.setAttribute('role', 'alert');
+    if(me.status === 'none'){
+      var bx = el('div', 'prac-card'); bx.style.maxWidth = '520px';
+      bx.appendChild(el('div', 'prac-row', 'Would you like to guide a small group of devotees in practice? Send a request. After the administrator approves it, you can add your days, timing, languages, qualification and link.'));
+      var rb = el('button', 'prac-btn alt', 'I want to be a practice session teacher'); rb.type = 'button';
+      rb.addEventListener('click', function(){ act(rb, tmsg, { action: 'practiceapply' }); });
+      bx.appendChild(rb); bx.appendChild(tmsg); body.appendChild(bx);
+    } else if(me.status === 'pending'){
+      body.appendChild(el('div', 'class-msg', 'Your request is waiting for approval from the administrator. Please check back later.'));
+    } else if(me.status === 'rejected' || me.status === 'stopped'){
+      body.appendChild(el('div', 'class-msg', 'Your practice session teacher request is not active now. Please contact the Sabha.'));
+    } else {
+      var pf = me.profile || {}, form = el('form', 'prac-form'); form.noValidate = true;
+      form.appendChild(el('div', 'prac-row', me.complete ? 'Your session is shown to devotees. You can change the details below.' : 'Please fill in all the details. Your session is shown to devotees only after you save a complete card.'));
+      function field(id, label, val, type, hint){
+        var l = el('label', null, label); l.setAttribute('for', id); form.appendChild(l);
+        var i = type === 'area' ? el('textarea') : el('input'); i.id = id; if(type === 'area') i.rows = 2; else i.type = type || 'text'; i.value = val || '';
+        if(type === 'number'){ i.min = '1'; i.max = '50'; i.inputMode = 'numeric'; }
+        if(hint) i.placeholder = hint; form.appendChild(i); return i;
+      }
+      var fS = field('pracSeats', 'Number of devotees you wish to train (1 to 50)', pf.seats || '', 'number');
+      var fD = field('pracDays', 'Practice session days', pf.days, 'text', 'for example: Saturday and Sunday');
+      var fT = field('pracTime', 'Practice session timing', pf.time, 'text', 'for example: 6:00 AM to 7:00 AM IST');
+      var fL = field('pracLang', 'Languages you know', pf.langs, 'text', 'for example: Tamil, English, Hindi');
+      var fQ = field('pracQual', 'Your qualification', pf.qual, 'text');
+      var fK = field('pracLink', 'Practice session link (Zoom or Google Meet)', pf.link, 'url', 'https://');
+      var fN = field('pracNote', 'Anything else devotees should know (optional)', pf.note, 'area');
+      var sv = el('button', 'prac-btn', 'Save my practice session'); sv.type = 'submit'; form.appendChild(sv); form.appendChild(tmsg);
+      form.addEventListener('submit', function(ev){ ev.preventDefault();
+        act(sv, tmsg, { action: 'practicesave', seats: fS.value, days: fD.value, time: fT.value, langs: fL.value, qual: fQ.value, link: fK.value, note: fN.value });
+      });
+      body.appendChild(form);
+      var st = me.students || [], bx2 = el('div', 'prac-card'); bx2.style.cssText = 'max-width:640px;margin-top:16px';
+      bx2.appendChild(el('h4', null, 'Devotees who chose your session (' + st.length + ' of ' + (pf.seats || 0) + ')'));
+      if(!st.length) bx2.appendChild(el('div', 'prac-row', 'No one has chosen your session yet.'));
+      else { var ul = el('ul', 'prac-names'); st.forEach(function(n){ ul.appendChild(el('li', null, n)); }); bx2.appendChild(ul); }
+      body.appendChild(bx2);
+    }
+  }
+
+  window.skbsReloadPractice = function(){ if(state) load(); };
+  (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(loggedIn){
+    if(loggedIn === state) return; state = loggedIn;
+    if(loggedIn) load(); else locked();
+  });
+  say('Checking your login…');
+  setTimeout(function(){ if(state === null){ state = false; locked(); } }, 5000);
+})();
+</script>
 <script>
 (function(){
   /* ---- text size ---- */
