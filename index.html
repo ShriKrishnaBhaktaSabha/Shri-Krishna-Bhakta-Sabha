@@ -1028,7 +1028,7 @@ function skbsMobileVariants(d){
       </div>
       <div id="mineCerts" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">My certificates</h3><div id="certList"></div></div>
       <div id="mineApprovals" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">Requests waiting for your approval</h3><div id="apList"></div></div>
-      <p class="mine-links"><a href="#classes">My classes and Zoom links</a><a href="#recordings">Recordings</a><a href="#materials">Class materials</a><a href="#practice">Practice sessions</a></p>
+      <p class="mine-links"><a href="#classes">My classes and Zoom links</a><a href="#recordings">Recordings</a><a href="#materials">Class materials</a><a href="#practice">Practice sessions</a><a href="#oneone">1-1 sessions</a></p>
     </div>
   </section>
   <!-- New content will be added here -->
@@ -1069,6 +1069,15 @@ function skbsMobileVariants(d){
       <h2>Practice Sessions</h2>
       <p class="rec-note">Practice what you learn in a small group with a practice session teacher. Devotees registered in the Gita course can choose <b>one</b> practice session. Any devotee who has learnt the Gita can also ask to become a practice session teacher.</p>
       <div id="pracBody" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="prac-band" id="oneone">
+    <div class="rec-wrap">
+      <div class="kicker">Shrimad Bhagavad Gita</div>
+      <h2>1-1 Sessions</h2>
+      <p class="rec-note">Learn one-to-one with a teacher. Devotees registered in the Gita course can choose <b>one</b> 1-1 session teacher. Any devotee who has learnt the Gita can also ask to become a 1-1 session teacher.</p>
+      <div id="oneBody" aria-live="polite"></div>
     </div>
   </section>
 
@@ -3703,7 +3712,7 @@ const FIREBASE_CONFIG = {
     var course = c.course || c.name;
     function go(label, fn, aria){ var b = document.createElement('button'); b.type = 'button'; b.className = 'hub-btn'; b.textContent = label; b.setAttribute('aria-label', aria + ' for ' + course); b.addEventListener('click', fn); row.appendChild(b); }
     go('Recordings', function(){ if(window.skbsShowRecordings) window.skbsShowRecordings(course); }, 'Watch the recordings');
-    if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('Practice sessions', function(){ var t = document.getElementById('practice'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a practice session');
+    if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('Practice sessions', function(){ var t = document.getElementById('practice'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a practice session'); if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('1-1 sessions', function(){ var t = document.getElementById('oneone'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a 1-1 session');
     go('Materials', function(){ if(window.skbsShowMaterials) window.skbsShowMaterials(course); }, 'Open the study materials');
     hub.appendChild(row);
     [['Practice sessions', c.practice, 'The practice session details will be shared here soon.'], ['1-1 sessions', c.oneone, 'The 1-1 session details will be shared here soon.']].forEach(function(x){
@@ -4190,6 +4199,199 @@ const FIREBASE_CONFIG = {
   }
 
   window.skbsReloadPractice = function(){ if(state) load(); };
+  (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(loggedIn){
+    if(loggedIn === state) return; state = loggedIn;
+    if(loggedIn) load(); else locked();
+  });
+  say('Checking your login…');
+  setTimeout(function(){ if(state === null){ state = false; locked(); } }, 5000);
+})();
+</script>
+<script>
+/* 1-1 sessions (Gita): same as the practice sessions. */
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var body = document.getElementById('oneBody'); if(!body) return;
+  var state = null, data = null, forPerson = '';
+
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  function say(t){ body.innerHTML = ''; body.appendChild(el('div', 'class-msg', t)); }
+  function locked(){
+    body.innerHTML = '';
+    var d = el('div', 'class-msg class-locked'); d.appendChild(el('p', null, '1-1 sessions are for registered devotees. Please login, or register if you are new.'));
+    var row = el('div', 'class-lock-actions');
+    var b1 = el('button', 'lock-btn', 'Login'); b1.type = 'button'; b1.addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('login'); });
+    var b2 = el('button', 'lock-btn alt', 'Register'); b2.type = 'button'; b2.addEventListener('click', function(){ if(window.skbsOpenAuth) window.skbsOpenAuth('signup'); });
+    row.appendChild(b1); row.appendChild(b2); d.appendChild(row); body.appendChild(d);
+  }
+  async function call(obj){
+    var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+    if(!t) throw new Error('Please log in again.');
+    var r;
+    if(obj){ obj.token = t; r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) }); }
+    else r = await fetch(API + '?action=oneone&token=' + encodeURIComponent(t));
+    var j = await r.json();
+    if(!j || !j.ok) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'This could not be done right now. Please try again.');
+    return j;
+  }
+  function details(box, s, withLink){
+    [['Days', s.days], ['Time', s.time], ['Languages', s.langs], ['Qualification', s.qual], ['Profession', s.prof]].forEach(function(x){
+      if(!x[1]) return; var r = el('div', 'prac-row'); r.appendChild(el('b', null, x[0] + ': ')); r.appendChild(document.createTextNode(x[1])); box.appendChild(r);
+    });
+    if(s.note) box.appendChild(el('div', 'prac-row', s.note));
+  }
+  function load(){
+    say('Loading 1-1 sessions…');
+    call().then(function(j){ data = j; render(); }).catch(function(e){ say('We could not load the 1-1 sessions right now. Please try again a little later.'); });
+  }
+  function act(btn, msgEl, obj, doneText){
+    var old = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; msgEl.textContent = ''; msgEl.className = 'prac-msg';
+    return call(obj).then(function(j){ if(j.sessions){ data = j; render(); } else load(); return j; })
+      .catch(function(e){ btn.disabled = false; btn.textContent = old; msgEl.textContent = e.message; msgEl.className = 'prac-msg err'; });
+  }
+
+  function render(){
+    body.innerHTML = '';
+    if(!data.eligible){
+      body.appendChild(el('h3', 'prac-h', 'Choose your 1-1 session'));
+      body.appendChild(el('div', 'class-msg', 'Choosing a 1-1 session is for devotees registered in the ' + data.course + ' course. Please register for a Gita class in the "Join a Class in Zoom" section first.'));
+    }
+    /* ---- choose a session ---- */
+    if(data.eligible){
+      body.appendChild(el('h3', 'prac-h', 'Choose your 1-1 session'));
+      var people = data.people || [];
+      if(people.length > 1){
+        var w = el('div', 'prac-who'); var lab = el('label', null, 'Choosing for: '); lab.setAttribute('for', 'oneWho');
+        var sel = el('select'); sel.id = 'oneWho';
+        people.forEach(function(p){ var o = el('option', null, p.name); o.value = p.id; if(p.id === forPerson) o.selected = true; sel.appendChild(o); });
+        sel.addEventListener('change', function(){ forPerson = sel.value; render(); });
+        w.appendChild(lab); w.appendChild(sel); body.appendChild(w);
+      }
+      var who = people.filter(function(p){ return p.id === forPerson; })[0] || people[0];
+      var err = el('div', 'prac-msg'); err.setAttribute('role', 'alert');
+      if(who && who.chosen){
+        var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
+        card.appendChild(el('span', 'prac-left', '\u2713 ' + (who.id ? who.name + ' has' : 'You have') + ' chosen this session'));
+        card.appendChild(el('h4', null, c.teacher)); details(card, c);
+        var a = el('a', 'prac-btn', 'Open the 1-1 session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
+        var lv = el('button', 'prac-btn bad', 'Leave this session'); lv.type = 'button';
+        lv.addEventListener('click', function(){ if(window.confirm('Leave this 1-1 session? Your place will be given to another devotee.')) act(lv, err, { action: 'oneoneleave', person: who.id }); });
+        card.appendChild(lv); card.appendChild(err); body.appendChild(card);
+      } else if(!data.sessions.length){
+        body.appendChild(el('div', 'class-msg', 'No 1-1 session has open seats right now. Please check back soon.'));
+      } else {
+        body.appendChild(err);
+        var g = el('div', 'prac-grid');
+        data.sessions.forEach(function(s){
+          var card = el('div', 'prac-card'); card.appendChild(el('h4', null, s.teacher)); details(card, s);
+          card.appendChild(el('span', 'prac-left' + (s.left <= 2 ? ' few' : ''), s.left + (s.left === 1 ? ' seat left' : ' seats left')));
+          var b = el('button', 'prac-btn', 'Choose this session'); b.type = 'button';
+          b.setAttribute('aria-label', 'Choose the 1-1 session of ' + s.teacher + (who && who.id ? ' for ' + who.name : ''));
+          b.addEventListener('click', function(){ act(b, err, { action: 'oneonechoose', id: s.id, person: who ? who.id : '' }); });
+          card.appendChild(b); g.appendChild(card);
+        });
+        body.appendChild(g);
+      }
+    }
+    /* ---- teacher corner ---- */
+    body.appendChild(el('h3', 'prac-h', '1-1 session teachers'));
+    var me = data.me, tmsg = el('div', 'prac-msg'); tmsg.setAttribute('role', 'alert');
+    if(me.status === 'none'){
+      var bx = el('div', 'prac-card'); bx.style.maxWidth = '520px';
+      bx.appendChild(el('div', 'prac-row', 'Would you like to guide devotees one-to-one? Send a request. After the administrator approves it, you can add your days, timing, languages, qualification and link.'));
+      var rb = el('button', 'prac-btn alt', 'I want to be a 1-1 session teacher'); rb.type = 'button';
+      rb.addEventListener('click', function(){ act(rb, tmsg, { action: 'oneoneapply' }); });
+      bx.appendChild(rb); bx.appendChild(tmsg); body.appendChild(bx);
+    } else if(me.status === 'pending'){
+      body.appendChild(el('div', 'class-msg', 'Your request is waiting for approval from the administrator. Please check back later.'));
+    } else if(me.status === 'rejected' || me.status === 'stopped'){
+      body.appendChild(el('div', 'class-msg', 'Your 1-1 session teacher request is not active now. Please contact the Sabha.'));
+    } else {
+      var pf = me.profile || {}, form = el('form', 'prac-form'); form.noValidate = true;
+      form.appendChild(el('div', 'prac-row', me.complete ? 'Your session is shown to devotees. You can change the details below.' : 'Please fill in all the details. Your session is shown to devotees only after you save a complete card.'));
+      var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      var LANGS = ['Tamil', 'English', 'Hindi', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Bengali', 'Odia', 'Punjabi', 'Sanskrit'];
+      var errs = {};
+      function errBox(id){ var e = el('div', 'prac-err'); e.id = id + 'Err'; e.setAttribute('role', 'alert'); errs[id] = e; return e; }
+      function field(id, label, val, type, hint, optional){
+        var l = el('label', null, label); l.setAttribute('for', id); form.appendChild(l);
+        var i = type === 'area' ? el('textarea') : el('input'); i.id = id; if(type === 'area') i.rows = 2; else i.type = type || 'text'; i.value = val || '';
+        if(hint) i.placeholder = hint; form.appendChild(i); form.appendChild(errBox(id)); return i;
+      }
+      function group(id, legend){ var fs = el('fieldset', 'prac-fs'); fs.appendChild(el('legend', null, legend)); form.appendChild(fs); return fs; }
+      /* seats */
+      var sl = el('label', null, 'Number of seats: how many devotees you wish to train (1 to 50)'); sl.setAttribute('for', 'oneSeats'); form.appendChild(sl);
+      var fS = el('input'); fS.id = 'oneSeats'; fS.type = 'number'; fS.min = '1'; fS.max = '50'; fS.step = '1'; fS.inputMode = 'numeric'; fS.value = pf.seats || ''; form.appendChild(fS); form.appendChild(errBox('oneSeats'));
+      /* days: tick boxes */
+      var have = String(pf.days || ''), haveDays = /^all 7/i.test(have) ? DAYS.slice() : DAYS.filter(function(d){ return have.indexOf(d) >= 0; });
+      var gd = group('oneDays', '1-1 session days: tick every day'); var dayBox = [];
+      var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; all.appendChild(allc); all.appendChild(document.createTextNode(' All 7 days')); gd.appendChild(all);
+      DAYS.forEach(function(d){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = haveDays.indexOf(d) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + d)); gd.appendChild(l); dayBox.push(c); });
+      function syncAll(){ allc.checked = dayBox.every(function(c){ return c.checked; }); }
+      allc.addEventListener('change', function(){ dayBox.forEach(function(c){ c.checked = allc.checked; }); });
+      dayBox.forEach(function(c){ c.addEventListener('change', syncAll); }); syncAll();
+      gd.appendChild(errBox('oneDays'));
+      /* time: from / to (IST) */
+      function t24(txt){ var m = /(\d{1,2})(?::(\d\d))?\s*(am|pm)/ig, a = [], x; while((x = m.exec(String(txt || '')))) a.push(x); if(a.length < 2) return ['', '']; return a.slice(0, 2).map(function(x){ var h = parseInt(x[1], 10) % 12; if(/pm/i.test(x[3])) h += 12; return (h < 10 ? '0' : '') + h + ':' + (x[2] || '00'); }); }
+      var tv = t24(pf.time);
+      var gt = group('oneTime', '1-1 session timing (Indian time)'); var trow = el('div', 'prac-trow');
+      function tfield(id, lab, v){
+        var w = el('div'); var lg = el('div', 'prac-tl', lab); lg.id = id + 'L'; w.appendChild(lg);
+        var row = el('div', 'prac-tsel'); row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', id + 'L');
+        function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name); o0.value = ''; sl.appendChild(o0);
+          opts.forEach(function(x){ var o = el('option', null, x[1]); o.value = x[0]; if(x[0] === cur) o.selected = true; sl.appendChild(o); }); return sl; }
+        var hs = [], ms = [], k;
+        for(k = 1; k <= 12; k++) hs.push([String(k), String(k)]);
+        for(k = 0; k < 60; k += 5) ms.push([(k < 10 ? '0' : '') + k, (k < 10 ? '0' : '') + k]);
+        var cur = { h: '', m: '', p: '' };
+        if(v){ var H = parseInt(v.slice(0, 2), 10); cur.p = H >= 12 ? 'PM' : 'AM'; cur.h = String(H % 12 === 0 ? 12 : H % 12); cur.m = v.slice(3, 5); if(ms.every(function(x){ return x[0] !== cur.m; })) ms.push([cur.m, cur.m]); }
+        var sh = mkSel('Hour', hs, cur.h), sm2 = mkSel('Minute', ms, cur.m), sp = mkSel('AM or PM', [['AM', 'AM'], ['PM', 'PM']], cur.p);
+        row.appendChild(sh); row.appendChild(el('span', 'prac-colon', ':')); row.appendChild(sm2); row.appendChild(sp); w.appendChild(row); trow.appendChild(w);
+        return {
+          get value(){ if(!sh.value || !sm2.value || !sp.value) return ''; var h = parseInt(sh.value, 10) % 12; if(sp.value === 'PM') h += 12; return (h < 10 ? '0' : '') + h + ':' + sm2.value; },
+          focus: function(){ sh.focus(); },
+          setAttribute: function(a, b){ [sh, sm2, sp].forEach(function(x){ x.setAttribute(a, b); }); }
+        };
+      }
+      var fF = tfield('oneFrom', 'From', tv[0]), fTo = tfield('oneTo', 'To', tv[1]); gt.appendChild(trow); gt.appendChild(errBox('oneTime'));
+      /* languages: drop-down list with tick boxes */
+      var haveL = LANGS.filter(function(x){ return String(pf.langs || '').toLowerCase().indexOf(x.toLowerCase()) >= 0; });
+      var gl = group('oneLang', 'Languages known'); var dd = el('details', 'prac-dd'); var sm = el('summary'); dd.appendChild(sm);
+      var lp = el('div', 'prac-ddlist'), langBox = [];
+      LANGS.forEach(function(x){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = x; c.checked = haveL.indexOf(x) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + x)); lp.appendChild(l); langBox.push(c); c.addEventListener('change', paintLang); });
+      function paintLang(){ var n = langBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); sm.textContent = n.length ? n.join(', ') : 'Select languages'; }
+      paintLang(); dd.appendChild(lp); gl.appendChild(dd); gl.appendChild(errBox('oneLang'));
+      var fQ = field('oneQual', 'Qualification', pf.qual, 'text', 'for example: M.Com, MBA', true);
+      var fP = field('oneProf', 'Profession', pf.prof, 'text', 'for example: Accountant, Homemaker', true);
+      var fK = field('oneLink', '1-1 session link (Zoom or Google Meet)', pf.link, 'url', 'https://');
+      var fN = field('oneNote', 'Anything else devotees should know', pf.note, 'area', '', true);
+      var sv = el('button', 'prac-btn', 'Save my 1-1 session'); sv.type = 'submit'; form.appendChild(sv); form.appendChild(tmsg);
+      function fail(id, msg, focusEl){ errs[id].textContent = msg; if(focusEl) focusEl.setAttribute('aria-invalid', 'true'); return focusEl || true; }
+      form.addEventListener('submit', function(ev){ ev.preventDefault();
+        Object.keys(errs).forEach(function(k){ errs[k].textContent = ''; }); Array.prototype.forEach.call(form.querySelectorAll('[aria-invalid]'), function(x){ x.removeAttribute('aria-invalid'); });
+        var first = null; function bad(f){ if(!first) first = f; }
+        var sv0 = String(fS.value).trim();
+        if(!/^\d{1,2}$/.test(sv0) || +sv0 < 1 || +sv0 > 50) bad(fail('oneSeats', 'Please type the number of seats as a whole number from 1 to 50.', fS));
+        var dsel = dayBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+        if(!dsel.length) bad(fail('oneDays', 'Please tick at least one day.', dayBox[0]));
+        if(!fF.value || !fTo.value) bad(fail('oneTime', 'Please choose both the start time and the end time.', fF.value ? fTo : fF));
+        else if(fTo.value <= fF.value) bad(fail('oneTime', 'The end time must be after the start time.', fTo));
+        var lsel = langBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+        if(!lsel.length){ dd.open = true; bad(fail('oneLang', 'Please select at least one language.', langBox[0])); }
+        if(!/^https:\/\/\S+$/i.test(fK.value.trim())) bad(fail('oneLink', 'Please paste the 1-1 session link. It must start with https://', fK));
+        if(first){ tmsg.textContent = 'Please correct the points marked above.'; tmsg.className = 'prac-msg err'; if(first.focus) first.focus(); return; }
+        act(sv, tmsg, { action: 'oneonesave', seats: sv0, days: dsel, from: fF.value, to: fTo.value, langs: lsel, qual: fQ.value, prof: fP.value, link: fK.value.trim(), note: fN.value });
+      });
+      body.appendChild(form);
+      var st = me.students || [], bx2 = el('div', 'prac-card'); bx2.style.cssText = 'max-width:640px;margin-top:16px';
+      bx2.appendChild(el('h4', null, 'Devotees who chose your session (' + st.length + ' of ' + (pf.seats || 0) + ')'));
+      if(!st.length) bx2.appendChild(el('div', 'prac-row', 'No one has chosen your session yet.'));
+      else { var ul = el('ul', 'prac-names'); st.forEach(function(n){ ul.appendChild(el('li', null, n)); }); bx2.appendChild(ul); }
+      body.appendChild(bx2);
+    }
+  }
+
+  window.skbsReloadOneOne = function(){ if(state) load(); };
   (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(loggedIn){
     if(loggedIn === state) return; state = loggedIn;
     if(loggedIn) load(); else locked();
@@ -4779,6 +4981,34 @@ const FIREBASE_CONFIG = {
           btns.appendChild(y); btns.appendChild(no); it.appendChild(info); it.appendChild(btns); pc.appendChild(it);
         });
         apList.appendChild(pc);
+      }
+    }catch(e){}
+    /* 1-1 session teachers: approved here by the main administrator */
+    try{
+      PAPI = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+      var pr2 = await fetch(PAPI + '?action=oneoneapprovals&token=' + encodeURIComponent(t)), pj = await pr2.json();
+      if(pj && pj.ok && pj.approver){
+        apBox.hidden = false;
+        var pc2 = document.createElement('div'); pc2.className = 'ap-card';
+        var ph = document.createElement('h3'); ph.textContent = '1-1 session teachers (' + (pj.rows || []).length + ' waiting)'; pc2.appendChild(ph);
+        if(!(pj.rows || []).length){ var pn = document.createElement('div'); pn.textContent = 'Nobody is waiting.'; pc2.appendChild(pn); }
+        (pj.rows || []).forEach(function(row){
+          var it = document.createElement('div'); it.className = 'ap-item';
+          var info = document.createElement('div'); var b = document.createElement('b'); b.textContent = row.name; info.appendChild(b);
+          var sm = document.createElement('small'); sm.textContent = row.mobile + ' \u00B7 ' + row.note; info.appendChild(sm);
+          var btns = document.createElement('div'); btns.className = 'ap-btns';
+          function decide(dec){
+            var all = btns.querySelectorAll('button'); all.forEach(function(x){ x.disabled = true; });
+            fetch(PAPI + '?action=oneonedecide&token=' + encodeURIComponent(t) + '&id=' + encodeURIComponent(row.id) + '&decision=' + dec)
+              .then(function(r){ return r.json(); }).then(function(res){
+                if(res && res.ok){ it.innerHTML = ''; it.textContent = row.name + ': ' + dec; } else { all.forEach(function(x){ x.disabled = false; }); alert('Sorry, it could not be saved. Please try again.'); }
+              }).catch(function(){ all.forEach(function(x){ x.disabled = false; }); alert('Sorry, it could not be saved. Please try again.'); });
+          }
+          var y = document.createElement('button'); y.type = 'button'; y.className = 'ap-yes'; y.textContent = 'Approve'; y.addEventListener('click', function(){ decide('Approved'); });
+          var no = document.createElement('button'); no.type = 'button'; no.className = 'ap-no'; no.textContent = 'Decline'; no.addEventListener('click', function(){ decide('Declined'); });
+          btns.appendChild(y); btns.appendChild(no); it.appendChild(info); it.appendChild(btns); pc2.appendChild(it);
+        });
+        apList.appendChild(pc2);
       }
     }catch(e){}
   }
