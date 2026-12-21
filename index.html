@@ -1076,7 +1076,7 @@ function skbsMobileVariants(d){
     <div class="rec-wrap">
       <div class="kicker">Shrimad Bhagavad Gita</div>
       <h2>1-1 Sessions</h2>
-      <p class="rec-note">Learn one-to-one with a teacher. Devotees registered in the Gita course can choose <b>one</b> 1-1 session teacher. Any devotee who has learnt the Gita can also ask to become a 1-1 session teacher.</p>
+      <p class="rec-note">Any devotee who has learnt the Gita can ask to become a 1-1 session teacher. Devotees will be able to choose a teacher soon.</p>
       <div id="oneBody" aria-live="polite"></div>
     </div>
   </section>
@@ -4213,6 +4213,7 @@ const FIREBASE_CONFIG = {
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var body = document.getElementById('oneBody'); if(!body) return;
   var state = null, data = null, forPerson = '';
+  var CHOOSING_OPEN = false;   /* false = devotees cannot choose a 1-1 teacher yet; the teacher part stays. Set to true to open it. */
 
   function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   function say(t){ body.innerHTML = ''; body.appendChild(el('div', 'class-msg', t)); }
@@ -4252,12 +4253,12 @@ const FIREBASE_CONFIG = {
 
   function render(){
     body.innerHTML = '';
-    if(!data.eligible){
+    if(CHOOSING_OPEN && !data.eligible){
       body.appendChild(el('h3', 'prac-h', 'Choose your 1-1 session'));
       body.appendChild(el('div', 'class-msg', 'Choosing a 1-1 session is for devotees registered in the ' + data.course + ' course. Please register for a Gita class in the "Join a Class in Zoom" section first.'));
     }
     /* ---- choose a session ---- */
-    if(data.eligible){
+    if(CHOOSING_OPEN && data.eligible){
       body.appendChild(el('h3', 'prac-h', 'Choose your 1-1 session'));
       var people = data.people || [];
       if(people.length > 1){
