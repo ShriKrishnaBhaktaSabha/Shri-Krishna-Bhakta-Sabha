@@ -4049,7 +4049,11 @@ const FIREBASE_CONFIG = {
   function matches(s){
     if(flt.course !== 'all' && (s.courses || []).map(function(x){ return x.toLowerCase(); }).indexOf(flt.course.toLowerCase()) < 0) return false;
     if(flt.lang !== 'all' && String(s.langs || '').toLowerCase().indexOf(flt.lang.toLowerCase()) < 0) return false;
-    if(flt.day !== 'all' && !(/^all 7/i.test(s.days || '') || String(s.days || '').indexOf(flt.day) >= 0)) return false;
+    if(flt.day !== 'all'){
+      var sd = /^all 7/i.test(s.days || '') ? FDAYS : FDAYS.filter(function(d){ return String(s.days || '').indexOf(d) >= 0; });
+      var want = flt.day === 'weekdays' ? FDAYS.slice(0, 5) : flt.day === 'weekends' ? FDAYS.slice(5) : [flt.day];
+      if(!sd.some(function(d){ return want.indexOf(d) >= 0; })) return false;      /* the session runs on at least one of the days wanted */
+    }
     if(flt.slot !== 'all' && slotOf(s.time) !== flt.slot) return false;
     return true;
   }
@@ -4145,7 +4149,7 @@ const FIREBASE_CONFIG = {
         var fmsg = el('div', 'prac-msg'); fmsg.setAttribute('role', 'alert'); var list = el('div');
         fsel('course', 'pracFCourse', 'Course', (data.courses || []).map(function(x){ return [x, x]; }));
         fsel('lang', 'pracFLang', 'Language', FLANGS.map(function(x){ return [x, x]; }));
-        fsel('day', 'pracFDay', 'Day', FDAYS.map(function(x){ return [x, x]; }));
+        fsel('day', 'pracFDay', 'Day', [['weekdays', 'Weekdays (Monday to Friday)'], ['weekends', 'Weekends (Saturday and Sunday)']].concat(FDAYS.map(function(x){ return [x, x]; })));
         fsel('slot', 'pracFTime', 'Time', SLOTS);
         fb.appendChild(frow);
         if(hiddenN) fb.appendChild(el('div', 'prac-row', 'Sessions at the same time as your class are not shown.'));
