@@ -433,6 +433,16 @@
   .prac-msg{margin:10px 0 0; font-weight:700;}
   .prac-msg.err{color:#8A1F2B;} .prac-msg.ok{color:#14633A;}
   .prac-names{margin:6px 0 0; padding-left:22px;}
+  .prac-fs{border:1.5px solid rgba(20,31,61,.25); border-radius:10px; margin:14px 0 0; padding:6px 14px 12px;}
+  .prac-fs legend{font-weight:700; color:#141F3D; padding:0 6px;}
+  .prac-form .prac-chk{display:inline-flex; align-items:center; gap:6px; margin:8px 16px 0 0 !important; font-weight:400 !important; min-height:32px; cursor:pointer;}
+  .prac-chk input{width:20px !important; height:20px; margin:0; accent-color:#141F3D;}
+  .prac-trow{display:flex; gap:16px; flex-wrap:wrap;} .prac-trow > div{flex:1 1 140px;}
+  .prac-dd summary{cursor:pointer; min-height:44px; box-sizing:border-box; padding:10px 12px; border:1.5px solid rgba(20,31,61,.4); border-radius:8px; background:#fff; font-weight:400; overflow-wrap:anywhere;}
+  .prac-dd summary:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
+  .prac-ddlist{padding:6px 4px 2px; max-height:260px; overflow:auto;}
+  .prac-err{color:#8A1F2B; font-weight:700; margin-top:4px;} .prac-err:empty{display:none;}
+  .prac-form [aria-invalid="true"]{border-color:#8A1F2B !important; outline:2px solid #8A1F2B;}
   .class-card.flash{animation:flashCard 1.8s ease;}
   @keyframes flashCard{0%,60%{box-shadow:0 0 0 4px #E1A542;} 100%{box-shadow:0 0 0 0 rgba(225,165,66,0);}}
 
@@ -780,6 +790,15 @@ function skbsMobileVariants(d){
   .rec-prog{margin:0 0 12px; padding:10px 12px; background:#F7F1E3; border-radius:10px;}
   .rec-prog p{margin:0 0 6px; font-weight:700; color:#141F3D;}
   .rec-prog .bar{height:10px; background:#E6DDC3; border-radius:99px; overflow:hidden;} .rec-prog .bar i{display:block; height:100%; width:0; background:#0F5C55; border-radius:99px; transition:width .3s;}
+  .rec-modal{position:fixed; inset:0; z-index:2000; background:rgba(10,14,28,.86); display:flex; align-items:center; justify-content:center; padding:12px;}
+  .rec-modal-box{width:min(960px,100%); background:#141F3D; color:#F7F1E3; border-radius:14px; padding:14px; max-height:100%; overflow:auto;}
+  .rec-modal-head{display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .rec-modal-title{font-weight:700; font-size:1.02rem; overflow-wrap:anywhere;}
+  .rec-modal-close{flex:none; min-height:44px; padding:8px 18px; border-radius:10px; border:2px solid #E1A542; background:#E1A542; color:#141F3D; font:inherit; font-weight:700; cursor:pointer;}
+  .rec-modal-close:focus-visible{outline:3px solid #fff; outline-offset:3px;}
+  .rec-modal-video{position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:8px; overflow:hidden;}
+  .rec-modal-video iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  .rec-modal-status{margin-top:10px; font-size:.95rem; color:#E8DFC4;}
   .rec-seen{border:1px solid #CFC7A8; background:#fff; color:#5A5648; border-radius:99px; padding:3px 10px; font-size:.8rem; cursor:pointer; margin-top:4px; font-family:inherit;}
   .rec-seen[aria-pressed="true"]{background:#E3F1E6; color:#1B5E32; border-color:#9CC9A8;}
   .rp-btn{border:2px solid #6B1E2B; background:#fff; color:#6B1E2B; border-radius:6px; padding:8px 14px; font-weight:700; font-family:'Mukta',sans-serif; cursor:pointer; min-height:40px; margin:6px 0 0;}
@@ -2168,6 +2187,80 @@ const FIREBASE_CONFIG = {
 
   var body = document.getElementById('recBody');
   var SEEN = {}; try{ SEEN = JSON.parse(localStorage.getItem('skbsSeen') || '{}') || {}; }catch(e){ SEEN = {}; }
+  /* Watch progress: a recording counts as "Watched" only after this share of the video has really been played. */
+  var WATCHED_AT = 0.85;
+  var PROG = {}; try{ PROG = JSON.parse(localStorage.getItem('skbsProg') || '{}') || {}; }catch(e){ PROG = {}; }
+  function saveProg(){ try{ localStorage.setItem('skbsProg', JSON.stringify(PROG)); }catch(e){} }
+  function ytId(u){ var m = /(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/live\/)([\w-]{6,20})/.exec(String(u || '')); return m ? m[1] : ''; }
+  function fracOf(sk){ var q = PROG[sk]; if(!q || !q.d) return 0; var t = 0; q.r.forEach(function(x){ t += x[1] - x[0]; }); return Math.min(1, t / q.d); }
+  function addRange(sk, a, b, d){
+    if(!(b > a)) return; var q = PROG[sk] || (PROG[sk] = { d: d, r: [] }); q.d = d; b = Math.min(b, d);
+    q.r.push([a, b]); q.r.sort(function(x, y){ return x[0] - y[0]; });
+    var m = []; q.r.forEach(function(x){ var l = m[m.length - 1]; if(l && x[0] <= l[1] + 0.5) l[1] = Math.max(l[1], x[1]); else m.push([x[0], x[1]]); });
+    q.r = m;
+  }
+  var ytReady = null;
+  function loadYT(){
+    if(ytReady) return ytReady;
+    ytReady = new Promise(function(res, rej){
+      if(window.YT && window.YT.Player){ res(); return; }
+      var old = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function(){ if(old) try{ old(); }catch(e){} res(); };
+      var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; sc.onerror = function(){ ytReady = null; rej(new Error('yt')); };
+      document.head.appendChild(sc); setTimeout(function(){ if(!(window.YT && window.YT.Player)){ ytReady = null; rej(new Error('yt')); } }, 12000);
+    });
+    return ytReady;
+  }
+  /* The recording opens in a player on this page, so the time really watched can be counted. */
+  function openPlayer(title, link, vid, sk, done, opener){
+    var ov = document.createElement('div'); ov.className = 'rec-modal';
+    var bx = document.createElement('div'); bx.className = 'rec-modal-box'; bx.setAttribute('role', 'dialog'); bx.setAttribute('aria-modal', 'true'); bx.setAttribute('aria-label', title);
+    var hd = document.createElement('div'); hd.className = 'rec-modal-head';
+    var h = document.createElement('div'); h.className = 'rec-modal-title'; h.textContent = title;
+    var cl = document.createElement('button'); cl.type = 'button'; cl.className = 'rec-modal-close'; cl.textContent = 'Close';
+    hd.appendChild(h); hd.appendChild(cl);
+    var wrap = document.createElement('div'); wrap.className = 'rec-modal-video'; var tgt = document.createElement('div'); wrap.appendChild(tgt);
+    var st = document.createElement('div'); st.className = 'rec-modal-status'; st.setAttribute('aria-live', 'polite');
+    bx.appendChild(hd); bx.appendChild(wrap); bx.appendChild(st); ov.appendChild(bx); document.body.appendChild(ov);
+    var player = null, timer = null, prev = null, closed = false;
+    function label(){
+      var f = fracOf(sk), pc = Math.round(f * 100);
+      st.textContent = SEEN[sk] ? '\u2713 Watched' : (pc ? ('Watched so far: ' + pc + '%. It is marked as watched after ' + Math.round(WATCHED_AT * 100) + '%.') : 'It is marked as watched after you have watched ' + Math.round(WATCHED_AT * 100) + '% of the video.');
+    }
+    function tick(){
+      if(!player || !player.getCurrentTime) return;
+      var t = player.getCurrentTime(), d = player.getDuration();
+      if(!(d > 0)) return;
+      if(prev !== null && t >= prev && t - prev <= 12) addRange(sk, prev, t, d);
+      prev = t;
+      if(!SEEN[sk] && fracOf(sk) >= WATCHED_AT){ SEEN[sk] = 1; try{ localStorage.setItem('skbsSeen', JSON.stringify(SEEN)); }catch(e){} }
+      saveProg(); label();
+    }
+    function close(){
+      if(closed) return; closed = true; tick(); clearInterval(timer); document.removeEventListener('keydown', key, true);
+      try{ player && player.destroy(); }catch(e){} ov.remove(); saveProg(); if(done) done(); if(opener && opener.focus) opener.focus();
+    }
+    function key(e){
+      if(e.key === 'Escape'){ e.stopPropagation(); close(); }
+      else if(e.key === 'Tab'){ e.preventDefault(); cl.focus(); }
+    }
+    document.addEventListener('keydown', key, true);
+    cl.addEventListener('click', close);
+    ov.addEventListener('click', function(e){ if(e.target === ov) close(); });
+    cl.focus(); label();
+    loadYT().then(function(){
+      if(closed) return;
+      player = new YT.Player(tgt, { host: 'https://www.youtube-nocookie.com', videoId: vid, width: '100%', height: '100%',
+        playerVars: { autoplay: 1, rel: 0, playsinline: 1 },
+        events: {
+          onStateChange: function(e){
+            if(e.data === 1){ prev = player.getCurrentTime(); clearInterval(timer); timer = setInterval(tick, 1000); }
+            else { tick(); clearInterval(timer); timer = null; prev = null; }
+          },
+          onError: function(){ close(); window.open(link, '_blank', 'noopener'); }
+        } });
+    }).catch(function(){ close(); window.open(link, '_blank', 'noopener'); });
+  }
   var state = null, data = null, pickCourse = null, pickBatch = {}, pickGroup = {};
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   var LOCKED = 'The class recordings are for registered devotees. Please login, or register if you are new.';
@@ -2305,10 +2398,11 @@ const FIREBASE_CONFIG = {
         a.setAttribute('aria-label', 'Watch ' + t.textContent + (rt ? ', ' + rt : ''));
         var sk = 'v:' + (it.link || '');
         var seenBtn = document.createElement('button'); seenBtn.type = 'button'; seenBtn.className = 'rec-seen';
-        function paintSeen(){ var on = !!SEEN[sk]; seenBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); seenBtn.textContent = on ? '\u2713 Watched' : 'Mark as watched'; }
-        function setSeen(on){ if(on) SEEN[sk] = 1; else delete SEEN[sk]; try{ localStorage.setItem('skbsSeen', JSON.stringify(SEEN)); }catch(e){} paintSeen(); updProg(); }
+        function paintSeen(){ var on = !!SEEN[sk], pc = Math.round(fracOf(sk) * 100); seenBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); seenBtn.textContent = on ? '\u2713 Watched' : (pc ? (pc + '% watched \u00B7 mark as watched') : 'Mark as watched'); }
+        function setSeen(on){ if(on) SEEN[sk] = 1; else { delete SEEN[sk]; delete PROG[sk]; saveProg(); } try{ localStorage.setItem('skbsSeen', JSON.stringify(SEEN)); }catch(e){} paintSeen(); updProg(); }
         seenBtn.addEventListener('click', function(){ setSeen(!SEEN[sk]); });
-        a.addEventListener('click', function(){ setSeen(true); });
+        var vid = ytId(it.link);
+        if(vid) a.addEventListener('click', function(ev){ if(ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button) return; ev.preventDefault(); openPlayer(t.textContent, it.link, vid, sk, function(){ paintSeen(); updProg(); }, a); });
         paintSeen(); left.appendChild(seenBtn);
         li.appendChild(left); li.appendChild(a); ul.appendChild(li);
       });
@@ -3934,7 +4028,7 @@ const FIREBASE_CONFIG = {
     return j;
   }
   function details(box, s, withLink){
-    [['Days', s.days], ['Time', s.time], ['Languages', s.langs], ['Qualification', s.qual]].forEach(function(x){
+    [['Days', s.days], ['Time', s.time], ['Languages', s.langs], ['Qualification', s.qual], ['Profession', s.prof]].forEach(function(x){
       if(!x[1]) return; var r = el('div', 'prac-row'); r.appendChild(el('b', null, x[0] + ': ')); r.appendChild(document.createTextNode(x[1])); box.appendChild(r);
     });
     if(s.note) box.appendChild(el('div', 'prac-row', s.note));
@@ -4008,22 +4102,61 @@ const FIREBASE_CONFIG = {
     } else {
       var pf = me.profile || {}, form = el('form', 'prac-form'); form.noValidate = true;
       form.appendChild(el('div', 'prac-row', me.complete ? 'Your session is shown to devotees. You can change the details below.' : 'Please fill in all the details. Your session is shown to devotees only after you save a complete card.'));
-      function field(id, label, val, type, hint){
-        var l = el('label', null, label); l.setAttribute('for', id); form.appendChild(l);
+      var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+      var LANGS = ['Tamil', 'English', 'Hindi', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Bengali', 'Odia', 'Punjabi', 'Sanskrit'];
+      var errs = {};
+      function errBox(id){ var e = el('div', 'prac-err'); e.id = id + 'Err'; e.setAttribute('role', 'alert'); errs[id] = e; return e; }
+      function field(id, label, val, type, hint, optional){
+        var l = el('label', null, label + (optional ? ' (optional)' : ' (required)')); l.setAttribute('for', id); form.appendChild(l);
         var i = type === 'area' ? el('textarea') : el('input'); i.id = id; if(type === 'area') i.rows = 2; else i.type = type || 'text'; i.value = val || '';
-        if(type === 'number'){ i.min = '1'; i.max = '50'; i.inputMode = 'numeric'; }
-        if(hint) i.placeholder = hint; form.appendChild(i); return i;
+        if(hint) i.placeholder = hint; form.appendChild(i); form.appendChild(errBox(id)); return i;
       }
-      var fS = field('pracSeats', 'Number of devotees you wish to train (1 to 50)', pf.seats || '', 'number');
-      var fD = field('pracDays', 'Practice session days', pf.days, 'text', 'for example: Saturday and Sunday');
-      var fT = field('pracTime', 'Practice session timing', pf.time, 'text', 'for example: 6:00 AM to 7:00 AM IST');
-      var fL = field('pracLang', 'Languages you know', pf.langs, 'text', 'for example: Tamil, English, Hindi');
-      var fQ = field('pracQual', 'Your qualification', pf.qual, 'text');
+      function group(id, legend){ var fs = el('fieldset', 'prac-fs'); fs.appendChild(el('legend', null, legend)); form.appendChild(fs); return fs; }
+      /* seats */
+      var sl = el('label', null, 'Number of seats: how many devotees you wish to train, 1 to 50 (required)'); sl.setAttribute('for', 'pracSeats'); form.appendChild(sl);
+      var fS = el('input'); fS.id = 'pracSeats'; fS.type = 'number'; fS.min = '1'; fS.max = '50'; fS.step = '1'; fS.inputMode = 'numeric'; fS.value = pf.seats || ''; form.appendChild(fS); form.appendChild(errBox('pracSeats'));
+      /* days: tick boxes */
+      var have = String(pf.days || ''), haveDays = /^all 7/i.test(have) ? DAYS.slice() : DAYS.filter(function(d){ return have.indexOf(d) >= 0; });
+      var gd = group('pracDays', 'Practice session days (required): tick every day'); var dayBox = [];
+      var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; all.appendChild(allc); all.appendChild(document.createTextNode(' All 7 days')); gd.appendChild(all);
+      DAYS.forEach(function(d){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = haveDays.indexOf(d) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + d)); gd.appendChild(l); dayBox.push(c); });
+      function syncAll(){ allc.checked = dayBox.every(function(c){ return c.checked; }); }
+      allc.addEventListener('change', function(){ dayBox.forEach(function(c){ c.checked = allc.checked; }); });
+      dayBox.forEach(function(c){ c.addEventListener('change', syncAll); }); syncAll();
+      gd.appendChild(errBox('pracDays'));
+      /* time: from / to (IST) */
+      function t24(txt){ var m = /(\d{1,2})(?::(\d\d))?\s*(am|pm)/ig, a = [], x; while((x = m.exec(String(txt || '')))) a.push(x); if(a.length < 2) return ['', '']; return a.slice(0, 2).map(function(x){ var h = parseInt(x[1], 10) % 12; if(/pm/i.test(x[3])) h += 12; return (h < 10 ? '0' : '') + h + ':' + (x[2] || '00'); }); }
+      var tv = t24(pf.time);
+      var gt = group('pracTime', 'Practice session timing, Indian time (required)'); var trow = el('div', 'prac-trow');
+      function tfield(id, lab, v){ var w = el('div'); var l = el('label', null, lab); l.setAttribute('for', id); var i = el('input'); i.type = 'time'; i.id = id; i.value = v; w.appendChild(l); w.appendChild(i); trow.appendChild(w); return i; }
+      var fF = tfield('pracFrom', 'From', tv[0]), fTo = tfield('pracTo', 'To', tv[1]); gt.appendChild(trow); gt.appendChild(errBox('pracTime'));
+      /* languages: drop-down list with tick boxes */
+      var haveL = LANGS.filter(function(x){ return String(pf.langs || '').toLowerCase().indexOf(x.toLowerCase()) >= 0; });
+      var gl = group('pracLang', 'Languages known (required)'); var dd = el('details', 'prac-dd'); var sm = el('summary'); dd.appendChild(sm);
+      var lp = el('div', 'prac-ddlist'), langBox = [];
+      LANGS.forEach(function(x){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = x; c.checked = haveL.indexOf(x) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + x)); lp.appendChild(l); langBox.push(c); c.addEventListener('change', paintLang); });
+      function paintLang(){ var n = langBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); sm.textContent = n.length ? n.join(', ') : 'Select languages'; }
+      paintLang(); dd.appendChild(lp); gl.appendChild(dd); gl.appendChild(errBox('pracLang'));
+      var fQ = field('pracQual', 'Qualification', pf.qual, 'text', 'for example: M.Com, MBA', true);
+      var fP = field('pracProf', 'Profession', pf.prof, 'text', 'for example: Accountant, Homemaker', true);
       var fK = field('pracLink', 'Practice session link (Zoom or Google Meet)', pf.link, 'url', 'https://');
-      var fN = field('pracNote', 'Anything else devotees should know (optional)', pf.note, 'area');
+      var fN = field('pracNote', 'Anything else devotees should know', pf.note, 'area', '', true);
       var sv = el('button', 'prac-btn', 'Save my practice session'); sv.type = 'submit'; form.appendChild(sv); form.appendChild(tmsg);
+      function fail(id, msg, focusEl){ errs[id].textContent = msg; if(focusEl) focusEl.setAttribute('aria-invalid', 'true'); return focusEl || true; }
       form.addEventListener('submit', function(ev){ ev.preventDefault();
-        act(sv, tmsg, { action: 'practicesave', seats: fS.value, days: fD.value, time: fT.value, langs: fL.value, qual: fQ.value, link: fK.value, note: fN.value });
+        Object.keys(errs).forEach(function(k){ errs[k].textContent = ''; }); Array.prototype.forEach.call(form.querySelectorAll('[aria-invalid]'), function(x){ x.removeAttribute('aria-invalid'); });
+        var first = null; function bad(f){ if(!first) first = f; }
+        var sv0 = String(fS.value).trim();
+        if(!/^\d{1,2}$/.test(sv0) || +sv0 < 1 || +sv0 > 50) bad(fail('pracSeats', 'Please type the number of seats as a whole number from 1 to 50.', fS));
+        var dsel = dayBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+        if(!dsel.length) bad(fail('pracDays', 'Please tick at least one day.', dayBox[0]));
+        if(!fF.value || !fTo.value) bad(fail('pracTime', 'Please choose both the start time and the end time.', fF.value ? fTo : fF));
+        else if(fTo.value <= fF.value) bad(fail('pracTime', 'The end time must be after the start time.', fTo));
+        var lsel = langBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+        if(!lsel.length){ dd.open = true; bad(fail('pracLang', 'Please select at least one language.', langBox[0])); }
+        if(!/^https:\/\/\S+$/i.test(fK.value.trim())) bad(fail('pracLink', 'Please paste the practice session link. It must start with https://', fK));
+        if(first){ tmsg.textContent = 'Please correct the points marked above.'; tmsg.className = 'prac-msg err'; if(first.focus) first.focus(); return; }
+        act(sv, tmsg, { action: 'practicesave', seats: sv0, days: dsel, from: fF.value, to: fTo.value, langs: lsel, qual: fQ.value, prof: fP.value, link: fK.value.trim(), note: fN.value });
       });
       body.appendChild(form);
       var st = me.students || [], bx2 = el('div', 'prac-card'); bx2.style.cssText = 'max-width:640px;margin-top:16px';
