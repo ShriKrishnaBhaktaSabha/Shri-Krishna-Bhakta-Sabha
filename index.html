@@ -433,12 +433,24 @@
   .prac-msg{margin:10px 0 0; font-weight:700;}
   .prac-msg.err{color:#8A1F2B;} .prac-msg.ok{color:#14633A;}
   .prac-names{margin:6px 0 0; padding-left:22px;}
+  .prac-sched{margin:6px 0 14px 0; padding:8px; min-width:0; border-left:3px solid #C99A2E; background:#FBF8F1; border-radius:6px;}
+  .prac-sched .prac-fs{padding:6px 8px; min-width:0; margin:8px 0;}
+  .prac-sched .prac-tsel select{flex:1 1 0; min-width:0; width:100%; padding-left:6px; padding-right:2px;}
+  .prac-photorow input[type=file]{max-width:100%; min-width:0;}
+  .prac-sched-h{font-weight:700; margin-bottom:6px;}
   .prac-trained{display:inline-block; align-self:flex-start; margin:2px 0 4px; padding:4px 10px; border-radius:8px; background:#EEF1FA; color:#141F3D; font-weight:700; font-size:.95rem;}
   .prac-photo{width:72px; height:72px; border-radius:50%; object-fit:cover; border:2px solid #E1A542; background:#fff; align-self:flex-start;}
   .prac-photo-big{width:96px; height:96px;}
   .prac-photobox{margin:14px 0 0;}
   .prac-photorow{display:flex; flex-wrap:wrap; gap:12px; align-items:center;}
-  .prac-fs{border:1.5px solid rgba(20,31,61,.25); border-radius:10px; margin:14px 0 0; padding:6px 14px 12px;}
+  .prac-filter{background:#fff; border:1.5px solid rgba(20,31,61,.14); border-radius:14px; padding:16px; margin:0 0 16px;}
+  .prac-filter-h{font-weight:700; color:#141F3D; margin-bottom:8px;}
+  .prac-filter-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px;}
+  .prac-filter-row label{display:block; font-weight:700; color:#141F3D; margin:4px 0;}
+  .prac-filter-row select{width:100%; box-sizing:border-box; font:inherit; min-height:44px; padding:8px 10px; border-radius:8px; border:1.5px solid rgba(20,31,61,.4); background:#fff;}
+  .prac-filter-row select:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
+  .prac-count{font-weight:700; color:#14633A; margin:6px 0 12px;}
+  .prac-fs{min-width:0; border:1.5px solid rgba(20,31,61,.25); border-radius:10px; margin:14px 0 0; padding:6px 14px 12px;}
   .prac-fs legend{font-weight:700; color:#141F3D; padding:0 6px;}
   .prac-form .prac-chk{display:inline-flex; align-items:center; gap:6px; margin:8px 16px 0 0 !important; font-weight:400 !important; min-height:32px; cursor:pointer;}
   .prac-chk input{width:20px !important; height:20px; margin:0; accent-color:#141F3D;}
@@ -4025,6 +4037,22 @@ const FIREBASE_CONFIG = {
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var body = document.getElementById('pracBody'); if(!body) return;
   var state = null, data = null, forPerson = '';
+  var flt = { course: '', lang: '', day: '', slot: '', shown: false };      /* '' = not chosen yet, 'all' = everything */
+  var FDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  var FLANGS = ['Tamil', 'English', 'Hindi', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Bengali', 'Odia', 'Punjabi', 'Sanskrit'];
+  var SLOTS = [['early', 'Early morning (before 8 AM)'], ['morning', 'Morning (8 AM to 12 noon)'], ['afternoon', 'Afternoon (12 noon to 4 PM)'], ['evening', 'Evening (4 PM to 8 PM)'], ['night', 'Night (after 8 PM)']];
+  function slotOf(txt){
+    var m = /(\d{1,2}):(\d\d)\s*(AM|PM)/i.exec(String(txt || '')); if(!m) return '';
+    var h = parseInt(m[1], 10) % 12; if(/pm/i.test(m[3])) h += 12;
+    return h < 8 ? 'early' : h < 12 ? 'morning' : h < 16 ? 'afternoon' : h < 20 ? 'evening' : 'night';
+  }
+  function matches(s){
+    if(flt.course !== 'all' && (s.courses || []).map(function(x){ return x.toLowerCase(); }).indexOf(flt.course.toLowerCase()) < 0) return false;
+    if(flt.lang !== 'all' && String(s.langs || '').toLowerCase().indexOf(flt.lang.toLowerCase()) < 0) return false;
+    if(flt.day !== 'all' && !(/^all 7/i.test(s.days || '') || String(s.days || '').indexOf(flt.day) >= 0)) return false;
+    if(flt.slot !== 'all' && slotOf(s.time) !== flt.slot) return false;
+    return true;
+  }
 
   function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   function say(t){ body.innerHTML = ''; body.appendChild(el('div', 'class-msg', t)); }
@@ -4083,30 +4111,67 @@ const FIREBASE_CONFIG = {
       }
       var who = people.filter(function(p){ return p.id === forPerson; })[0] || people[0];
       var err = el('div', 'prac-msg'); err.setAttribute('role', 'alert');
+      /* a session at the same time as this person's own class is not offered */
+      var avail = data.sessions.filter(function(s){ return (s.busyFor || []).indexOf(who ? who.id : '') < 0; }), hiddenN = data.sessions.length - avail.length;
       if(who && who.chosen){
         var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
         var waiting = c.state === 'pending';
         card.appendChild(el('span', 'prac-left' + (waiting ? ' few' : ''), waiting ? ('Waiting for the administrator\u2019s approval' + (who.id ? ' for ' + who.name : '')) : ('\u2713 ' + (who.id ? who.name + ' is' : 'You are') + ' approved for this session')));
         teacherHead(card, c); details(card, c);
         if(waiting) card.appendChild(el('div', 'prac-row', 'Your seat is kept for you. The session link will appear here after the administrator approves.'));
-        else { var a = el('a', 'prac-btn', 'Open the practice session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a); }
+        else { var a = el('a', 'prac-btn', 'Open the practice session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
+          if(c.mid){ var rm = el('div', 'prac-row'); rm.appendChild(el('b', null, 'Meeting ID: ')); rm.appendChild(document.createTextNode(c.mid)); card.appendChild(rm); }
+          if(c.pass){ var rp = el('div', 'prac-row'); rp.appendChild(el('b', null, 'Passcode: ')); rp.appendChild(document.createTextNode(c.pass)); card.appendChild(rp); } }
         var lv = el('button', 'prac-btn bad', waiting ? 'Cancel my request' : 'Leave this session'); lv.type = 'button';
         lv.addEventListener('click', function(){ if(window.confirm(waiting ? 'Cancel this request?' : 'Leave this practice session? Your place will be given to another devotee.')) act(lv, err, { action: 'practiceleave', person: who.id }); });
         card.appendChild(lv); card.appendChild(err); body.appendChild(card);
-      } else if(!data.sessions.length){
-        body.appendChild(el('div', 'class-msg', 'No practice session has open seats right now. Please check back soon.'));
+      } else if(!avail.length){
+        body.appendChild(el('div', 'class-msg', hiddenN ? 'The practice sessions with open seats are at the same time as your class. Please check back soon.' : 'No practice session has open seats right now. Please check back soon.'));
       } else {
         body.appendChild(err);
-        var g = el('div', 'prac-grid');
-        data.sessions.forEach(function(s){
-          var card = el('div', 'prac-card'); teacherHead(card, s); details(card, s);
-          card.appendChild(el('span', 'prac-left' + (s.left <= 2 ? ' few' : ''), s.left + (s.left === 1 ? ' seat left' : ' seats left')));
-          var b = el('button', 'prac-btn', 'Request to join'); b.type = 'button';
-          b.setAttribute('aria-label', 'Request to join the practice session of ' + s.teacher + (who && who.id ? ' for ' + who.name : ''));
-          b.addEventListener('click', function(){ act(b, err, { action: 'practicechoose', id: s.id, person: who ? who.id : '' }); });
-          card.appendChild(b); g.appendChild(card);
+        /* the list is not shown to everyone at once: the devotee first chooses what suits them */
+        var fb = el('div', 'prac-filter'); fb.appendChild(el('div', 'prac-filter-h', 'Find a practice session that suits you'));
+        var frow = el('div', 'prac-filter-row');
+        function fsel(key, id, label, opts){
+          var w = el('div'); var l = el('label', null, label); l.setAttribute('for', id); w.appendChild(l);
+          var sl = el('select'); sl.id = id;
+          var o0 = el('option', null, 'Choose\u2026'); o0.value = ''; sl.appendChild(o0);
+          var oa = el('option', null, 'All'); oa.value = 'all'; sl.appendChild(oa);
+          opts.forEach(function(x){ var o = el('option', null, x[1]); o.value = x[0]; sl.appendChild(o); });
+          sl.value = flt[key];
+          sl.addEventListener('change', function(){ flt[key] = sl.value; flt.shown = false; fmsg.textContent = ''; list.innerHTML = ''; });
+          w.appendChild(sl); frow.appendChild(w);
+        }
+        var fmsg = el('div', 'prac-msg'); fmsg.setAttribute('role', 'alert'); var list = el('div');
+        fsel('course', 'pracFCourse', 'Course', (data.courses || []).map(function(x){ return [x, x]; }));
+        fsel('lang', 'pracFLang', 'Language', FLANGS.map(function(x){ return [x, x]; }));
+        fsel('day', 'pracFDay', 'Day', FDAYS.map(function(x){ return [x, x]; }));
+        fsel('slot', 'pracFTime', 'Time', SLOTS);
+        fb.appendChild(frow);
+        if(hiddenN) fb.appendChild(el('div', 'prac-row', 'Sessions at the same time as your class are not shown.'));
+        var fgo = el('button', 'prac-btn', 'Show practice sessions'); fgo.type = 'button';
+        fb.appendChild(fgo); fb.appendChild(fmsg); body.appendChild(fb); body.appendChild(list);
+        function showList(){
+          list.innerHTML = '';
+          var found = avail.filter(matches);
+          if(!found.length){ list.appendChild(el('div', 'class-msg', 'No practice session matches your choice. Please try \u201cAll\u201d in one of the boxes.')); return; }
+          list.appendChild(el('div', 'prac-count', found.length + (found.length === 1 ? ' practice session found' : ' practice sessions found')));
+          var g = el('div', 'prac-grid');
+          found.forEach(function(s){
+            var card = el('div', 'prac-card'); teacherHead(card, s); details(card, s);
+            card.appendChild(el('span', 'prac-left' + (s.left <= 2 ? ' few' : ''), s.left + (s.left === 1 ? ' seat left' : ' seats left')));
+            var b = el('button', 'prac-btn', 'Request to join'); b.type = 'button';
+            b.setAttribute('aria-label', 'Request to join the practice session of ' + s.teacher + (who && who.id ? ' for ' + who.name : ''));
+            b.addEventListener('click', function(){ act(b, err, { action: 'practicechoose', id: s.id, person: who ? who.id : '' }); });
+            card.appendChild(b); g.appendChild(card);
+          });
+          list.appendChild(g);
+        }
+        fgo.addEventListener('click', function(){
+          if(!flt.course || !flt.lang || !flt.day || !flt.slot){ fmsg.textContent = 'Please choose in every box, or choose \u201cAll\u201d.'; fmsg.className = 'prac-msg err'; return; }
+          fmsg.textContent = ''; flt.shown = true; showList();
         });
-        body.appendChild(g);
+        if(flt.shown) showList();
       }
     }
     /* ---- teacher corner ---- */
@@ -4149,36 +4214,18 @@ const FIREBASE_CONFIG = {
       var LANGS = ['Tamil', 'English', 'Hindi', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Bengali', 'Odia', 'Punjabi', 'Sanskrit'];
       var errs = {};
       function errBox(id){ var e = el('div', 'prac-err'); e.id = id + 'Err'; e.setAttribute('role', 'alert'); errs[id] = e; return e; }
-      function field(id, label, val, type, hint, optional){
-        var l = el('label', null, label); l.setAttribute('for', id); form.appendChild(l);
+      function field(id, label, val, type, hint, optional, par){
+        par = par || form; var l = el('label', null, label); l.setAttribute('for', id); par.appendChild(l);
         var i = type === 'area' ? el('textarea') : el('input'); i.id = id; if(type === 'area') i.rows = 2; else i.type = type || 'text'; i.value = val || '';
-        if(hint) i.placeholder = hint; form.appendChild(i); form.appendChild(errBox(id)); return i;
+        if(hint) i.placeholder = hint; par.appendChild(i); par.appendChild(errBox(id)); return i;
       }
       function group(id, legend){ var fs = el('fieldset', 'prac-fs'); fs.appendChild(el('legend', null, legend)); form.appendChild(fs); return fs; }
-      /* seats */
-      var sl = el('label', null, 'Number of seats: how many devotees you wish to train (1 to 50)'); sl.setAttribute('for', 'pracSeats'); form.appendChild(sl);
-      var fS = el('input'); fS.id = 'pracSeats'; fS.type = 'number'; fS.min = '1'; fS.max = '50'; fS.step = '1'; fS.inputMode = 'numeric'; fS.value = pf.seats || ''; form.appendChild(fS); form.appendChild(errBox('pracSeats'));
-      /* courses: tick boxes (the list is kept by the administrator) */
-      var haveC = (pf.courses || []).map(function(x){ return String(x).toLowerCase(); });
-      var gc = group('pracCourses', 'Courses you wish to conduct practice sessions for: tick every course'); var courseBox = [];
-      (data.courses || []).forEach(function(cn){ var l = el('label', 'prac-chk'); var cb = el('input'); cb.type = 'checkbox'; cb.value = cn; cb.checked = haveC.indexOf(cn.toLowerCase()) >= 0; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + cn)); gc.appendChild(l); courseBox.push(cb); });
-      gc.appendChild(errBox('pracCourses'));
-      /* days: tick boxes */
-      var have = String(pf.days || ''), haveDays = /^all 7/i.test(have) ? DAYS.slice() : DAYS.filter(function(d){ return have.indexOf(d) >= 0; });
-      var gd = group('pracDays', 'Practice session days: tick every day'); var dayBox = [];
-      var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; all.appendChild(allc); all.appendChild(document.createTextNode(' All 7 days')); gd.appendChild(all);
-      DAYS.forEach(function(d){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = haveDays.indexOf(d) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + d)); gd.appendChild(l); dayBox.push(c); });
-      function syncAll(){ allc.checked = dayBox.every(function(c){ return c.checked; }); }
-      allc.addEventListener('change', function(){ dayBox.forEach(function(c){ c.checked = allc.checked; }); });
-      dayBox.forEach(function(c){ c.addEventListener('change', syncAll); }); syncAll();
-      gd.appendChild(errBox('pracDays'));
-      /* time: from / to (IST) */
-      function t24(txt){ var m = /(\d{1,2})(?::(\d\d))?\s*(am|pm)/ig, a = [], x; while((x = m.exec(String(txt || '')))) a.push(x); if(a.length < 2) return ['', '']; return a.slice(0, 2).map(function(x){ var h = parseInt(x[1], 10) % 12; if(/pm/i.test(x[3])) h += 12; return (h < 10 ? '0' : '') + h + ':' + (x[2] || '00'); }); }
-      var tv = t24(pf.time);
-      var gt = group('pracTime', 'Practice session timing (Indian time)'); var trow = el('div', 'prac-trow');
-      function tfield(id, lab, v){
+      /* courses: tick a course, then give ITS days, time and seats (each course has its own schedule) */
+      var haveS = {}; (pf.sched || []).forEach(function(x){ haveS[String(x.course).toLowerCase()] = x; });
+      var gc = group('pracCourses', 'Courses you wish to conduct practice sessions for: tick a course, then fill its days, time and seats'); var blocks = [];
+      function tfield(id, lab, v, row){
         var w = el('div'); var lg = el('div', 'prac-tl', lab); lg.id = id + 'L'; w.appendChild(lg);
-        var row = el('div', 'prac-tsel'); row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', id + 'L');
+        var tsel = el('div', 'prac-tsel'); tsel.setAttribute('role', 'group'); tsel.setAttribute('aria-labelledby', id + 'L');
         function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name); o0.value = ''; sl.appendChild(o0);
           opts.forEach(function(x){ var o = el('option', null, x[1]); o.value = x[0]; if(x[0] === cur) o.selected = true; sl.appendChild(o); }); return sl; }
         var hs = [], ms = [], k;
@@ -4187,14 +4234,35 @@ const FIREBASE_CONFIG = {
         var cur = { h: '', m: '', p: '' };
         if(v){ var H = parseInt(v.slice(0, 2), 10); cur.p = H >= 12 ? 'PM' : 'AM'; cur.h = String(H % 12 === 0 ? 12 : H % 12); cur.m = v.slice(3, 5); if(ms.every(function(x){ return x[0] !== cur.m; })) ms.push([cur.m, cur.m]); }
         var sh = mkSel('Hour', hs, cur.h), sm2 = mkSel('Minute', ms, cur.m), sp = mkSel('AM or PM', [['AM', 'AM'], ['PM', 'PM']], cur.p);
-        row.appendChild(sh); row.appendChild(el('span', 'prac-colon', ':')); row.appendChild(sm2); row.appendChild(sp); w.appendChild(row); trow.appendChild(w);
+        tsel.appendChild(sh); tsel.appendChild(el('span', 'prac-colon', ':')); tsel.appendChild(sm2); tsel.appendChild(sp); w.appendChild(tsel); row.appendChild(w);
         return {
           get value(){ if(!sh.value || !sm2.value || !sp.value) return ''; var h = parseInt(sh.value, 10) % 12; if(sp.value === 'PM') h += 12; return (h < 10 ? '0' : '') + h + ':' + sm2.value; },
           focus: function(){ sh.focus(); },
           setAttribute: function(a, b){ [sh, sm2, sp].forEach(function(x){ x.setAttribute(a, b); }); }
         };
       }
-      var fF = tfield('pracFrom', 'From', tv[0]), fTo = tfield('pracTo', 'To', tv[1]); gt.appendChild(trow); gt.appendChild(errBox('pracTime'));
+      (data.courses || []).forEach(function(cn, i){
+        var sv = haveS[cn.toLowerCase()];
+        var l = el('label', 'prac-chk'); var cb = el('input'); cb.type = 'checkbox'; cb.value = cn; cb.checked = !!sv; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + cn)); gc.appendChild(l);
+        var box = el('div', 'prac-sched'); box.hidden = !cb.checked;
+        box.appendChild(el('div', 'prac-sched-h', cn + ': days, time and seats'));
+        var sl = el('label', null, 'Number of seats: how many devotees you wish to train (1 to 50)'); sl.setAttribute('for', 'pracSeats' + i); box.appendChild(sl);
+        var fS = el('input'); fS.id = 'pracSeats' + i; fS.type = 'number'; fS.min = '1'; fS.max = '50'; fS.step = '1'; fS.inputMode = 'numeric'; fS.value = sv ? sv.seats : ''; box.appendChild(fS); box.appendChild(errBox('pracSeats' + i));
+        var haveDays = sv ? sv.days : [], dayBox = [];
+        var gd = el('fieldset', 'prac-fs'); gd.appendChild(el('legend', null, 'Practice session days: tick every day'));
+        var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; all.appendChild(allc); all.appendChild(document.createTextNode(' All 7 days')); gd.appendChild(all);
+        DAYS.forEach(function(d){ var dl = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = haveDays.indexOf(d) >= 0; dl.appendChild(c); dl.appendChild(document.createTextNode(' ' + d)); gd.appendChild(dl); dayBox.push(c); });
+        function syncAll(){ allc.checked = dayBox.every(function(c){ return c.checked; }); }
+        allc.addEventListener('change', function(){ dayBox.forEach(function(c){ c.checked = allc.checked; }); });
+        dayBox.forEach(function(c){ c.addEventListener('change', syncAll); }); syncAll();
+        gd.appendChild(errBox('pracDays' + i)); box.appendChild(gd);
+        var gt = el('fieldset', 'prac-fs'); gt.appendChild(el('legend', null, 'Practice session timing (Indian time)')); var trow = el('div', 'prac-trow');
+        var fF = tfield('pracFrom' + i, 'From', sv ? sv.from : '', trow), fTo = tfield('pracTo' + i, 'To', sv ? sv.to : '', trow); gt.appendChild(trow); gt.appendChild(errBox('pracTime' + i)); box.appendChild(gt);
+        gc.appendChild(box);
+        cb.addEventListener('change', function(){ box.hidden = !cb.checked; });
+        blocks.push({ course: cn, cb: cb, seats: fS, dayBox: dayBox, from: fF, to: fTo, i: i });
+      });
+      gc.appendChild(errBox('pracCourses'));
       /* languages: drop-down list with tick boxes */
       var haveL = LANGS.filter(function(x){ return String(pf.langs || '').toLowerCase().indexOf(x.toLowerCase()) >= 0; });
       var gl = group('pracLang', 'Languages known'); var dd = el('details', 'prac-dd'); var sm = el('summary'); dd.appendChild(sm);
@@ -4204,33 +4272,62 @@ const FIREBASE_CONFIG = {
       paintLang(); dd.appendChild(lp); gl.appendChild(dd); gl.appendChild(errBox('pracLang'));
       var fQ = field('pracQual', 'Qualification', pf.qual, 'text', 'for example: M.Com, MBA', true);
       var fP = field('pracProf', 'Profession', pf.prof, 'text', 'for example: Accountant, Homemaker', true);
-      var fK = field('pracLink', 'Practice session link (Zoom or Google Meet)', pf.link, 'url', 'https://');
+      var plb = el('label', null, 'Meeting platform'); plb.setAttribute('for', 'pracPlat'); form.appendChild(plb);
+      var fPl = el('select'); fPl.id = 'pracPlat';
+      [['', 'Choose\u2026'], ['Zoom', 'Zoom'], ['Google Meet', 'Google Meet']].forEach(function(x){ var o = el('option', null, x[1]); o.value = x[0]; fPl.appendChild(o); });
+      fPl.value = (pf.platform === 'Zoom' || pf.platform === 'Google Meet') ? pf.platform : ''; form.appendChild(fPl); form.appendChild(errBox('pracPlat'));
+      var fK = field('pracLink', 'Meeting link', pf.link, 'url', 'https://');
+      var zbox = el('div'); form.appendChild(zbox);
+      var fM = field('pracMid', 'Zoom meeting ID', pf.mid, 'text', 'for example: 123 456 7890', false, zbox); fM.inputMode = 'numeric';
+      var fW = field('pracPass', 'Zoom passcode', pf.pass, 'text', '', false, zbox);
+      function paintPlat(){ zbox.hidden = fPl.value !== 'Zoom'; fK.placeholder = fPl.value === 'Google Meet' ? 'https://meet.google.com/\u2026' : 'https://zoom.us/j/\u2026'; }
+      fPl.addEventListener('change', paintPlat); paintPlat();
       var fN = field('pracNote', 'Anything else devotees should know', pf.note, 'area', '', true);
       var sv = el('button', 'prac-btn', 'Save my practice session'); sv.type = 'submit'; form.appendChild(sv); form.appendChild(tmsg);
       function fail(id, msg, focusEl){ errs[id].textContent = msg; if(focusEl) focusEl.setAttribute('aria-invalid', 'true'); return focusEl || true; }
       form.addEventListener('submit', function(ev){ ev.preventDefault();
         Object.keys(errs).forEach(function(k){ errs[k].textContent = ''; }); Array.prototype.forEach.call(form.querySelectorAll('[aria-invalid]'), function(x){ x.removeAttribute('aria-invalid'); });
         var first = null; function bad(f){ if(!first) first = f; }
-        var sv0 = String(fS.value).trim();
-        if(!/^\d{1,2}$/.test(sv0) || +sv0 < 1 || +sv0 > 50) bad(fail('pracSeats', 'Please type the number of seats as a whole number from 1 to 50.', fS));
-        var csel = courseBox.filter(function(x){ return x.checked; }).map(function(x){ return x.value; });
-        if(!csel.length) bad(fail('pracCourses', 'Please tick at least one course.', courseBox[0]));
-        var dsel = dayBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
-        if(!dsel.length) bad(fail('pracDays', 'Please tick at least one day.', dayBox[0]));
-        if(!fF.value || !fTo.value) bad(fail('pracTime', 'Please choose both the start time and the end time.', fF.value ? fTo : fF));
-        else if(fTo.value <= fF.value) bad(fail('pracTime', 'The end time must be after the start time.', fTo));
+        var picked = blocks.filter(function(b){ return b.cb.checked; }), sched = [];
+        if(!picked.length) bad(fail('pracCourses', 'Please tick at least one course.', blocks[0] && blocks[0].cb));
+        picked.forEach(function(b){
+          var sv0 = String(b.seats.value).trim(), okc = true;
+          if(!/^\d{1,2}$/.test(sv0) || +sv0 < 1 || +sv0 > 50){ bad(fail('pracSeats' + b.i, b.course + ': please type the number of seats as a whole number from 1 to 50.', b.seats)); okc = false; }
+          var dsel = b.dayBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+          if(!dsel.length){ bad(fail('pracDays' + b.i, b.course + ': please tick at least one day.', b.dayBox[0])); okc = false; }
+          if(!b.from.value || !b.to.value){ bad(fail('pracTime' + b.i, b.course + ': please choose both the start time and the end time.', b.from.value ? b.to : b.from)); okc = false; }
+          else if(b.to.value <= b.from.value){ bad(fail('pracTime' + b.i, b.course + ': the end time must be after the start time.', b.to)); okc = false; }
+          if(okc) sched.push({ course: b.course, days: dsel, from: b.from.value, to: b.to.value, seats: sv0, b: b });
+        });
+        /* two courses of the same teacher may not share a day at overlapping times */
+        for(var x = 0; x < sched.length; x++) for(var y = x + 1; y < sched.length; y++){
+          var A = sched[x], B = sched[y];
+          if(!(A.from < B.to && B.from < A.to)) continue;
+          var same = A.days.filter(function(d){ return B.days.indexOf(d) >= 0; });
+          if(same.length) bad(fail('pracTime' + B.b.i, A.course + ' and ' + B.course + ' clash on ' + same.join(', ') + ' at the same time. Please change the day or the time of one of them.', B.b.to));
+        }
         var lsel = langBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
         if(!lsel.length){ dd.open = true; bad(fail('pracLang', 'Please select at least one language.', langBox[0])); }
-        if(!/^https:\/\/\S+$/i.test(fK.value.trim())) bad(fail('pracLink', 'Please paste the practice session link. It must start with https://', fK));
+        if(!fPl.value) bad(fail('pracPlat', 'Please choose Zoom or Google Meet.', fPl));
+        var lk = fK.value.trim();
+        if(!/^https:\/\/\S+$/i.test(lk)) bad(fail('pracLink', 'Please paste the meeting link. It must start with https://', fK));
+        else if(fPl.value === 'Zoom' && !/^https:\/\/[^\/]*zoom/i.test(lk)) bad(fail('pracLink', 'A Zoom link looks like https://zoom.us/j/\u2026', fK));
+        else if(fPl.value === 'Google Meet' && !/^https:\/\/meet\.google\.com\//i.test(lk)) bad(fail('pracLink', 'A Google Meet link looks like https://meet.google.com/\u2026', fK));
+        if(fPl.value === 'Zoom' && !/^\d{9,11}$/.test(fM.value.replace(/[\s-]/g, ''))) bad(fail('pracMid', 'Please type the Zoom meeting ID (9 to 11 digits).', fM));
         if(first){ tmsg.textContent = 'Please correct the points marked above.'; tmsg.className = 'prac-msg err'; if(first.focus) first.focus(); return; }
-        act(sv, tmsg, { action: 'practicesave', courses: csel, seats: sv0, days: dsel, from: fF.value, to: fTo.value, langs: lsel, qual: fQ.value, prof: fP.value, link: fK.value.trim(), note: fN.value });
+        act(sv, tmsg, { action: 'practicesave', sched: sched.map(function(x){ return { course: x.course, days: x.days, from: x.from, to: x.to, seats: x.seats }; }), langs: lsel, qual: fQ.value, prof: fP.value, link: fK.value.trim(), platform: fPl.value, mid: fPl.value === 'Zoom' ? fM.value : '', pass: fPl.value === 'Zoom' ? fW.value : '', note: fN.value });
       });
       body.appendChild(form);
-      var st = me.students || [], bx2 = el('div', 'prac-card');
-      if(me.waiting) body.appendChild(el('div', 'class-msg', me.waiting + (me.waiting === 1 ? ' devotee is' : ' devotees are') + ' waiting for the administrator\u2019s approval to join your session.')); bx2.style.cssText = 'max-width:640px;margin-top:16px';
-      bx2.appendChild(el('h4', null, 'Approved devotees in your session (' + st.length + ' of ' + (pf.seats || 0) + ')'));
-      if(!st.length) bx2.appendChild(el('div', 'prac-row', 'No approved devotee yet.'));
-      else { var ul = el('ul', 'prac-names'); st.forEach(function(n){ ul.appendChild(el('li', null, n)); }); bx2.appendChild(ul); }
+      if(me.waiting) body.appendChild(el('div', 'class-msg', me.waiting + (me.waiting === 1 ? ' devotee is' : ' devotees are') + ' waiting for the administrator\u2019s approval to join your sessions.'));
+      var bx2 = el('div', 'prac-card'); bx2.style.cssText = 'max-width:640px;margin-top:16px';
+      bx2.appendChild(el('h4', null, 'Approved devotees in your sessions'));
+      if(!(me.sessions || []).length) bx2.appendChild(el('div', 'prac-row', 'Your sessions will be listed here after you save.'));
+      (me.sessions || []).forEach(function(ps){
+        var st = ps.students || [];
+        bx2.appendChild(el('div', 'prac-row', ps.course + ' (' + ps.days + ', ' + ps.time + '): ' + st.length + ' of ' + ps.seats + ' seats'));
+        if(!st.length) bx2.appendChild(el('div', 'prac-row', 'No approved devotee yet.'));
+        else { var ul = el('ul', 'prac-names'); st.forEach(function(n){ ul.appendChild(el('li', null, n)); }); bx2.appendChild(ul); }
+      });
       body.appendChild(bx2);
     }
   }
@@ -4274,6 +4371,7 @@ const FIREBASE_CONFIG = {
   }
   function teacherHead(card, x){ if(x.photo){ var im = el('img', 'prac-photo'); im.src = x.photo; im.alt = 'Photo of ' + x.teacher; card.appendChild(im); } card.appendChild(el('h4', null, x.teacher)); }
   function details(box, s, withLink){
+    if(s.trained){ box.appendChild(el('div', 'prac-trained', 'Trained ' + s.trained + (s.trained === 1 ? ' devotee' : ' devotees') + ' to do the Sampoorna Bhagavad Gita Parayanam')); }
     [['Days', s.days], ['Time', s.time], ['Languages', s.langs], ['Qualification', s.qual], ['Profession', s.prof]].forEach(function(x){
       if(!x[1]) return; var r = el('div', 'prac-row'); r.appendChild(el('b', null, x[0] + ': ')); r.appendChild(document.createTextNode(x[1])); box.appendChild(r);
     });
