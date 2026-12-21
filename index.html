@@ -1067,7 +1067,7 @@ function skbsMobileVariants(d){
     <div class="rec-wrap">
       <div class="kicker">Shrimad Bhagavad Gita</div>
       <h2>Practice Sessions</h2>
-      <p class="rec-note">Practice what you learn in a small group with a practice session teacher. Devotees registered in the Gita course can choose <b>one</b> practice session. Registered devotees can also ask to become a practice session teacher.</p>
+      <p class="rec-note">Practice what you learn in a small group with a practice session teacher. Devotees registered in the Gita course can choose <b>one</b> practice session. Any devotee who has learnt the Gita can also ask to become a practice session teacher.</p>
       <div id="pracBody" aria-live="polite"></div>
     </div>
   </section>
@@ -4050,9 +4050,9 @@ const FIREBASE_CONFIG = {
 
   function render(){
     body.innerHTML = '';
-    if(!data.eligible && data.me.status === 'none'){
-      body.appendChild(el('div', 'class-msg', 'Practice sessions are for devotees registered in the ' + data.course + ' course. Please register for a Gita class in the "Join a Class in Zoom" section first.'));
-      return;
+    if(!data.eligible){
+      body.appendChild(el('h3', 'prac-h', 'Choose your practice session'));
+      body.appendChild(el('div', 'class-msg', 'Choosing a practice session is for devotees registered in the ' + data.course + ' course. Please register for a Gita class in the "Join a Class in Zoom" section first.'));
     }
     /* ---- choose a session ---- */
     if(data.eligible){
