@@ -437,6 +437,11 @@
   .prac-fs legend{font-weight:700; color:#141F3D; padding:0 6px;}
   .prac-form .prac-chk{display:inline-flex; align-items:center; gap:6px; margin:8px 16px 0 0 !important; font-weight:400 !important; min-height:32px; cursor:pointer;}
   .prac-chk input{width:20px !important; height:20px; margin:0; accent-color:#141F3D;}
+  .prac-tl{font-weight:700; color:#141F3D; margin:12px 0 4px;}
+  .prac-tsel{display:flex; align-items:center; gap:6px;}
+  .prac-tsel select{font:inherit; min-height:44px; padding:8px 8px; border-radius:8px; border:1.5px solid rgba(20,31,61,.4); background:#fff; flex:1 1 0; min-width:0;}
+  .prac-tsel select:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
+  .prac-colon{font-weight:700;}
   .prac-trow{display:flex; gap:16px; flex-wrap:wrap;} .prac-trow > div{flex:1 1 140px;}
   .prac-dd summary{cursor:pointer; min-height:44px; box-sizing:border-box; padding:10px 12px; border:1.5px solid rgba(20,31,61,.4); border-radius:8px; background:#fff; font-weight:400; overflow-wrap:anywhere;}
   .prac-dd summary:focus-visible{outline:3px solid #141F3D; outline-offset:3px;}
@@ -4107,17 +4112,17 @@ const FIREBASE_CONFIG = {
       var errs = {};
       function errBox(id){ var e = el('div', 'prac-err'); e.id = id + 'Err'; e.setAttribute('role', 'alert'); errs[id] = e; return e; }
       function field(id, label, val, type, hint, optional){
-        var l = el('label', null, label + (optional ? ' (optional)' : ' (required)')); l.setAttribute('for', id); form.appendChild(l);
+        var l = el('label', null, label); l.setAttribute('for', id); form.appendChild(l);
         var i = type === 'area' ? el('textarea') : el('input'); i.id = id; if(type === 'area') i.rows = 2; else i.type = type || 'text'; i.value = val || '';
         if(hint) i.placeholder = hint; form.appendChild(i); form.appendChild(errBox(id)); return i;
       }
       function group(id, legend){ var fs = el('fieldset', 'prac-fs'); fs.appendChild(el('legend', null, legend)); form.appendChild(fs); return fs; }
       /* seats */
-      var sl = el('label', null, 'Number of seats: how many devotees you wish to train, 1 to 50 (required)'); sl.setAttribute('for', 'pracSeats'); form.appendChild(sl);
+      var sl = el('label', null, 'Number of seats: how many devotees you wish to train (1 to 50)'); sl.setAttribute('for', 'pracSeats'); form.appendChild(sl);
       var fS = el('input'); fS.id = 'pracSeats'; fS.type = 'number'; fS.min = '1'; fS.max = '50'; fS.step = '1'; fS.inputMode = 'numeric'; fS.value = pf.seats || ''; form.appendChild(fS); form.appendChild(errBox('pracSeats'));
       /* days: tick boxes */
       var have = String(pf.days || ''), haveDays = /^all 7/i.test(have) ? DAYS.slice() : DAYS.filter(function(d){ return have.indexOf(d) >= 0; });
-      var gd = group('pracDays', 'Practice session days (required): tick every day'); var dayBox = [];
+      var gd = group('pracDays', 'Practice session days: tick every day'); var dayBox = [];
       var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; all.appendChild(allc); all.appendChild(document.createTextNode(' All 7 days')); gd.appendChild(all);
       DAYS.forEach(function(d){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = haveDays.indexOf(d) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + d)); gd.appendChild(l); dayBox.push(c); });
       function syncAll(){ allc.checked = dayBox.every(function(c){ return c.checked; }); }
@@ -4127,12 +4132,29 @@ const FIREBASE_CONFIG = {
       /* time: from / to (IST) */
       function t24(txt){ var m = /(\d{1,2})(?::(\d\d))?\s*(am|pm)/ig, a = [], x; while((x = m.exec(String(txt || '')))) a.push(x); if(a.length < 2) return ['', '']; return a.slice(0, 2).map(function(x){ var h = parseInt(x[1], 10) % 12; if(/pm/i.test(x[3])) h += 12; return (h < 10 ? '0' : '') + h + ':' + (x[2] || '00'); }); }
       var tv = t24(pf.time);
-      var gt = group('pracTime', 'Practice session timing, Indian time (required)'); var trow = el('div', 'prac-trow');
-      function tfield(id, lab, v){ var w = el('div'); var l = el('label', null, lab); l.setAttribute('for', id); var i = el('input'); i.type = 'time'; i.id = id; i.value = v; w.appendChild(l); w.appendChild(i); trow.appendChild(w); return i; }
+      var gt = group('pracTime', 'Practice session timing (Indian time)'); var trow = el('div', 'prac-trow');
+      function tfield(id, lab, v){
+        var w = el('div'); var lg = el('div', 'prac-tl', lab); lg.id = id + 'L'; w.appendChild(lg);
+        var row = el('div', 'prac-tsel'); row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', id + 'L');
+        function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name); o0.value = ''; sl.appendChild(o0);
+          opts.forEach(function(x){ var o = el('option', null, x[1]); o.value = x[0]; if(x[0] === cur) o.selected = true; sl.appendChild(o); }); return sl; }
+        var hs = [], ms = [], k;
+        for(k = 1; k <= 12; k++) hs.push([String(k), String(k)]);
+        for(k = 0; k < 60; k += 5) ms.push([(k < 10 ? '0' : '') + k, (k < 10 ? '0' : '') + k]);
+        var cur = { h: '', m: '', p: '' };
+        if(v){ var H = parseInt(v.slice(0, 2), 10); cur.p = H >= 12 ? 'PM' : 'AM'; cur.h = String(H % 12 === 0 ? 12 : H % 12); cur.m = v.slice(3, 5); if(ms.every(function(x){ return x[0] !== cur.m; })) ms.push([cur.m, cur.m]); }
+        var sh = mkSel('Hour', hs, cur.h), sm2 = mkSel('Minute', ms, cur.m), sp = mkSel('AM or PM', [['AM', 'AM'], ['PM', 'PM']], cur.p);
+        row.appendChild(sh); row.appendChild(el('span', 'prac-colon', ':')); row.appendChild(sm2); row.appendChild(sp); w.appendChild(row); trow.appendChild(w);
+        return {
+          get value(){ if(!sh.value || !sm2.value || !sp.value) return ''; var h = parseInt(sh.value, 10) % 12; if(sp.value === 'PM') h += 12; return (h < 10 ? '0' : '') + h + ':' + sm2.value; },
+          focus: function(){ sh.focus(); },
+          setAttribute: function(a, b){ [sh, sm2, sp].forEach(function(x){ x.setAttribute(a, b); }); }
+        };
+      }
       var fF = tfield('pracFrom', 'From', tv[0]), fTo = tfield('pracTo', 'To', tv[1]); gt.appendChild(trow); gt.appendChild(errBox('pracTime'));
       /* languages: drop-down list with tick boxes */
       var haveL = LANGS.filter(function(x){ return String(pf.langs || '').toLowerCase().indexOf(x.toLowerCase()) >= 0; });
-      var gl = group('pracLang', 'Languages known (required)'); var dd = el('details', 'prac-dd'); var sm = el('summary'); dd.appendChild(sm);
+      var gl = group('pracLang', 'Languages known'); var dd = el('details', 'prac-dd'); var sm = el('summary'); dd.appendChild(sm);
       var lp = el('div', 'prac-ddlist'), langBox = [];
       LANGS.forEach(function(x){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = x; c.checked = haveL.indexOf(x) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + x)); lp.appendChild(l); langBox.push(c); c.addEventListener('change', paintLang); });
       function paintLang(){ var n = langBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); sm.textContent = n.length ? n.join(', ') : 'Select languages'; }
@@ -4731,6 +4753,34 @@ const FIREBASE_CONFIG = {
         apList.appendChild(card);
       }catch(e){}
     });
+    /* practice session teachers: approved here by the main administrator */
+    try{
+      var PAPI = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+      var pr = await fetch(PAPI + '?action=practiceapprovals&token=' + encodeURIComponent(t)), pj = await pr.json();
+      if(pj && pj.ok && pj.approver){
+        apBox.hidden = false;
+        var pc = document.createElement('div'); pc.className = 'ap-card';
+        var ph = document.createElement('h3'); ph.textContent = 'Practice session teachers (' + (pj.rows || []).length + ' waiting)'; pc.appendChild(ph);
+        if(!(pj.rows || []).length){ var pn = document.createElement('div'); pn.textContent = 'Nobody is waiting.'; pc.appendChild(pn); }
+        (pj.rows || []).forEach(function(row){
+          var it = document.createElement('div'); it.className = 'ap-item';
+          var info = document.createElement('div'); var b = document.createElement('b'); b.textContent = row.name; info.appendChild(b);
+          var sm = document.createElement('small'); sm.textContent = row.mobile + ' \u00B7 ' + row.note; info.appendChild(sm);
+          var btns = document.createElement('div'); btns.className = 'ap-btns';
+          function decide(dec){
+            var all = btns.querySelectorAll('button'); all.forEach(function(x){ x.disabled = true; });
+            fetch(PAPI + '?action=practicedecide&token=' + encodeURIComponent(t) + '&id=' + encodeURIComponent(row.id) + '&decision=' + dec)
+              .then(function(r){ return r.json(); }).then(function(res){
+                if(res && res.ok){ it.innerHTML = ''; it.textContent = row.name + ': ' + dec; } else { all.forEach(function(x){ x.disabled = false; }); alert('Sorry, it could not be saved. Please try again.'); }
+              }).catch(function(){ all.forEach(function(x){ x.disabled = false; }); alert('Sorry, it could not be saved. Please try again.'); });
+          }
+          var y = document.createElement('button'); y.type = 'button'; y.className = 'ap-yes'; y.textContent = 'Approve'; y.addEventListener('click', function(){ decide('Approved'); });
+          var no = document.createElement('button'); no.type = 'button'; no.className = 'ap-no'; no.textContent = 'Decline'; no.addEventListener('click', function(){ decide('Declined'); });
+          btns.appendChild(y); btns.appendChild(no); it.appendChild(info); it.appendChild(btns); pc.appendChild(it);
+        });
+        apList.appendChild(pc);
+      }
+    }catch(e){}
   }
   (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){
     if(l){ setTimeout(function(){ loadCerts(); loadApprovals(); loadCelebrations(); }, 900); }
