@@ -434,6 +434,10 @@
   .prac-msg.err{color:#8A1F2B;} .prac-msg.ok{color:#14633A;}
   .prac-names{margin:6px 0 0; padding-left:22px;}
   .prac-trained{display:inline-block; align-self:flex-start; margin:2px 0 4px; padding:4px 10px; border-radius:8px; background:#EEF1FA; color:#141F3D; font-weight:700; font-size:.95rem;}
+  .prac-photo{width:72px; height:72px; border-radius:50%; object-fit:cover; border:2px solid #E1A542; background:#fff; align-self:flex-start;}
+  .prac-photo-big{width:96px; height:96px;}
+  .prac-photobox{margin:14px 0 0;}
+  .prac-photorow{display:flex; flex-wrap:wrap; gap:12px; align-items:center;}
   .prac-fs{border:1.5px solid rgba(20,31,61,.25); border-radius:10px; margin:14px 0 0; padding:6px 14px 12px;}
   .prac-fs legend{font-weight:700; color:#141F3D; padding:0 6px;}
   .prac-form .prac-chk{display:inline-flex; align-items:center; gap:6px; margin:8px 16px 0 0 !important; font-weight:400 !important; min-height:32px; cursor:pointer;}
@@ -4042,6 +4046,7 @@ const FIREBASE_CONFIG = {
     if(!j || !j.ok) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'This could not be done right now. Please try again.');
     return j;
   }
+  function teacherHead(card, x){ if(x.photo){ var im = el('img', 'prac-photo'); im.src = x.photo; im.alt = 'Photo of ' + x.teacher; card.appendChild(im); } card.appendChild(el('h4', null, x.teacher)); }
   function details(box, s, withLink){
     if(s.trained){ var tr = el('div', 'prac-trained', 'Trained ' + s.trained + (s.trained === 1 ? ' devotee' : ' devotees') + ' to do the Sampoorna Bhagavad Gita Parayanam'); box.appendChild(tr); }
     [['Courses', (s.courses || []).join(', ')], ['Days', s.days], ['Time', s.time], ['Languages', s.langs], ['Qualification', s.qual], ['Profession', s.prof]].forEach(function(x){
@@ -4082,7 +4087,7 @@ const FIREBASE_CONFIG = {
         var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
         var waiting = c.state === 'pending';
         card.appendChild(el('span', 'prac-left' + (waiting ? ' few' : ''), waiting ? ('Waiting for the administrator\u2019s approval' + (who.id ? ' for ' + who.name : '')) : ('\u2713 ' + (who.id ? who.name + ' is' : 'You are') + ' approved for this session')));
-        card.appendChild(el('h4', null, c.teacher)); details(card, c);
+        teacherHead(card, c); details(card, c);
         if(waiting) card.appendChild(el('div', 'prac-row', 'Your seat is kept for you. The session link will appear here after the administrator approves.'));
         else { var a = el('a', 'prac-btn', 'Open the practice session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a); }
         var lv = el('button', 'prac-btn bad', waiting ? 'Cancel my request' : 'Leave this session'); lv.type = 'button';
@@ -4094,7 +4099,7 @@ const FIREBASE_CONFIG = {
         body.appendChild(err);
         var g = el('div', 'prac-grid');
         data.sessions.forEach(function(s){
-          var card = el('div', 'prac-card'); card.appendChild(el('h4', null, s.teacher)); details(card, s);
+          var card = el('div', 'prac-card'); teacherHead(card, s); details(card, s);
           card.appendChild(el('span', 'prac-left' + (s.left <= 2 ? ' few' : ''), s.left + (s.left === 1 ? ' seat left' : ' seats left')));
           var b = el('button', 'prac-btn', 'Request to join'); b.type = 'button';
           b.setAttribute('aria-label', 'Request to join the practice session of ' + s.teacher + (who && who.id ? ' for ' + who.name : ''));
@@ -4120,6 +4125,26 @@ const FIREBASE_CONFIG = {
     } else {
       var pf = me.profile || {}, form = el('form', 'prac-form'); form.noValidate = true;
       form.appendChild(el('div', 'prac-row', me.complete ? 'Your session is shown to devotees. You can change the details below.' : 'Please fill in all the details. Your session is shown to devotees only after you save a complete card.'));
+      /* photo: shrunk on this device to a small square, then saved straight away */
+      var pgw = el('div', 'prac-photobox'); var pgl = el('label', null, 'Your photo (shown on your card)'); pgl.setAttribute('for', 'pracPhotoIn'); pgw.appendChild(pgl);
+      var pgr = el('div', 'prac-photorow'); var pgi = el('img', 'prac-photo prac-photo-big'); pgi.alt = 'Your photo'; if(pf.photo) pgi.src = pf.photo; else pgi.hidden = true;
+      var pgf = el('input'); pgf.type = 'file'; pgf.id = 'pracPhotoIn'; pgf.accept = 'image/*'; pgf.style.width = 'auto';
+      var pgx = el('button', 'prac-btn alt', 'Remove photo'); pgx.type = 'button'; pgx.hidden = !pf.photo;
+      pgr.appendChild(pgi); pgr.appendChild(pgf); pgr.appendChild(pgx); pgw.appendChild(pgr);
+      var pgm = el('div', 'prac-msg'); pgm.setAttribute('role', 'status'); pgw.appendChild(pgm); form.appendChild(pgw);
+      function shrink(file){ return new Promise(function(res, rej){
+        var img = new Image(), url = URL.createObjectURL(file);
+        img.onload = function(){ var n = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = 240; var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 240, 240);
+          cx.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 240, 240); URL.revokeObjectURL(url);
+          var q = 0.8, d = cv.toDataURL('image/jpeg', q); while(d.length > 40000 && q > 0.3){ q -= 0.1; d = cv.toDataURL('image/jpeg', q); } if(d.length > 40000) rej(); else res(d); };
+        img.onerror = function(){ URL.revokeObjectURL(url); rej(); }; img.src = url; }); }
+      function sendPhoto(obj, okText){ pgm.textContent = 'Please wait\u2026'; pgm.className = 'prac-msg';
+        return call(obj).then(function(j){ pf.photo = (j.me && j.me.profile && j.me.profile.photo) || ''; if(pf.photo){ pgi.src = pf.photo; pgi.hidden = false; } else { pgi.removeAttribute('src'); pgi.hidden = true; } pgx.hidden = !pf.photo; pgm.textContent = okText; pgm.className = 'prac-msg ok'; })
+          .catch(function(e){ pgm.textContent = e.message; pgm.className = 'prac-msg err'; }); }
+      pgf.addEventListener('change', function(){ var f = pgf.files && pgf.files[0]; if(!f) return;
+        if(!/^image\//.test(f.type)){ pgm.textContent = 'Please choose a picture file.'; pgm.className = 'prac-msg err'; return; }
+        shrink(f).then(function(d){ return sendPhoto({ action: 'practicephoto', photo: d }, 'Photo saved.'); }).catch(function(){ pgm.textContent = 'This picture could not be used. Please choose another one.'; pgm.className = 'prac-msg err'; }); });
+      pgx.addEventListener('click', function(){ pgf.value = ''; sendPhoto({ action: 'practicephoto', remove: true }, 'Photo removed.'); });
       var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       var LANGS = ['Tamil', 'English', 'Hindi', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Bengali', 'Odia', 'Punjabi', 'Sanskrit'];
       var errs = {};
@@ -4247,6 +4272,7 @@ const FIREBASE_CONFIG = {
     if(!j || !j.ok) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'This could not be done right now. Please try again.');
     return j;
   }
+  function teacherHead(card, x){ if(x.photo){ var im = el('img', 'prac-photo'); im.src = x.photo; im.alt = 'Photo of ' + x.teacher; card.appendChild(im); } card.appendChild(el('h4', null, x.teacher)); }
   function details(box, s, withLink){
     [['Days', s.days], ['Time', s.time], ['Languages', s.langs], ['Qualification', s.qual], ['Profession', s.prof]].forEach(function(x){
       if(!x[1]) return; var r = el('div', 'prac-row'); r.appendChild(el('b', null, x[0] + ': ')); r.appendChild(document.createTextNode(x[1])); box.appendChild(r);
@@ -4285,7 +4311,7 @@ const FIREBASE_CONFIG = {
       if(who && who.chosen){
         var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
         card.appendChild(el('span', 'prac-left', '\u2713 ' + (who.id ? who.name + ' has' : 'You have') + ' chosen this session'));
-        card.appendChild(el('h4', null, c.teacher)); details(card, c);
+        teacherHead(card, c); details(card, c);
         var a = el('a', 'prac-btn', 'Open the 1-1 session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
         var lv = el('button', 'prac-btn bad', 'Leave this session'); lv.type = 'button';
         lv.addEventListener('click', function(){ if(window.confirm('Leave this 1-1 session? Your place will be given to another devotee.')) act(lv, err, { action: 'oneoneleave', person: who.id }); });
@@ -4296,7 +4322,7 @@ const FIREBASE_CONFIG = {
         body.appendChild(err);
         var g = el('div', 'prac-grid');
         data.sessions.forEach(function(s){
-          var card = el('div', 'prac-card'); card.appendChild(el('h4', null, s.teacher)); details(card, s);
+          var card = el('div', 'prac-card'); teacherHead(card, s); details(card, s);
           card.appendChild(el('span', 'prac-left' + (s.left <= 2 ? ' few' : ''), s.left + (s.left === 1 ? ' seat left' : ' seats left')));
           var b = el('button', 'prac-btn', 'Choose this session'); b.type = 'button';
           b.setAttribute('aria-label', 'Choose the 1-1 session of ' + s.teacher + (who && who.id ? ' for ' + who.name : ''));
@@ -4322,6 +4348,26 @@ const FIREBASE_CONFIG = {
     } else {
       var pf = me.profile || {}, form = el('form', 'prac-form'); form.noValidate = true;
       form.appendChild(el('div', 'prac-row', me.complete ? 'Your session is shown to devotees. You can change the details below.' : 'Please fill in all the details. Your session is shown to devotees only after you save a complete card.'));
+      /* photo: shrunk on this device to a small square, then saved straight away */
+      var pgw = el('div', 'prac-photobox'); var pgl = el('label', null, 'Your photo (shown on your card)'); pgl.setAttribute('for', 'onePhotoIn'); pgw.appendChild(pgl);
+      var pgr = el('div', 'prac-photorow'); var pgi = el('img', 'prac-photo prac-photo-big'); pgi.alt = 'Your photo'; if(pf.photo) pgi.src = pf.photo; else pgi.hidden = true;
+      var pgf = el('input'); pgf.type = 'file'; pgf.id = 'onePhotoIn'; pgf.accept = 'image/*'; pgf.style.width = 'auto';
+      var pgx = el('button', 'prac-btn alt', 'Remove photo'); pgx.type = 'button'; pgx.hidden = !pf.photo;
+      pgr.appendChild(pgi); pgr.appendChild(pgf); pgr.appendChild(pgx); pgw.appendChild(pgr);
+      var pgm = el('div', 'prac-msg'); pgm.setAttribute('role', 'status'); pgw.appendChild(pgm); form.appendChild(pgw);
+      function shrink(file){ return new Promise(function(res, rej){
+        var img = new Image(), url = URL.createObjectURL(file);
+        img.onload = function(){ var n = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = 240; var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 240, 240);
+          cx.drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 240, 240); URL.revokeObjectURL(url);
+          var q = 0.8, d = cv.toDataURL('image/jpeg', q); while(d.length > 40000 && q > 0.3){ q -= 0.1; d = cv.toDataURL('image/jpeg', q); } if(d.length > 40000) rej(); else res(d); };
+        img.onerror = function(){ URL.revokeObjectURL(url); rej(); }; img.src = url; }); }
+      function sendPhoto(obj, okText){ pgm.textContent = 'Please wait\u2026'; pgm.className = 'prac-msg';
+        return call(obj).then(function(j){ pf.photo = (j.me && j.me.profile && j.me.profile.photo) || ''; if(pf.photo){ pgi.src = pf.photo; pgi.hidden = false; } else { pgi.removeAttribute('src'); pgi.hidden = true; } pgx.hidden = !pf.photo; pgm.textContent = okText; pgm.className = 'prac-msg ok'; })
+          .catch(function(e){ pgm.textContent = e.message; pgm.className = 'prac-msg err'; }); }
+      pgf.addEventListener('change', function(){ var f = pgf.files && pgf.files[0]; if(!f) return;
+        if(!/^image\//.test(f.type)){ pgm.textContent = 'Please choose a picture file.'; pgm.className = 'prac-msg err'; return; }
+        shrink(f).then(function(d){ return sendPhoto({ action: 'oneonephoto', photo: d }, 'Photo saved.'); }).catch(function(){ pgm.textContent = 'This picture could not be used. Please choose another one.'; pgm.className = 'prac-msg err'; }); });
+      pgx.addEventListener('click', function(){ pgf.value = ''; sendPhoto({ action: 'oneonephoto', remove: true }, 'Photo removed.'); });
       var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       var LANGS = ['Tamil', 'English', 'Hindi', 'Telugu', 'Kannada', 'Malayalam', 'Marathi', 'Gujarati', 'Bengali', 'Odia', 'Punjabi', 'Sanskrit'];
       var errs = {};
