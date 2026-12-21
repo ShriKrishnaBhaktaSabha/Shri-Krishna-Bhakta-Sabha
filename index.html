@@ -1034,7 +1034,7 @@ function skbsMobileVariants(d){
     <div class="rec-wrap">
       <div class="kicker">Study materials</div>
       <h2>Class Materials</h2>
-      <p class="rec-note">Choose your course to open its PDF handouts. You can read them here, download them and print them. They are for the use of registered devotees only.</p>
+      <p class="rec-note">Choose your course to open its PDF handouts. You can read them here on the page. They are for the use of registered devotees only and may not be copied or shared.</p>
       <div id="matBody" aria-live="polite"></div>
     </div>
   </section>
@@ -1776,6 +1776,8 @@ const FIREBASE_CONFIG = {
   var PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
+  /* false = devotees can only READ the files on the page (no Download, no Print). Change to true to allow both. */
+  var MAT_ALLOW_DOWNLOAD = false;
   var body = document.getElementById('matBody');
   var state = null, courses = null, enrolled = [], regList = [], communities = [], current = null, pickBatch = {}, cacheBytes = {};
   var LOCKED = 'The class materials are for registered devotees. Please login, or register if you are new.';
@@ -1921,7 +1923,7 @@ const FIREBASE_CONFIG = {
       var url = URL.createObjectURL(blobOf(bytes));
       var fr = document.createElement('iframe'); fr.src = url; fr.title = f.name;
       V.pagesEl.appendChild(fr);
-      V.pageEl.textContent = 'If you do not see the PDF, tap Download.';
+      V.pageEl.textContent = MAT_ALLOW_DOWNLOAD ? 'If you do not see the PDF, tap Download.' : 'If you do not see the PDF, please reload the page or use another browser.';
     }
   }
 
@@ -2053,6 +2055,7 @@ const FIREBASE_CONFIG = {
     var acts = el('div', 'mat-actions');
     function mk(label, cls, fn){ var b = el('button', 'mat-btn ' + cls, label); b.type = 'button'; b.addEventListener('click', fn); b.disabled = true; acts.appendChild(b); return b; }
     var dl = mk('Download', 'main', download), pr = mk('Print', '', printPdf), fs = mk('Full screen', '', function(){ if(V.root.requestFullscreen) V.root.requestFullscreen(); });
+    if(!MAT_ALLOW_DOWNLOAD){ dl.style.display = 'none'; pr.style.display = 'none'; }
     head.appendChild(title); head.appendChild(acts);
     var bar = el('div', 'mat-bar');
     var zo = el('button', null, '−'); zo.type = 'button'; zo.setAttribute('aria-label', 'Zoom out'); zo.disabled = true;
@@ -2063,6 +2066,7 @@ const FIREBASE_CONFIG = {
     var pages = el('div', 'mat-pages'); pages.appendChild(el('div', 'mat-msg', 'Choose a PDF from the list to read it here.'));
     var err = el('div', 'mat-err'); err.setAttribute('role', 'alert');
     viewer.appendChild(head); viewer.appendChild(bar); viewer.appendChild(pages); viewer.appendChild(err);
+    if(!MAT_ALLOW_DOWNLOAD) viewer.addEventListener('contextmenu', function(e){ e.preventDefault(); });
     V = { root: viewer, titleEl: title, pagesEl: pages, pageEl: pg, errEl: err, dl: dl, pr: pr, fs: fs, zo: zo, zi: zi, doc: null, io: null, pages: [], zoom: 1, file: null, bytes: null };
     pages.addEventListener('scroll', function(){ if(V && !V.tick){ V.tick = true; requestAnimationFrame(function(){ if(V) V.tick = false; updatePageNo(); }); } });
     window.addEventListener('resize', function(){ if(V && V.doc && V.root.isConnected) layoutPages(); });
@@ -3153,7 +3157,7 @@ const FIREBASE_CONFIG = {
       { q:'Where can I watch the recordings of earlier Gita batches?',
         a:'Log in, then open the <a href="#recordings">Class Recordings</a> section. Choose a batch, then a chapter, and tap <b>Watch</b>. Every registered devotee can watch the recordings of every batch.' },
       { q:'Where can I find the PDF handouts for my class?',
-        a:'Log in, then open the <a href="#materials">Class Materials</a> section. Choose your course, then your batch, and tap a file in the list to read it on the page. Use <b>Download</b> to save it or <b>Print</b> to print it. The handouts are for registered devotees only.' },
+        a:'Log in, then open the <a href="#materials">Class Materials</a> section. Choose your course, then your batch, and tap a file in the list to read it on the page. The handouts are for registered devotees only.' },
       { q:'How can I check my attendance for a class?',
         a:'Open the '+a(L.att,'My Attendance page')+'. Enter your Roll Number-Name, or just your Roll Number, or your full name if you do not have a Roll Number, then tap “View My Attendance”.' },
       { q:'How will I know about a new class or a change in timing?',
