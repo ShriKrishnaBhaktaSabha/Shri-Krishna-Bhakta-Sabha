@@ -431,6 +431,8 @@
   .prac-card h4{margin:0; font-size:1.15rem; color:#141F3D;}
   .prac-row{font-size:1rem; line-height:1.45; color:#333; overflow-wrap:anywhere;}
   .prac-row b{color:#6B5A2E;}
+  .prac-btn[hidden]{display:none !important;}
+  .prac-slot .prac-tsel select{width:100%; padding-left:6px; padding-right:2px;} .prac-slot .prac-trow > div{min-width:0;}
   .prac-left{display:inline-block; align-self:flex-start; padding:3px 10px; border-radius:99px; background:#E4F2E9; color:#14633A; font-weight:700; font-size:.92rem;}
   .prac-left.few{background:#FDEBD3; color:#8A4B00;}
   .prac-btn{margin-top:8px; min-height:46px; padding:10px 18px; border-radius:10px; border:2px solid #E1A542; background:#E1A542; color:#141F3D; font:inherit; font-weight:700; cursor:pointer; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center;}
@@ -1053,7 +1055,7 @@ function skbsMobileVariants(d){
       </div>
       <div id="mineCerts" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">My certificates</h3><div id="certList"></div></div>
       <div id="mineApprovals" hidden><h3 style="margin:16px 0 8px;color:#6B1E2B;">Requests waiting for your approval</h3><div id="apList"></div></div>
-      <p class="mine-links"><a href="#classes">My classes and Zoom links</a><a href="#recordings">Recordings</a><a href="#materials">Class materials</a><a href="#practice">Practice sessions</a><a href="#oneone">1-1 sessions</a></p>
+      <p class="mine-links"><a href="#classes">My classes and Zoom links</a><a href="#recordings">Recordings</a><a href="#materials">Class materials</a><a href="#practice">Practice sessions</a><a href="#oneone" id="oneNavLink" hidden>1-1 sessions</a></p>
     </div>
   </section>
   <!-- New content will be added here -->
@@ -1097,7 +1099,7 @@ function skbsMobileVariants(d){
     </div>
   </section>
 
-  <section class="prac-band" id="oneone">
+  <section class="prac-band" id="oneone" hidden>
     <div class="rec-wrap">
       <div class="kicker">Shrimad Bhagavad Gita</div>
       <h2>1-1 Sessions</h2>
@@ -3752,7 +3754,7 @@ const FIREBASE_CONFIG = {
     if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('Practice sessions', function(){ var t = document.getElementById('practice'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a practice session'); if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('1-1 sessions', function(){ var t = document.getElementById('oneone'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a 1-1 session');
     go('Materials', function(){ if(window.skbsShowMaterials) window.skbsShowMaterials(course); }, 'Open the study materials');
     hub.appendChild(row);
-    [['Practice sessions', c.practice], ['1-1 sessions', c.oneone]].forEach(function(x){
+    [['Practice sessions', c.practice]].forEach(function(x){
       if(!x[1]) return;                       /* nothing to show yet: no empty box */
       var d = document.createElement('details'); d.className = 'hub-det';
       var sm = document.createElement('summary'); sm.textContent = x[0]; d.appendChild(sm);
@@ -4246,7 +4248,7 @@ const FIREBASE_CONFIG = {
         var waiting = c.state === 'pending';
         card.appendChild(el('span', 'prac-left' + (waiting ? ' few' : ''), waiting ? ('Waiting for the administrator\u2019s approval' + (who.id ? ' for ' + who.name : '')) : ('\u2713 ' + (who.id ? who.name + ' is' : 'You are') + ' approved for this session')));
         teacherHead(card, c); details(card, c);
-        if(!waiting){ var at = c.att || {}; drow(card, 'Your attendance', at.total ? at.pct + '% (' + at.present + ' of ' + at.total + ' classes)' : 'no class has been marked yet'); card.appendChild(el('div', 'prac-row', 'A 1-1 session can be chosen after ' + ((who.att && who.att.need) || 75) + '% attendance in the practice sessions.')); }
+        if(!waiting){ var at = c.att || {}; drow(card, 'Your attendance', at.total ? at.pct + '% (' + at.present + ' of ' + at.total + ' classes)' : 'no class has been marked yet'); }
         if(waiting) card.appendChild(el('div', 'prac-row', 'Your seat is kept for you. The session link will appear here after the administrator approves.'));
         else { var a = el('a', 'prac-btn', 'Open the practice session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
           if(c.mid){ var rm = el('div', 'prac-row'); rm.appendChild(el('b', null, 'Meeting ID: ')); rm.appendChild(document.createTextNode(c.mid)); card.appendChild(rm); }
@@ -4496,9 +4498,10 @@ const FIREBASE_CONFIG = {
     });
     if(s.note) box.appendChild(el('div', 'prac-row', s.note));
   }
+  function shown(v){ var sec = document.getElementById('oneone'), lk = document.getElementById('oneNavLink'); if(sec) sec.hidden = !v; if(lk) lk.hidden = !v; }
   function load(){
     say('Loading 1-1 sessions…');
-    call().then(function(j){ data = j; render(); }).catch(function(e){ say('We could not load the 1-1 sessions right now. Please try again a little later.'); });
+    call().then(function(j){ data = j; if(j.visible === false){ shown(false); return; } shown(true); render(); }).catch(function(e){ say('We could not load the 1-1 sessions right now. Please try again a little later.'); });
   }
   function act(btn, msgEl, obj, doneText){
     var old = btn.textContent; btn.disabled = true; btn.textContent = 'Please wait…'; msgEl.textContent = ''; msgEl.className = 'prac-msg';
@@ -4531,7 +4534,7 @@ const FIREBASE_CONFIG = {
         var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
         card.appendChild(el('span', 'prac-left', '\u2713 ' + (who.id ? who.name + ' has' : 'You have') + ' chosen this session'));
         teacherHead(card, c); details(card, c);
-        var a = el('a', 'prac-btn', 'Open the 1-1 session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
+        card.appendChild(el('div', 'prac-row', 'The Sabha will let you know the day and time of your 1-1 session.'));
         var lv = el('button', 'prac-btn bad', 'Leave this session'); lv.type = 'button';
         lv.addEventListener('click', function(){ if(window.confirm('Leave this 1-1 session? Your place will be given to another devotee.')) act(lv, err, { action: 'oneoneleave', person: who.id }); });
         card.appendChild(lv); card.appendChild(err); body.appendChild(card);
@@ -4556,9 +4559,13 @@ const FIREBASE_CONFIG = {
     var me = data.me, tmsg = el('div', 'prac-msg'); tmsg.setAttribute('role', 'alert');
     if(me.status === 'none'){
       var bx = el('div', 'prac-card'); bx.style.maxWidth = '520px';
-      bx.appendChild(el('div', 'prac-row', 'Would you like to guide devotees one-to-one? Send a request. After the administrator approves it, you can add your days, timing, languages, qualification and link.'));
+      bx.appendChild(el('div', 'prac-row', 'Would you like to guide devotees one-to-one? Send a request. After the administrator approves it, you can add your course, available times, languages and qualification.'));
+      var rl = el('label', 'prac-chk'); rl.style.cssText = 'display:flex;gap:8px;align-items:flex-start;margin:10px 0;'; var rc = el('input'); rc.type = 'checkbox'; rc.id = 'oneReady'; rl.appendChild(rc);
+      rl.appendChild(document.createTextNode(' I am ready to be assessed by the senior teachers. If they do not approve me, I will accept their decision.')); bx.appendChild(rl);
       var rb = el('button', 'prac-btn alt', 'I want to be a 1-1 session teacher'); rb.type = 'button';
-      rb.addEventListener('click', function(){ act(rb, tmsg, { action: 'oneoneapply' }); });
+      rb.addEventListener('click', function(){
+        if(!rc.checked){ tmsg.textContent = 'Please tick the box to say you are ready to be assessed by the senior teachers.'; tmsg.className = 'prac-msg err'; rc.focus(); return; }
+        act(rb, tmsg, { action: 'oneoneapply', ready: true }); });
       bx.appendChild(rb); bx.appendChild(tmsg); body.appendChild(bx);
     } else if(me.status === 'pending'){
       body.appendChild(el('div', 'class-msg', 'Your request is waiting for approval from the administrator. Please check back later.'));
@@ -4566,7 +4573,7 @@ const FIREBASE_CONFIG = {
       body.appendChild(el('div', 'class-msg', 'Your 1-1 session teacher request is not active now. Please contact the Sabha.'));
     } else {
       var pf = me.profile || {}, form = el('form', 'prac-form'); form.noValidate = true;
-      form.appendChild(el('div', 'prac-row', me.complete ? 'Your session is shown to devotees. You can change the details below.' : 'Please fill in all the details. Your session is shown to devotees only after you save a complete card.'));
+      form.appendChild(el('div', 'prac-row', me.complete ? 'Your details are saved. Only the administrators and you can see them. You can change them below.' : 'Please fill in all the details and save. Only the administrators and you can see them. The administrators will use your available times to fix your 1-1 sessions.'));
       /* photo: shrunk on this device to a small square, then saved straight away */
       var pgw = el('div', 'prac-photobox'); var pgl = el('label', null, 'Your photo (shown on your card)'); pgl.setAttribute('for', 'onePhotoIn'); pgw.appendChild(pgl);
       var pgr = el('div', 'prac-photorow'); var pgi = el('img', 'prac-photo prac-photo-big'); pgi.alt = 'Your photo'; if(pf.photo) pgi.src = pf.photo; else pgi.hidden = true;
@@ -4601,19 +4608,14 @@ const FIREBASE_CONFIG = {
       var sl = el('label', null, 'Number of seats: how many devotees you wish to train (1 to 50)'); sl.setAttribute('for', 'oneSeats'); form.appendChild(sl);
       var fS = el('input'); fS.id = 'oneSeats'; fS.type = 'number'; fS.min = '1'; fS.max = '50'; fS.step = '1'; fS.inputMode = 'numeric'; fS.value = pf.seats || ''; form.appendChild(fS); form.appendChild(errBox('oneSeats'));
       /* days: tick boxes */
-      var have = String(pf.days || ''), haveDays = /^all 7/i.test(have) ? DAYS.slice() : DAYS.filter(function(d){ return have.indexOf(d) >= 0; });
-      var gd = group('oneDays', '1-1 session days: tick every day'); var dayBox = [];
-      var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; all.appendChild(allc); all.appendChild(document.createTextNode(' All 7 days')); gd.appendChild(all);
-      DAYS.forEach(function(d){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = haveDays.indexOf(d) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + d)); gd.appendChild(l); dayBox.push(c); });
-      function syncAll(){ allc.checked = dayBox.every(function(c){ return c.checked; }); }
-      allc.addEventListener('change', function(){ dayBox.forEach(function(c){ c.checked = allc.checked; }); });
-      dayBox.forEach(function(c){ c.addEventListener('change', syncAll); }); syncAll();
-      gd.appendChild(errBox('oneDays'));
-      /* time: from / to (IST) */
-      function t24(txt){ var m = /(\d{1,2})(?::(\d\d))?\s*(am|pm)/ig, a = [], x; while((x = m.exec(String(txt || '')))) a.push(x); if(a.length < 2) return ['', '']; return a.slice(0, 2).map(function(x){ var h = parseInt(x[1], 10) % 12; if(/pm/i.test(x[3])) h += 12; return (h < 10 ? '0' : '') + h + ':' + (x[2] || '00'); }); }
-      var tv = t24(pf.time);
-      var gt = group('oneTime', '1-1 session timing (Indian time)'); var trow = el('div', 'prac-trow');
-      function tfield(id, lab, v){
+      /* course: tick boxes */
+      var haveC = pf.courses || [], gc = group('oneCourse', 'Course: tick every course you can guide'), courseBox = [];
+      (data.courseList || []).forEach(function(c){ var l = el('label', 'prac-chk'); var cb = el('input'); cb.type = 'checkbox'; cb.value = c; cb.checked = haveC.indexOf(c) >= 0; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + c)); gc.appendChild(l); courseBox.push(cb); });
+      gc.appendChild(errBox('oneCourse'));
+      /* available times (Indian time): one block per set of days; add as many as needed */
+      var gs = group('oneSlots', 'Available times (Indian time): add every day and time you are free. The administrators will fix your sessions from these, without clashes.');
+      var slotHost = el('div'), slotList = [], sn = 0; gs.appendChild(slotHost);
+      function tsel(id, lab, v, host){
         var w = el('div'); var lg = el('div', 'prac-tl', lab); lg.id = id + 'L'; w.appendChild(lg);
         var row = el('div', 'prac-tsel'); row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', id + 'L');
         function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name); o0.value = ''; sl.appendChild(o0);
@@ -4624,14 +4626,32 @@ const FIREBASE_CONFIG = {
         var cur = { h: '', m: '', p: '' };
         if(v){ var H = parseInt(v.slice(0, 2), 10); cur.p = H >= 12 ? 'PM' : 'AM'; cur.h = String(H % 12 === 0 ? 12 : H % 12); cur.m = v.slice(3, 5); if(ms.every(function(x){ return x[0] !== cur.m; })) ms.push([cur.m, cur.m]); }
         var sh = mkSel('Hour', hs, cur.h), sm2 = mkSel('Minute', ms, cur.m), sp = mkSel('AM or PM', [['AM', 'AM'], ['PM', 'PM']], cur.p);
-        row.appendChild(sh); row.appendChild(el('span', 'prac-colon', ':')); row.appendChild(sm2); row.appendChild(sp); w.appendChild(row); trow.appendChild(w);
+        row.appendChild(sh); row.appendChild(el('span', 'prac-colon', ':')); row.appendChild(sm2); row.appendChild(sp); w.appendChild(row); host.appendChild(w);
         return {
           get value(){ if(!sh.value || !sm2.value || !sp.value) return ''; var h = parseInt(sh.value, 10) % 12; if(sp.value === 'PM') h += 12; return (h < 10 ? '0' : '') + h + ':' + sm2.value; },
           focus: function(){ sh.focus(); },
           setAttribute: function(a, b){ [sh, sm2, sp].forEach(function(x){ x.setAttribute(a, b); }); }
         };
       }
-      var fF = tfield('oneFrom', 'From', tv[0]), fTo = tfield('oneTo', 'To', tv[1]); gt.appendChild(trow); gt.appendChild(errBox('oneTime'));
+      function renumber(){ slotList.forEach(function(x, i){ x.title.textContent = 'Time ' + (i + 1); x.rm.hidden = slotList.length < 2; }); }
+      function addSlot(sl){
+        var n = ++sn, box = el('div', 'prac-slot'); box.style.cssText = 'border:1.5px solid #D8C79B;border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff;';
+        var title = el('div', 'prac-tl'); title.style.fontWeight = '700'; box.appendChild(title);
+        var haveD = sl && sl.days ? sl.days : [], dayBox = [];
+        var wrap = el('div'); var allL = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; allL.appendChild(allc); allL.appendChild(document.createTextNode(' All 7 days')); wrap.appendChild(allL);
+        DAYS.forEach(function(d){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = d; c.checked = haveD.indexOf(d) >= 0; l.appendChild(c); l.appendChild(document.createTextNode(' ' + d)); wrap.appendChild(l); dayBox.push(c); });
+        function syncAll(){ allc.checked = dayBox.every(function(c){ return c.checked; }); }
+        allc.addEventListener('change', function(){ dayBox.forEach(function(c){ c.checked = allc.checked; }); });
+        dayBox.forEach(function(c){ c.addEventListener('change', syncAll); }); syncAll(); box.appendChild(wrap);
+        var trow = el('div', 'prac-trow'); var f1 = tsel('oneFrom' + n, 'From', sl ? sl.from : '', trow), f2 = tsel('oneTo' + n, 'To', sl ? sl.to : '', trow); box.appendChild(trow);
+        var rm = el('button', 'prac-btn alt', 'Remove this time'); rm.type = 'button'; box.appendChild(rm);
+        var item = { box: box, title: title, rm: rm, dayBox: dayBox, from: f1, to: f2 };
+        rm.addEventListener('click', function(){ slotList.splice(slotList.indexOf(item), 1); slotHost.removeChild(box); renumber(); });
+        slotList.push(item); slotHost.appendChild(box); renumber();
+      }
+      (pf.slots && pf.slots.length ? pf.slots : [null]).forEach(addSlot);
+      var addB = el('button', 'prac-btn alt', '+ Add another day and time'); addB.type = 'button'; addB.addEventListener('click', function(){ addSlot(null); }); gs.appendChild(addB);
+      gs.appendChild(errBox('oneSlots'));
       /* languages: drop-down list with tick boxes */
       var haveL = LANGS.filter(function(x){ return String(pf.langs || '').toLowerCase().indexOf(x.toLowerCase()) >= 0; });
       var gl = group('oneLang', 'Languages known'); var dd = el('details', 'prac-dd'); var sm = el('summary'); dd.appendChild(sm);
@@ -4641,8 +4661,6 @@ const FIREBASE_CONFIG = {
       paintLang(); dd.appendChild(lp); gl.appendChild(dd); gl.appendChild(errBox('oneLang'));
       var fQ = field('oneQual', 'Qualification', pf.qual, 'text', 'for example: M.Com, MBA', true);
       var fP = field('oneProf', 'Profession', pf.prof, 'text', 'for example: Accountant, Homemaker', true);
-      var fK = field('oneLink', '1-1 session link (Zoom or Google Meet)', pf.link, 'url', 'https://');
-      var fN = field('oneNote', 'Anything else devotees should know', pf.note, 'area', '', true);
       var sv = el('button', 'prac-btn', 'Save my 1-1 session'); sv.type = 'submit'; form.appendChild(sv); form.appendChild(tmsg);
       function fail(id, msg, focusEl){ errs[id].textContent = msg; if(focusEl) focusEl.setAttribute('aria-invalid', 'true'); return focusEl || true; }
       form.addEventListener('submit', function(ev){ ev.preventDefault();
@@ -4650,15 +4668,25 @@ const FIREBASE_CONFIG = {
         var first = null; function bad(f){ if(!first) first = f; }
         var sv0 = String(fS.value).trim();
         if(!/^\d{1,2}$/.test(sv0) || +sv0 < 1 || +sv0 > 50) bad(fail('oneSeats', 'Please type the number of seats as a whole number from 1 to 50.', fS));
-        var dsel = dayBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
-        if(!dsel.length) bad(fail('oneDays', 'Please tick at least one day.', dayBox[0]));
-        if(!fF.value || !fTo.value) bad(fail('oneTime', 'Please choose both the start time and the end time.', fF.value ? fTo : fF));
-        else if(fTo.value <= fF.value) bad(fail('oneTime', 'The end time must be after the start time.', fTo));
+        var csel = courseBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+        if(!csel.length) bad(fail('oneCourse', 'Please tick at least one course.', courseBox[0]));
+        var slots = [], slotErr = '', slotFocus = null;
+        slotList.forEach(function(x, i){
+          if(slotErr) return;
+          var ds = x.dayBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+          if(!ds.length){ slotErr = 'Time ' + (i + 1) + ': please tick at least one day.'; slotFocus = x.dayBox[0]; }
+          else if(!x.from.value || !x.to.value){ slotErr = 'Time ' + (i + 1) + ': please choose both the start time and the end time.'; slotFocus = x.from.value ? x.to : x.from; }
+          else if(x.to.value <= x.from.value){ slotErr = 'Time ' + (i + 1) + ': the end time must be after the start time.'; slotFocus = x.to; }
+          else slots.push({ days: ds, from: x.from.value, to: x.to.value });
+        });
+        if(!slotErr){ for(var i1 = 0; i1 < slots.length && !slotErr; i1++) for(var i2 = i1 + 1; i2 < slots.length && !slotErr; i2++){
+          var A = slots[i1], B = slots[i2], sh2 = A.days.filter(function(d){ return B.days.indexOf(d) >= 0; });
+          if(sh2.length && A.from < B.to && B.from < A.to){ slotErr = 'Time ' + (i1 + 1) + ' and Time ' + (i2 + 1) + ' overlap on ' + sh2[0] + '. Please change one of them.'; slotFocus = slotList[i2].from; } } }
+        if(slotErr) bad(fail('oneSlots', slotErr, slotFocus));
         var lsel = langBox.filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
         if(!lsel.length){ dd.open = true; bad(fail('oneLang', 'Please select at least one language.', langBox[0])); }
-        if(!/^https:\/\/\S+$/i.test(fK.value.trim())) bad(fail('oneLink', 'Please paste the 1-1 session link. It must start with https://', fK));
         if(first){ tmsg.textContent = 'Please correct the points marked above.'; tmsg.className = 'prac-msg err'; if(first.focus) first.focus(); return; }
-        act(sv, tmsg, { action: 'oneonesave', seats: sv0, days: dsel, from: fF.value, to: fTo.value, langs: lsel, qual: fQ.value, prof: fP.value, link: fK.value.trim(), note: fN.value });
+        act(sv, tmsg, { action: 'oneonesave', seats: sv0, courses: csel, slots: slots, langs: lsel, qual: fQ.value, prof: fP.value });
       });
       body.appendChild(form);
       var st = me.students || [], bx2 = el('div', 'prac-card'); bx2.style.cssText = 'max-width:640px;margin-top:16px';
@@ -5363,6 +5391,15 @@ const FIREBASE_CONFIG = {
           btns.appendChild(y); btns.appendChild(no); it.appendChild(info); it.appendChild(btns); pc2.appendChild(it);
         });
         apList.appendChild(pc2);
+        if((pj.schedule || []).length){
+          var sc = document.createElement('div'); sc.className = 'ap-card';
+          var sh3 = document.createElement('h3'); sh3.textContent = '1-1 session teachers: available times (Indian time)'; sc.appendChild(sh3);
+          var sn2 = document.createElement('small'); sn2.textContent = 'Day by day, so you can fix the sessions without clashes. Only you can see this.'; sc.appendChild(sn2);
+          var tb = document.createElement('table'); tb.style.cssText = 'width:100%;border-collapse:collapse;margin-top:8px;font-size:.95rem';
+          var thd = document.createElement('tr'); ['Day', 'Time', 'Teacher', 'Course'].forEach(function(h){ var th = document.createElement('th'); th.textContent = h; th.style.cssText = 'text-align:left;padding:4px 6px;border-bottom:2px solid #D8C79B'; thd.appendChild(th); }); tb.appendChild(thd);
+          pj.schedule.forEach(function(x){ var tr = document.createElement('tr'); [x.day, x.time, x.teacher, x.courses].forEach(function(v){ var td = document.createElement('td'); td.textContent = v; td.style.cssText = 'padding:4px 6px;border-bottom:1px solid #eadfc4'; tr.appendChild(td); }); tb.appendChild(tr); });
+          var tw = document.createElement('div'); tw.style.overflowX = 'auto'; tw.appendChild(tb); sc.appendChild(tw); apList.appendChild(sc);
+        }
       }
     }catch(e){}
   }
