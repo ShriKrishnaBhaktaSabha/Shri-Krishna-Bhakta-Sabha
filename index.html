@@ -296,7 +296,17 @@
   .start-note p{margin:0; background:#FFF3CF; border:2px solid #E1A542; border-radius:12px; padding:14px 18px; color:#141F3D; font-size:1.08rem; line-height:1.55; text-align:center;}
   .start-note a{display:inline-block; color:#0F5C55; font-weight:700;}
   .teach-band{padding:56px 16px; background:#fff; scroll-margin-top:72px;}
-  .teach-wrap{max-width:820px; margin:0 auto;}
+  .teach-wrap{max-width:1100px; margin:0 auto;}
+  .teach-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; align-items:start;}
+  .teach-grid .teach-card{margin-bottom:0; padding:22px 20px; text-align:center;}
+  .teach-grid .teach-photo{float:none; display:block; margin:0 auto 12px; width:130px; height:130px;}
+  .teach-grid .teach-card h3{font-size:1.25rem;}
+  .teach-grid .teach-courses{justify-content:center;}
+  .teach-grid .teach-more{text-align:left;}
+  .teach-grid .teach-more summary{text-align:center; list-style:none; border:1.5px solid #6B1E2B; border-radius:999px; padding:8px 16px; display:inline-block; min-height:0;}
+  .teach-grid .teach-more summary::-webkit-details-marker{display:none;}
+  .teach-grid .teach-more[open] summary{margin-bottom:10px;}
+  .teach-grid .teach-more{text-align:center;} .teach-grid .teach-more p{text-align:left;}
   .teach-wrap h2{margin:0 0 20px; font-size:clamp(1.7rem,3.4vw,2.4rem); color:#141F3D;}
   .teach-card{background:#F7F1E3; border-top:5px solid #E1A542; border-radius:14px; padding:26px 24px; margin-bottom:20px; color:#3F3B30; line-height:1.7; font-size:1.08rem;}
   .teach-card{display:flow-root;}
@@ -378,6 +388,11 @@
   .auth-sep{width:2px; height:28px; background:#F7F1E3; display:inline-block;}
   .auth-hi{font-size:1.02rem; font-weight:600; color:#F7F1E3;}
   .auth-logged-in{display:none;}
+  .user-wrap{position:relative;}
+  .contact-menu button.auth-link{display:block; width:100%; text-align:left; padding:14px 28px; color:#1B1B1B; font-size:1.05rem; font-weight:600; letter-spacing:0; text-transform:none; text-decoration:none; border-radius:0; min-height:44px;}
+  .contact-menu button.auth-link:hover, .contact-menu button.auth-link:focus-visible{background:#EFE6CF; outline:none; text-decoration:none;}
+  #userMenu{min-width:210px;}
+  [data-story-link][hidden]{display:none !important;}
 
   /* search window */
   .search-box{background:#F7F1E3; border-radius:12px; padding:30px; max-width:640px; width:100%; position:relative; margin:auto 0;}
@@ -791,6 +806,7 @@ function skbsMobileVariants(d){
   .class-fam button{padding:6px 12px; min-height:38px; border-radius:8px; font:inherit; font-size:.92rem; cursor:pointer;}
   .class-fam .cf-reg{background:#0F5C55; color:#fff; border:none; font-weight:700;} .class-fam .cf-leave{background:transparent; border:1px solid rgba(139,38,53,.6); color:#8B2635;}
   .cal-band{padding:22px 16px 6px;} .cal-band[hidden]{display:none;}
+  .tz-local{font-weight:600; font-size:.92em;}
   .cal-empty{margin:8px 0 14px; color:#444; font-style:italic;} .cal-empty[hidden]{display:none;}
   .cal-wrap{max-width:820px; margin:0 auto;}
   .cal-wrap h2{margin:0 0 6px; font-size:clamp(1.5rem,3vw,2rem); color:#141F3D;}
@@ -880,20 +896,6 @@ function skbsMobileVariants(d){
     <a class="logo-link" href="#top" aria-label="Shri Krishna Bhakta Sabha, back to top">
       <img src="images/logo.jpg" width="84" height="84" fetchpriority="high" alt="Shri Krishna Bhakta Sabha logo">
     </a>
-    <div class="contact-lines">
-    <a href="mailto:shrikrishnabhaktasabha2020@gmail.com" id="emailLink">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zm9 7.2L4.6 7H4v.6l8 5.6 8-5.6V7h-.6L12 12.2z"/>
-      </svg>
-      <span>shrikrishnabhaktasabha2020@gmail.com</span>
-    </a>
-    <a href="tel:+919841811210" id="phoneLink">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25c1.1.37 2.3.57 3.6.57a1 1 0 011 1V20a1 1 0 01-1 1C10.6 21 3 13.4 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.3.2 2.5.57 3.6a1 1 0 01-.25 1l-2.2 2.2z"/>
-      </svg>
-      <span>+91 98418 11210</span>
-    </a>
-    </div>
     <div class="bar-right">
       <div class="contact-wrap">
         <button class="contact-btn" id="contactBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="contactMenu">
@@ -902,8 +904,9 @@ function skbsMobileVariants(d){
         </button>
         <div class="contact-menu" id="contactMenu" role="menu">
           <a role="menuitem" href="mailto:shrikrishnabhaktasabha2020@gmail.com?subject=Message%20from%20the%20website">Write To Us</a>
+          <a role="menuitem" href="tel:+919841811210">Call +91 98418 11210</a>
           <a role="menuitem" href="#faq">FAQ</a>
-          <a role="menuitem" href="#testimonials">Testimonials</a>
+          <a role="menuitem" href="#testimonials" data-story-link hidden>Testimonials</a>
           <a role="menuitem" href="https://www.youtube.com/c/ShriKrishna18" target="_blank" rel="noopener">Help Videos</a>
           <a role="menuitem" href="https://whatsapp.com/channel/0029Vb8Cho68kyyMNvLq9t1o" target="_blank" rel="noopener">WhatsApp Channel</a>
         </div>
@@ -919,14 +922,17 @@ function skbsMobileVariants(d){
         <span class="auth-sep" aria-hidden="true"></span>
         <button class="auth-link js-signup" type="button">Register</button>
       </div>
-      <div class="auth-links auth-logged-in">
-        <span class="auth-hi">Hi, <span class="member-name">Devotee</span></span>
-        <span class="auth-sep" aria-hidden="true"></span>
-        <button class="auth-link js-mine" type="button">My Sabha</button>
-        <span class="auth-sep" aria-hidden="true"></span>
-        <button class="auth-link js-profile" type="button">My profile</button>
-        <span class="auth-sep" aria-hidden="true"></span>
-        <button class="auth-link js-logout" type="button">Log out</button>
+      <div class="auth-links auth-logged-in user-wrap">
+        <button class="contact-btn" id="userBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu">
+          Hi, <span class="member-name">Devotee</span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>
+        </button>
+        <div class="contact-menu" id="userMenu" role="menu">
+          <button class="auth-link js-mine" type="button" role="menuitem">My Sabha</button>
+          <button class="auth-link js-profile" type="button" role="menuitem">My profile</button>
+          <button class="auth-link js-story" type="button" role="menuitem">Share my experience</button>
+          <button class="auth-link js-logout" type="button" role="menuitem">Log out</button>
+        </div>
       </div>
       <button class="help-btn" id="helpBtn" type="button" aria-label="Take a quick tour of this site" title="Quick tour">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -947,7 +953,7 @@ function skbsMobileVariants(d){
     <a href="#materials">Materials</a>
     <a href="#nitya">Parayanam</a>
     <a href="#teachers">Teachers</a>
-    <a href="#testimonials">Stories</a>
+    <a href="#testimonials" data-story-link hidden>Stories</a>
     <a href="#faq">FAQ</a>
   </div>
 </nav>
@@ -1162,6 +1168,7 @@ function skbsMobileVariants(d){
       <h2>Our Teachers</h2>
 
       <!-- To add a teacher, copy one whole <article> ... </article> block and change the text. -->
+      <div class="teach-grid" id="teachGrid">
       <article class="teach-card">
         <img class="teach-photo" src="images/teacher-1.jpg" loading="lazy" decoding="async" width="150" height="150" width="180" height="180" alt="Sri. S. Seetharaman">
         <h3>Sri. S. Seetharaman</h3>
@@ -1362,10 +1369,11 @@ function skbsMobileVariants(d){
         <p class="teach-quote">Her ambition is to earn a PhD in Sanskrit.</p>
         </details>
       </article>
+</div>
     </div>
   </section>
 
-  <section class="section" id="testimonials">
+  <section class="section" id="testimonials" hidden>
     <div class="kicker">Impact stories</div>
     <h2>What devotees say about the Sabha</h2>
     <div id="storyList" class="story-list"><div class="placeholder-card">Be the first to share what the Sabha has meant to you. Tap <b>Share my experience</b> below.</div></div>
@@ -1431,6 +1439,7 @@ function skbsMobileVariants(d){
   </p>
   <p class="foot-tools">
     <button type="button" id="fbOpen">Share feedback</button>
+    <button type="button" id="storyFoot">Share my experience</button>
     <button type="button" id="shareFoot">Invite a friend</button>
     <button type="button" id="a2hOpen">Add to home screen</button>
   </p>
@@ -3102,9 +3111,7 @@ const FIREBASE_CONFIG = {
      text:   message shown in the box              */
   var STEPS = [
     { target:'helpBtn',   text:'Radhe Radhe! Welcome to Shri Krishna Bhakta Sabha. Click Next for a quick overview of the options available to help you get the best out of this site. You can click this ? button any time to see this guide again.' },
-    { target:'emailLink', text:'Write to us at this email address. Tap it to open your email app.' },
-    { target:'phoneLink', text:'Call us on this number. On a mobile phone, tap it to start the call.' },
-    { target:'contactBtn', text:'Need help? Use Contact Us to write to us, read the FAQ, see devotee testimonials, or watch help videos.' },
+    { target:'contactBtn', text:'Need help? Use Contact Us to write to us, call us, read the FAQ, see devotee testimonials, or watch help videos.' },
     { target:'searchBtn', text:'Looking for something? Tap Search to find a class, a teacher or an answer to your question.' },
     { target:'authArea', text:'Members can login here, and new devotees can register to join the Sabha.' }
   ];
@@ -3202,7 +3209,15 @@ const FIREBASE_CONFIG = {
     menu.classList.toggle('open', o);
     btn.setAttribute('aria-expanded', o ? 'true' : 'false');
   }
-  btn.addEventListener('click', function(e){ e.stopPropagation(); setOpen(!menu.classList.contains('open')); });
+  var ub = document.getElementById('userBtn'), um = document.getElementById('userMenu');
+  function setUser(o){ if(!um) return; um.classList.toggle('open', o); ub.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+  if(ub){
+    ub.addEventListener('click', function(e){ e.stopPropagation(); setOpen(false); setUser(!um.classList.contains('open')); });
+    um.addEventListener('click', function(e){ if(e.target.closest('button')) setUser(false); });
+    document.addEventListener('click', function(e){ if(!um.contains(e.target) && e.target !== ub) setUser(false); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') setUser(false); });
+  }
+  btn.addEventListener('click', function(e){ e.stopPropagation(); setUser(false); setOpen(!menu.classList.contains('open')); });
   document.addEventListener('click', function(e){ if(!menu.contains(e.target)) setOpen(false); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ setOpen(false); } });
   menu.addEventListener('click', function(e){
@@ -3736,11 +3751,12 @@ const FIREBASE_CONFIG = {
     if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('Practice sessions', function(){ var t = document.getElementById('practice'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a practice session'); if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('1-1 sessions', function(){ var t = document.getElementById('oneone'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a 1-1 session');
     go('Materials', function(){ if(window.skbsShowMaterials) window.skbsShowMaterials(course); }, 'Open the study materials');
     hub.appendChild(row);
-    [['Practice sessions', c.practice, 'The practice session details will be shared here soon.'], ['1-1 sessions', c.oneone, 'The 1-1 session details will be shared here soon.']].forEach(function(x){
+    [['Practice sessions', c.practice], ['1-1 sessions', c.oneone]].forEach(function(x){
+      if(!x[1]) return;                       /* nothing to show yet: no empty box */
       var d = document.createElement('details'); d.className = 'hub-det';
       var sm = document.createElement('summary'); sm.textContent = x[0]; d.appendChild(sm);
       var bx = document.createElement('div'); bx.className = 'hub-box';
-      if(x[1]) hubText(bx, x[1]); else { var e = document.createElement('p'); e.className = 'hub-line hub-none'; e.textContent = x[2]; bx.appendChild(e); }
+      hubText(bx, x[1]);
       d.appendChild(bx); hub.appendChild(d);
     });
     card.appendChild(hub);
@@ -3904,11 +3920,26 @@ const FIREBASE_CONFIG = {
   var list = document.getElementById('storyList'), openB = document.getElementById('storyOpen'), form = document.getElementById('storyForm');
   if(!list || !openB || !form) return;
   var txt = document.getElementById('storyText'), left = document.getElementById('storyLeft'), err = document.getElementById('storyErr'), ok = document.getElementById('storyOk'), send = document.getElementById('storySend');
-  var loggedIn = false;
+  var loggedIn = false, sec = document.getElementById('testimonials');
+  function reveal(all){
+    sec.hidden = false;
+    if(all) document.querySelectorAll('[data-story-link]').forEach(function(a){ a.hidden = false; });
+  }
+  function share(){
+    reveal(false);
+    sec.scrollIntoView({behavior:'smooth', block:'start'});
+    setTimeout(function(){ if(form.hidden) openB.click(); }, 450);
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href="#testimonials"]');
+    if(a) reveal(false);
+    if(e.target.closest && e.target.closest('.js-story, #storyFoot')) share();
+  });
   function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
   fetch(API + '?action=stories').then(function(r){ return r.json(); }).then(function(j){
     if(!j || !j.ok || !j.stories || !j.stories.length) return;
     list.textContent = '';
+    if(j.stories.length >= 3) reveal(true);
     try{
       var pick = j.stories[Math.floor(Math.random() * j.stories.length)], short = String(pick.story || '');
       if(short.length > 220) short = short.slice(0, 217).replace(/\s+\S*$/, '') + '\u2026';
@@ -3928,7 +3959,7 @@ const FIREBASE_CONFIG = {
     form.hidden = !form.hidden; ok.textContent = ''; if(!form.hidden) txt.focus();
   });
   txt.addEventListener('input', function(){ left.textContent = String(600 - txt.value.length); });
-  document.getElementById('ssShare').addEventListener('click', function(){ document.getElementById('testimonials').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(function(){ if(form.hidden) openB.click(); }, 450); });
+  document.getElementById('ssShare').addEventListener('click', share);
   form.addEventListener('submit', async function(ev){
     ev.preventDefault(); err.textContent = ''; ok.textContent = '';
     var story = txt.value.trim();
@@ -5345,6 +5376,70 @@ const FIREBASE_CONFIG = {
     var sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js';
     sc.setAttribute('data-goatcounter', 'https://' + COUNTER_CODE + '.goatcounter.com/count'); document.body.appendChild(sc);
   }
+})();
+</script>
+<script>
+/* Times for devotees abroad: next to every time written in IST, show the same time in the visitor's own timezone.
+   Nothing is shown to visitors whose timezone is India. */
+(function(){
+  var tz; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone; }catch(e){ return; }
+  if(!tz || /^Asia\/(Calcutta|Kolkata)$/.test(tz)) return;
+  var RE = /(\d{1,2}):(\d{2})\s*([AP]M)(?:\s*(?:to|-|\u2013)\s*(\d{1,2}):(\d{2})\s*([AP]M))?\s*IST/;
+  var DRE = /(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})\s*(?:at|,)?\s*$/;
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var fT, fZ, fD;
+  try{
+    fT = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+    fZ = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    fD = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+  }catch(e){ return; }
+  function mins(h, m, ap){ h = (+h) % 12; if(ap === 'PM') h += 12; return h * 60 + (+m); }
+  function istToday(){ var d = new Date(Date.now() + 330 * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate() }; }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function one(base, mm, zone){
+    var inst = new Date(Date.UTC(base.y, base.m, base.d, 0, 0) + (mm - 330) * 60000);
+    var day = fD.format(inst), ist = base.y + '-' + pad(base.m + 1) + '-' + pad(base.d);
+    var diff = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(ist + 'T00:00:00Z')) / 86400000);
+    return { t: (zone ? fZ : fT).format(inst), shift: diff };
+  }
+  function note(m, base){
+    var a = one(base, mins(m[1], m[2], m[3]), !m[4]);
+    var txt = a.t;
+    if(m[4]){ var b = one(base, mins(m[4], m[5], m[6]), true); txt = a.t + ' to ' + b.t; }
+    if(a.shift) txt += ', ' + (a.shift < 0 ? (a.shift === -1 ? 'the day before' : Math.abs(a.shift) + ' days before') : (a.shift === 1 ? 'the next day' : a.shift + ' days later'));
+    var s = document.createElement('span'); s.className = 'tz-local'; s.setAttribute('data-tz', '1'); s.textContent = ' (your time: ' + txt + ')';
+    return s;
+  }
+  var SKIP = 'script,style,textarea,select,option,input,[data-tz],.tz-skip,[contenteditable]';
+  function annotate(root){
+    if(!root || !root.parentNode && root !== document.body) return;
+    var list = [];
+    if(root.nodeType === 3){ list.push(root); }
+    else if(root.nodeType === 1){
+      if(root.closest && root.closest(SKIP)) return;
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n; while((n = w.nextNode())) list.push(n);
+    }
+    list.forEach(function(node){
+      if(!node.parentNode || (node.parentNode.closest && node.parentNode.closest(SKIP))) return;
+      var nx = node.nextSibling; if(nx && nx.nodeType === 1 && nx.hasAttribute('data-tz')) return;
+      var guard = 0;
+      while(node && guard++ < 10){
+        var text = node.nodeValue, m = RE.exec(text); if(!m) break;
+        var before = text.slice(0, m.index), base = istToday(), dm = DRE.exec(before);
+        if(dm){ var mi = MON.indexOf(dm[2]); if(mi >= 0) base = { y: +dm[3], m: mi, d: +dm[1] }; }
+        var rest = node.splitText(m.index + m[0].length);
+        node.parentNode.insertBefore(note(m, base), rest);
+        node = rest;
+      }
+    });
+  }
+  var queue = [], busy = false;
+  function flush(){ busy = false; var q = queue; queue = []; q.forEach(function(n){ if(n.isConnected) annotate(n); }); }
+  new MutationObserver(function(ms){
+    ms.forEach(function(mu){ mu.addedNodes.forEach(function(n){ if(n.nodeType === 3 || n.nodeType === 1) queue.push(n); }); });
+    if(queue.length && !busy){ busy = true; (window.requestAnimationFrame || setTimeout)(flush); }
+  }).observe(document.body, { childList: true, subtree: true });
+  annotate(document.body);
 })();
 </script>
 <script>
