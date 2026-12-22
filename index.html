@@ -4358,7 +4358,7 @@ const FIREBASE_CONFIG = {
       function tfield(id, lab, v, row){
         var w = el('div'); var lg = el('div', 'prac-tl', lab); lg.id = id + 'L'; w.appendChild(lg);
         var tsel = el('div', 'prac-tsel'); tsel.setAttribute('role', 'group'); tsel.setAttribute('aria-labelledby', id + 'L');
-        function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name); o0.value = ''; sl.appendChild(o0);
+        function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name === 'AM or PM' ? '--' : name === 'Minute' ? 'Min' : name); o0.value = ''; sl.appendChild(o0);
           opts.forEach(function(x){ var o = el('option', null, x[1]); o.value = x[0]; if(x[0] === cur) o.selected = true; sl.appendChild(o); }); return sl; }
         var hs = [], ms = [], k;
         for(k = 1; k <= 12; k++) hs.push([String(k), String(k)]);
@@ -4618,7 +4618,7 @@ const FIREBASE_CONFIG = {
       function tsel(id, lab, v, host){
         var w = el('div'); var lg = el('div', 'prac-tl', lab); lg.id = id + 'L'; w.appendChild(lg);
         var row = el('div', 'prac-tsel'); row.setAttribute('role', 'group'); row.setAttribute('aria-labelledby', id + 'L');
-        function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name); o0.value = ''; sl.appendChild(o0);
+        function mkSel(name, opts, cur){ var sl = el('select'); sl.setAttribute('aria-label', lab + ' ' + name); var o0 = el('option', null, name === 'AM or PM' ? '--' : name === 'Minute' ? 'Min' : name); o0.value = ''; sl.appendChild(o0);
           opts.forEach(function(x){ var o = el('option', null, x[1]); o.value = x[0]; if(x[0] === cur) o.selected = true; sl.appendChild(o); }); return sl; }
         var hs = [], ms = [], k;
         for(k = 1; k <= 12; k++) hs.push([String(k), String(k)]);
