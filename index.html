@@ -3457,6 +3457,8 @@ const FIREBASE_CONFIG = {
     var today = new Date(Date.now() + 330 * 60000).getUTCDay();          /* India is UTC+5:30 */
     var notStarted = Date.now() < Date.parse('2026-12-20T00:00:00+05:30');   /* Bhagavad Gita course start date */
     var mine = cards.filter(function(c){ return !c.locked && meetsOn(c.day, today) && !(notStarted && /bhagavad\s*gita/i.test(c.name)); });
+    function startOf(c){ var t = clock(c.time); return t.length ? t[0] : 9999; }          /* earliest start first; a class with no readable time goes last */
+    mine.sort(function(a, b){ return startOf(a) - startOf(b) || String(a.name).localeCompare(String(b.name)); });
     mine.forEach(function(c){
       var row = document.createElement('div'); row.className = 'today-row';
       var info = document.createElement('div');
@@ -4096,8 +4098,96 @@ const FIREBASE_CONFIG = {
       .catch(function(e){ btn.disabled = false; btn.textContent = old; msgEl.textContent = e.message; msgEl.className = 'prac-msg err'; });
   }
 
+  var flash = '';
+  /* teacher dashboard: my sessions, devotees, attendance, portions */
+  function todayIST(){ return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); }
+  function shortDate(d){ var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d || ''); if(!m) return d || ''; return +m[3] + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[2] - 1] + ' ' + m[1]; }
+  function drow(box, label, value){ if(value === '' || value == null) return; var r = el('div', 'prac-row'); r.appendChild(el('b', null, label + ': ')); r.appendChild(document.createTextNode(String(value))); box.appendChild(r); }
+  function attendForm(ps, si, sc){
+    var fm = el('form', 'prac-form prac-att'); fm.noValidate = true; fm.hidden = true;
+    var errs = [];
+    function fld(id, label, type, val, attrs){
+      var l = el('label', null, label); l.setAttribute('for', id); fm.appendChild(l);
+      var i = el('input'); i.id = id; i.type = type; i.value = val == null ? '' : val; if(attrs) Object.keys(attrs).forEach(function(k){ i.setAttribute(k, attrs[k]); });
+      fm.appendChild(i); var e = el('div', 'prac-err'); e.id = id + 'Err'; e.setAttribute('role', 'alert'); fm.appendChild(e); errs.push(e); return i;
+    }
+    var isGita = /bhagavad\s*gita/i.test(ps.course);
+    var fD = fld('pracAD' + si, 'Date of the class', 'date', todayIST(), { max: todayIST() });
+    var fC = fld('pracAC' + si, 'Chapter taught' + (isGita ? ' (1 to 18)' : ''), 'number', '', { min: '1', max: isGita ? '18' : '200', step: '1', inputmode: 'numeric' });
+    var fF = fld('pracAF' + si, 'Shlokas taught: from shloka number', 'number', '', { min: '1', step: '1', inputmode: 'numeric' });
+    var fT = fld('pracAT' + si, 'Shlokas taught: to shloka number', 'number', '', { min: '1', step: '1', inputmode: 'numeric' });
+    var fN = fld('pracAN' + si, 'Note for this class', 'text', '', { maxlength: '150' });
+    var gp = el('fieldset', 'prac-fs'); gp.appendChild(el('legend', null, 'Tick the devotees who were present'));
+    var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; allc.checked = true; all.appendChild(allc); all.appendChild(document.createTextNode(' All devotees')); gp.appendChild(all);
+    var boxes = (ps.roster || []).map(function(r){ var l = el('label', 'prac-chk'); var c = el('input'); c.type = 'checkbox'; c.value = r.key; c.checked = true; l.appendChild(c); l.appendChild(document.createTextNode(' ' + r.name)); gp.appendChild(l); return c; });
+    allc.addEventListener('change', function(){ boxes.forEach(function(c){ c.checked = allc.checked; }); });
+    boxes.forEach(function(c){ c.addEventListener('change', function(){ allc.checked = boxes.every(function(x){ return x.checked; }); }); });
+    fm.appendChild(gp);
+    /* choosing a date that was marked before brings back what was saved, so it can be corrected */
+    function prefill(){
+      var old = (ps.classes || []).filter(function(c){ return c.date === fD.value; })[0];
+      if(!old) return;
+      fC.value = old.chapter; fF.value = old.from; fT.value = old.to; fN.value = old.note || '';
+      boxes.forEach(function(c){ c.checked = old.presentKeys.indexOf(c.value) >= 0; }); allc.checked = boxes.every(function(x){ return x.checked; });
+    }
+    fD.addEventListener('change', prefill);
+    var m = el('div', 'prac-msg'); m.setAttribute('role', 'alert'); fm.appendChild(m);
+    var sb = el('button', 'prac-btn', 'Save attendance'); sb.type = 'submit'; fm.appendChild(sb);
+    fm.addEventListener('submit', function(ev){
+      ev.preventDefault(); errs.forEach(function(e){ e.textContent = ''; }); fm.querySelectorAll('[aria-invalid]').forEach(function(x){ x.removeAttribute('aria-invalid'); });
+      var first = null;
+      function bad(inp, msg){ var e = document.getElementById(inp.id + 'Err'); e.textContent = msg; inp.setAttribute('aria-invalid', 'true'); if(!first) first = inp; }
+      var today = todayIST();
+      if(!/^\d{4}-\d\d-\d\d$/.test(fD.value)) bad(fD, 'Please choose the date of the class.');
+      else if(fD.value > today) bad(fD, 'Attendance cannot be marked for a day that has not come yet.');
+      var ch = +fC.value, fr = +fF.value, to = +fT.value;
+      if(!/^\d{1,3}$/.test(fC.value) || ch < 1 || ch > (isGita ? 18 : 200)) bad(fC, isGita ? 'Please type the chapter, a number from 1 to 18.' : 'Please type the chapter number.');
+      if(!/^\d{1,4}$/.test(fF.value) || fr < 1) bad(fF, 'Please type the first shloka taught.');
+      if(!/^\d{1,4}$/.test(fT.value) || to < 1) bad(fT, 'Please type the last shloka taught.');
+      else if(/^\d{1,4}$/.test(fF.value) && to < fr) bad(fT, 'The last shloka cannot be less than the first.');
+      if(first){ m.textContent = 'Please correct the points marked above.'; m.className = 'prac-msg err'; first.focus(); return; }
+      flash = 'Attendance saved for ' + ps.course + ', ' + shortDate(fD.value) + ': chapter ' + ch + ', shlokas ' + fr + ' to ' + to + '.';
+      act(sb, m, { action: 'practiceattend', session: ps.sid, date: fD.value, chapter: String(ch), from: String(fr), to: String(to), note: fN.value,
+        present: boxes.filter(function(c){ return c.checked; }).map(function(c){ return c.value; }) });
+    });
+    return fm;
+  }
+  function buildDash(me){
+    var sess = me.sessions || [], dash = el('div'); dash.style.cssText = 'max-width:640px;margin:8px 0 18px';
+    dash.appendChild(el('h4', 'prac-h', 'My practice sessions'));
+    var devs = 0, seats = 0; sess.forEach(function(s){ devs += (s.students || []).length; seats += s.seats; });
+    if(!sess.length){ dash.appendChild(el('div', 'prac-row', 'Your sessions will be listed here after you save the form below.')); body.appendChild(dash); return; }
+    dash.appendChild(el('div', 'prac-row', 'You conduct ' + sess.length + (sess.length === 1 ? ' practice session' : ' practice sessions') + ' with ' + devs + ' approved ' + (devs === 1 ? 'devotee' : 'devotees') + ' in ' + seats + ' seats' + (me.waiting ? ' (' + me.waiting + ' waiting for the administrator\u2019s approval)' : '') + '.'));
+    sess.forEach(function(ps, si){
+      var sc = el('div', 'prac-card'); sc.style.marginTop = '12px';
+      sc.appendChild(el('h4', null, ps.course));
+      drow(sc, 'Days', ps.days); drow(sc, 'Time', ps.time);
+      drow(sc, 'Devotees', (ps.students || []).length + ' of ' + ps.seats + ' seats');
+      if(ps.waiting) drow(sc, 'Waiting for approval', ps.waiting);
+      drow(sc, 'Classes taken', ps.classesHeld);
+      if(ps.avgPct != null) drow(sc, 'Average attendance', ps.avgPct + '%');
+      drow(sc, 'Portions covered till date', ps.covered);
+      drow(sc, 'Last class', ps.lastDate ? shortDate(ps.lastDate) : '');
+      if(!(ps.roster || []).length) sc.appendChild(el('div', 'prac-row', 'No approved devotee yet.'));
+      else {
+        var ul = el('ul', 'prac-names');
+        ps.roster.forEach(function(r){ ul.appendChild(el('li', null, r.name + (r.total ? ': attended ' + r.present + ' of ' + r.total + ' (' + r.pct + '%)' : ': no class marked yet'))); });
+        sc.appendChild(ul);
+        var rc = (ps.classes || []).slice(0, 5);
+        if(rc.length){ sc.appendChild(el('div', 'prac-row', 'Recent classes:')); var cu = el('ul', 'prac-names');
+          rc.forEach(function(c){ cu.appendChild(el('li', null, shortDate(c.date) + ': chapter ' + c.chapter + ', shlokas ' + c.from + ' to ' + c.to + ' (' + c.presentKeys.length + ' of ' + ps.roster.length + ' present)')); }); sc.appendChild(cu); }
+        var mb = el('button', 'prac-btn', 'Mark attendance'); mb.type = 'button'; mb.setAttribute('aria-expanded', 'false');
+        var fm = attendForm(ps, si, sc);
+        mb.addEventListener('click', function(){ fm.hidden = !fm.hidden; mb.setAttribute('aria-expanded', String(!fm.hidden)); mb.textContent = fm.hidden ? 'Mark attendance' : 'Close'; });
+        sc.appendChild(mb); sc.appendChild(fm);
+      }
+      dash.appendChild(sc);
+    });
+    body.appendChild(dash);
+  }
   function render(){
     body.innerHTML = '';
+    if(flash){ var fl = el('div', 'class-msg', flash); fl.setAttribute('role', 'status'); body.appendChild(fl); flash = ''; }
     if(!data.eligible){
       body.appendChild(el('h3', 'prac-h', 'Choose your practice session'));
       body.appendChild(el('div', 'class-msg', 'Joining a practice session is for devotees registered in a course. Please register for a class in the "Join a Class in Zoom" section first.'));
@@ -4122,6 +4212,7 @@ const FIREBASE_CONFIG = {
         var waiting = c.state === 'pending';
         card.appendChild(el('span', 'prac-left' + (waiting ? ' few' : ''), waiting ? ('Waiting for the administrator\u2019s approval' + (who.id ? ' for ' + who.name : '')) : ('\u2713 ' + (who.id ? who.name + ' is' : 'You are') + ' approved for this session')));
         teacherHead(card, c); details(card, c);
+        if(!waiting){ var at = c.att || {}; drow(card, 'Your attendance', at.total ? at.pct + '% (' + at.present + ' of ' + at.total + ' classes)' : 'no class has been marked yet'); card.appendChild(el('div', 'prac-row', 'A 1-1 session can be chosen after ' + ((who.att && who.att.need) || 75) + '% attendance in the practice sessions.')); }
         if(waiting) card.appendChild(el('div', 'prac-row', 'Your seat is kept for you. The session link will appear here after the administrator approves.'));
         else { var a = el('a', 'prac-btn', 'Open the practice session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
           if(c.mid){ var rm = el('div', 'prac-row'); rm.appendChild(el('b', null, 'Meeting ID: ')); rm.appendChild(document.createTextNode(c.mid)); card.appendChild(rm); }
@@ -4192,6 +4283,7 @@ const FIREBASE_CONFIG = {
     } else if(me.status === 'rejected' || me.status === 'stopped'){
       body.appendChild(el('div', 'class-msg', 'Your practice session teacher request is not active now. Please contact the Sabha.'));
     } else {
+      buildDash(me);
       var pf = me.profile || {}, form = el('form', 'prac-form'); form.noValidate = true;
       form.appendChild(el('div', 'prac-row', me.complete ? 'Your session is shown to devotees. You can change the details below.' : 'Please fill in all the details. Your session is shown to devotees only after you save a complete card.'));
       /* photo: shrunk on this device to a small square, then saved straight away */
@@ -4322,17 +4414,6 @@ const FIREBASE_CONFIG = {
         act(sv, tmsg, { action: 'practicesave', sched: sched.map(function(x){ return { course: x.course, days: x.days, from: x.from, to: x.to, seats: x.seats }; }), langs: lsel, qual: fQ.value, prof: fP.value, link: fK.value.trim(), platform: fPl.value, mid: fPl.value === 'Zoom' ? fM.value : '', pass: fPl.value === 'Zoom' ? fW.value : '', note: fN.value });
       });
       body.appendChild(form);
-      if(me.waiting) body.appendChild(el('div', 'class-msg', me.waiting + (me.waiting === 1 ? ' devotee is' : ' devotees are') + ' waiting for the administrator\u2019s approval to join your sessions.'));
-      var bx2 = el('div', 'prac-card'); bx2.style.cssText = 'max-width:640px;margin-top:16px';
-      bx2.appendChild(el('h4', null, 'Approved devotees in your sessions'));
-      if(!(me.sessions || []).length) bx2.appendChild(el('div', 'prac-row', 'Your sessions will be listed here after you save.'));
-      (me.sessions || []).forEach(function(ps){
-        var st = ps.students || [];
-        bx2.appendChild(el('div', 'prac-row', ps.course + ' (' + ps.days + ', ' + ps.time + '): ' + st.length + ' of ' + ps.seats + ' seats'));
-        if(!st.length) bx2.appendChild(el('div', 'prac-row', 'No approved devotee yet.'));
-        else { var ul = el('ul', 'prac-names'); st.forEach(function(n){ ul.appendChild(el('li', null, n)); }); bx2.appendChild(ul); }
-      });
-      body.appendChild(bx2);
     }
   }
 
@@ -4410,7 +4491,9 @@ const FIREBASE_CONFIG = {
       }
       var who = people.filter(function(p){ return p.id === forPerson; })[0] || people[0];
       var err = el('div', 'prac-msg'); err.setAttribute('role', 'alert');
-      if(who && who.chosen){
+      if(who && !who.chosen && who.att && !who.att.ok){
+        body.appendChild(el('div', 'class-msg', (who.id ? who.name + ' needs' : 'You need') + ' at least ' + (data.minAttendance || 75) + '% attendance in the practice sessions to choose a 1-1 session. ' + (who.att.total ? 'Attendance so far: ' + who.att.pct + '% (' + who.att.present + ' of ' + who.att.total + ' classes).' : 'No practice class has been marked yet.')));
+      } else if(who && who.chosen){
         var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
         card.appendChild(el('span', 'prac-left', '\u2713 ' + (who.id ? who.name + ' has' : 'You have') + ' chosen this session'));
         teacherHead(card, c); details(card, c);
@@ -5148,6 +5231,55 @@ const FIREBASE_CONFIG = {
         var tRows = allRows.filter(function(r){ return r.kind !== 'join'; }), jRows = allRows.filter(function(r){ return r.kind === 'join'; });
         pGroup('Practice session teachers', tRows);
         if(jRows.length) pGroup('Devotees joining a practice session', jRows);
+        /* the order of the practice sessions, and the attendance report */
+        (function(){
+          function mk(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+          var sc = mk('div', 'ap-card'); sc.appendChild(mk('h3', null, 'Practice sessions: order and report'));
+          var sl = mk('label', null, 'Order in which devotees see the practice sessions'); sl.setAttribute('for', 'apSort'); sc.appendChild(sl);
+          var sel = document.createElement('select'); sel.id = 'apSort'; sel.style.cssText = 'display:block;max-width:100%;margin:4px 0 8px';
+          (pj.sortOptions || []).forEach(function(o){ var op = mk('option', null, o.label); op.value = o.id; if(o.id === pj.sort) op.selected = true; sel.appendChild(op); });
+          sc.appendChild(sel);
+          var sv = mk('button', 'ap-yes', 'Save order'); sv.type = 'button'; var sm2 = mk('span', null, ''); sm2.setAttribute('role', 'status'); sm2.style.marginLeft = '10px';
+          sv.addEventListener('click', function(){
+            sv.disabled = true; sm2.textContent = 'Please wait\u2026';
+            fetch(PAPI + '?action=practicesort&token=' + encodeURIComponent(t) + '&mode=' + encodeURIComponent(sel.value)).then(function(r){ return r.json(); })
+              .then(function(res){ sv.disabled = false; sm2.textContent = (res && res.ok) ? 'Saved. Devotees see this order now.' : ((res && res.error) || 'Sorry, it could not be saved.'); })
+              .catch(function(){ sv.disabled = false; sm2.textContent = 'Sorry, it could not be saved. Please try again.'; });
+          });
+          sc.appendChild(sv); sc.appendChild(sm2);
+          sc.appendChild(mk('div', null, '')).style.height = '12px';
+          var rb = mk('button', 'ap-yes', 'Open the practice report'); rb.type = 'button'; sc.appendChild(rb);
+          var out = mk('div', null, ''); out.style.marginTop = '12px'; out.setAttribute('aria-live', 'polite'); sc.appendChild(out);
+          rb.addEventListener('click', function(){
+            rb.disabled = true; out.textContent = 'Preparing the report\u2026';
+            fetch(PAPI + '?action=practicereport&token=' + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(rep){
+              rb.disabled = false; out.textContent = '';
+              if(!rep || !rep.ok){ out.textContent = (rep && rep.error) || 'The report could not be made right now.'; return; }
+              out.appendChild(mk('div', null, 'Report made on ' + rep.generated + '. The Google Sheet tabs \u201cPractice Report\u201d and \u201cPractice Portions\u201d were updated too.'));
+              if(!(rep.sessions || []).length) out.appendChild(mk('p', null, 'No practice session is running yet.'));
+              (rep.sessions || []).forEach(function(s){
+                var d = document.createElement('details'); d.style.margin = '8px 0';
+                d.appendChild(mk('summary', null, s.course + ' \u00B7 ' + s.teacher + ': ' + s.enrolled + (s.enrolled === 1 ? ' devotee' : ' devotees') + ', ' + s.classesHeld + (s.classesHeld === 1 ? ' class' : ' classes') + (s.avgPct != null ? ', average attendance ' + s.avgPct + '%' : '')));
+                d.appendChild(mk('div', null, s.days + ' \u00B7 ' + s.time + ' \u00B7 ' + s.seats + ' seats' + (s.waiting ? ' \u00B7 ' + s.waiting + ' waiting' : '')));
+                d.appendChild(mk('div', null, 'Portions covered till date: ' + (s.covered || 'none yet') + (s.lastDate ? ' (last class ' + s.lastDate + ')' : '')));
+                if(s.devotees.length){
+                  var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;margin-top:6px;width:100%';
+                  var th = document.createElement('tr'); ['Devotee', 'Attended', '%', rep.minAttendance + '% met in all practice sessions'].forEach(function(h){ var c = mk('th', null, h); c.scope = 'col'; c.style.cssText = 'text-align:left;padding:3px 6px;border-bottom:1px solid #ccc'; th.appendChild(c); }); tb.appendChild(th);
+                  s.devotees.forEach(function(v){ var tr = document.createElement('tr');
+                    [v.name, v.total ? v.present + ' of ' + v.total : '-', v.pct == null ? '-' : v.pct + '%', v.overallPct == null ? '-' : (v.met ? 'Yes' : 'No')].forEach(function(x){ var c = mk('td', null, x); c.style.cssText = 'padding:3px 6px;border-bottom:1px solid #eee'; tr.appendChild(c); }); tb.appendChild(tr); });
+                  d.appendChild(tb);
+                }
+                out.appendChild(d);
+              });
+              if((rep.portions || []).length){
+                var pd = document.createElement('details'); pd.appendChild(mk('summary', null, 'Classes taken (latest ' + rep.portions.length + ')')); var pu = document.createElement('ul');
+                rep.portions.forEach(function(p){ pu.appendChild(mk('li', null, p.date + ' \u00B7 ' + p.course + ' \u00B7 ' + p.teacher + ': chapter ' + p.chapter + ', shlokas ' + p.from + ' to ' + p.to + ' (' + p.present + ' of ' + p.total + ' present)')); });
+                pd.appendChild(pu); out.appendChild(pd);
+              }
+            }).catch(function(){ rb.disabled = false; out.textContent = 'The report could not be made right now. Please try again.'; });
+          });
+          apList.appendChild(sc);
+        })();
       }
     }catch(e){}
     /* 1-1 session teachers: approved here by the main administrator */
