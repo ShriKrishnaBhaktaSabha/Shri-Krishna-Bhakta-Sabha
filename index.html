@@ -5255,27 +5255,45 @@ const FIREBASE_CONFIG = {
             fetch(PAPI + '?action=practicereport&token=' + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(rep){
               rb.disabled = false; out.textContent = '';
               if(!rep || !rep.ok){ out.textContent = (rep && rep.error) || 'The report could not be made right now.'; return; }
-              out.appendChild(mk('div', null, 'Report made on ' + rep.generated + '. The Google Sheet tabs \u201cPractice Report\u201d and \u201cPractice Portions\u201d were updated too.'));
-              if(!(rep.sessions || []).length) out.appendChild(mk('p', null, 'No practice session is running yet.'));
-              (rep.sessions || []).forEach(function(s){
-                var d = document.createElement('details'); d.style.margin = '8px 0';
-                d.appendChild(mk('summary', null, s.course + ' \u00B7 ' + s.teacher + ': ' + s.enrolled + (s.enrolled === 1 ? ' devotee' : ' devotees') + ', ' + s.classesHeld + (s.classesHeld === 1 ? ' class' : ' classes') + (s.avgPct != null ? ', average attendance ' + s.avgPct + '%' : '')));
-                d.appendChild(mk('div', null, s.days + ' \u00B7 ' + s.time + ' \u00B7 ' + s.seats + ' seats' + (s.waiting ? ' \u00B7 ' + s.waiting + ' waiting' : '')));
-                d.appendChild(mk('div', null, 'Portions covered till date: ' + (s.covered || 'none yet') + (s.lastDate ? ' (last class ' + s.lastDate + ')' : '')));
-                if(s.devotees.length){
-                  var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;margin-top:6px;width:100%';
-                  var th = document.createElement('tr'); ['Devotee', 'Attended', '%', rep.minAttendance + '% met in all practice sessions'].forEach(function(h){ var c = mk('th', null, h); c.scope = 'col'; c.style.cssText = 'text-align:left;padding:3px 6px;border-bottom:1px solid #ccc'; th.appendChild(c); }); tb.appendChild(th);
-                  s.devotees.forEach(function(v){ var tr = document.createElement('tr');
-                    [v.name, v.total ? v.present + ' of ' + v.total : '-', v.pct == null ? '-' : v.pct + '%', v.overallPct == null ? '-' : (v.met ? 'Yes' : 'No')].forEach(function(x){ var c = mk('td', null, x); c.style.cssText = 'padding:3px 6px;border-bottom:1px solid #eee'; tr.appendChild(c); }); tb.appendChild(tr); });
-                  d.appendChild(tb);
-                }
-                out.appendChild(d);
-              });
-              if((rep.portions || []).length){
-                var pd = document.createElement('details'); pd.appendChild(mk('summary', null, 'Classes taken (latest ' + rep.portions.length + ')')); var pu = document.createElement('ul');
-                rep.portions.forEach(function(p){ pu.appendChild(mk('li', null, p.date + ' \u00B7 ' + p.course + ' \u00B7 ' + p.teacher + ': chapter ' + p.chapter + ', shlokas ' + p.from + ' to ' + p.to + ' (' + p.present + ' of ' + p.total + ' present)')); });
-                pd.appendChild(pu); out.appendChild(pd);
+              out.appendChild(mk('div', null, 'Report made on ' + rep.generated + '. The Google Sheet tabs \u201cPractice Report\u201d and \u201cPractice Portions\u201d were updated too. You can also open them in the Google Sheet.'));
+              var st = rep.sessions || [], body2 = mk('div', null, ''), onlyD = true;
+              function tbl(head, rows){
+                var w = mk('div'); w.style.cssText = 'overflow-x:auto;margin:6px 0 14px'; var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;width:100%;font-size:.92rem';
+                var h = document.createElement('tr'); head.forEach(function(x){ var c = mk('th', null, x); c.scope = 'col'; c.style.cssText = 'text-align:left;padding:5px 8px;border-bottom:2px solid #C99A2E;white-space:nowrap;background:#FBF8F1'; h.appendChild(c); }); tb.appendChild(h);
+                rows.forEach(function(r){ var tr = document.createElement('tr'); r.forEach(function(x){ var c = mk('td', null, x == null ? '' : String(x)); c.style.cssText = 'padding:5px 8px;border-bottom:1px solid #eee;vertical-align:top'; tr.appendChild(c); }); tb.appendChild(tr); });
+                if(!rows.length){ var tr0 = document.createElement('tr'); var c0 = mk('td', null, 'Nothing to show yet.'); c0.colSpan = head.length; c0.style.padding = '8px'; tr0.appendChild(c0); tb.appendChild(tr0); }
+                w.appendChild(tb); return w;
               }
+              function csvCell(x){ var s = x == null ? '' : String(x); if(/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
+              function dl(label, file, head, rows){
+                var b = mk('button', 'ap-no', label); b.type = 'button'; b.style.margin = '0 0 6px';
+                b.addEventListener('click', function(){
+                  var txt = '\uFEFF' + [head].concat(rows).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+                  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = file; document.body.appendChild(a); a.click();
+                  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+                });
+                return b;
+              }
+              function draw(){
+                body2.textContent = '';
+                var ss = st.filter(function(s){ return !onlyD || s.enrolled > 0 || s.classesHeld > 0; });
+                var h1 = ['Course', 'Teacher', 'Days', 'Time', 'Seats', 'Devotees', 'Waiting', 'Classes taken', 'Average attendance', 'Last class', 'Portions covered till date'];
+                var r1 = ss.map(function(s){ return [s.course, s.teacher, s.days, s.time, s.seats, s.enrolled, s.waiting || 0, s.classesHeld, s.avgPct == null ? '' : s.avgPct + '%', s.lastDate, s.covered]; });
+                body2.appendChild(mk('h4', null, 'Practice sessions (' + r1.length + ')')); body2.appendChild(dl('Download as CSV', 'practice-sessions.csv', h1, r1)); body2.appendChild(tbl(h1, r1));
+                var h2 = ['Course', 'Teacher', 'Devotee', 'Classes marked', 'Attended', 'Attendance %', rep.minAttendance + '% met in all practice sessions?', 'Last attended'], r2 = [], r2c = [];
+                st.forEach(function(s){ s.devotees.forEach(function(v){
+                  var core = [s.course, s.teacher, v.name, v.total, v.present, v.pct == null ? '' : v.pct + '%', v.overallPct == null ? '' : (v.met ? 'Yes' : 'No'), v.last];
+                  r2.push(core); r2c.push(core.slice(0, 3).concat([v.contact || ''], core.slice(3)));
+                }); });
+                body2.appendChild(mk('h4', null, 'Devotees and their attendance (' + r2.length + ')'));
+                body2.appendChild(dl('Download as CSV', 'practice-attendance.csv', h2.slice(0, 3).concat(['Mobile / email'], h2.slice(3)), r2c)); body2.appendChild(tbl(h2, r2));
+                var h3 = ['Date', 'Course', 'Teacher', 'Chapter', 'Shloka from', 'Shloka to', 'Present', 'Devotees marked', 'Note'];
+                var r3 = (rep.portions || []).map(function(p){ return [p.date, p.course, p.teacher, p.chapter, p.from, p.to, p.present, p.total, p.note || '']; });
+                body2.appendChild(mk('h4', null, 'Classes taken and portions (latest ' + r3.length + ')')); body2.appendChild(dl('Download as CSV', 'practice-classes.csv', h3, r3)); body2.appendChild(tbl(h3, r3));
+              }
+              var cl = mk('label'); cl.style.cssText = 'display:block;margin:8px 0'; var ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = true; cl.appendChild(ck); cl.appendChild(document.createTextNode(' Show only the sessions that have devotees or classes'));
+              ck.addEventListener('change', function(){ onlyD = ck.checked; draw(); });
+              out.appendChild(cl); out.appendChild(body2); draw();
             }).catch(function(){ rb.disabled = false; out.textContent = 'The report could not be made right now. Please try again.'; });
           });
           apList.appendChild(sc);
