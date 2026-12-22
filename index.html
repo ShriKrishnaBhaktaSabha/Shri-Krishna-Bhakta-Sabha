@@ -791,6 +791,7 @@ function skbsMobileVariants(d){
   .class-fam button{padding:6px 12px; min-height:38px; border-radius:8px; font:inherit; font-size:.92rem; cursor:pointer;}
   .class-fam .cf-reg{background:#0F5C55; color:#fff; border:none; font-weight:700;} .class-fam .cf-leave{background:transparent; border:1px solid rgba(139,38,53,.6); color:#8B2635;}
   .cal-band{padding:22px 16px 6px;} .cal-band[hidden]{display:none;}
+  .cal-empty{margin:8px 0 14px; color:#444; font-style:italic;} .cal-empty[hidden]{display:none;}
   .cal-wrap{max-width:820px; margin:0 auto;}
   .cal-wrap h2{margin:0 0 6px; font-size:clamp(1.5rem,3vw,2rem); color:#141F3D;}
   .cal-sub{margin:0 0 14px; color:#5A5648;}
@@ -1010,11 +1011,12 @@ function skbsMobileVariants(d){
       <div class="live-grid" id="liveGrid"></div>
     </div>
   </section>
-  <section class="cal-band" id="calendar" hidden aria-labelledby="calTitle">
+  <section class="cal-band" id="calendar" aria-labelledby="calTitle">
     <div class="cal-wrap">
       <h2 id="calTitle">Sabha calendar</h2>
       <p class="cal-sub">Coming events and special days. Tap “Add to my calendar” to get a reminder on your phone.</p>
       <ul class="cal-list" id="calList"></ul>
+      <p class="cal-empty" id="calEmpty">Checking for coming events…</p>
       <p class="cal-more" id="calMore" hidden><button type="button" class="rp-btn" id="calMoreBtn">Show all events</button></p>
     </div>
   </section>
@@ -4928,7 +4930,9 @@ const FIREBASE_CONFIG = {
     var today = nowIst();
     calItems = (items || []).filter(function(e){ return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || '') && e.title && e.date >= today; });
     calList.innerHTML = '';
-    if(!calItems.length){ calSec.hidden = true; return; }
+    var calEmpty = document.getElementById('calEmpty');
+    if(!calItems.length){ calEmpty.textContent = 'No events are announced right now. Please check back soon.'; calEmpty.hidden = false; calMore.hidden = true; return; }      /* the menu link must always lead somewhere */
+    calEmpty.hidden = true;
     var show = calAll ? calItems : calItems.slice(0, 4);
     show.forEach(function(e){
       var li = document.createElement('li'); li.className = 'cal-item';
@@ -4962,7 +4966,8 @@ const FIREBASE_CONFIG = {
   try{ var oldCal = JSON.parse(localStorage.getItem('skbsEvents') || 'null'); if(oldCal) paintCal(oldCal); }catch(e){}
   fetch(API + '?action=events').then(function(r){ return r.json(); }).then(function(j){
     if(j && j.ok){ paintCal(j.events); try{ localStorage.setItem('skbsEvents', JSON.stringify(j.events)); }catch(e){} }
-  }).catch(function(){});
+    else if(!calItems.length) paintCal([]);
+  }).catch(function(){ if(!calItems.length) paintCal([]); });
 
   /* ---- how to join (only for visitors who are not logged in) ---- */
   var hj = document.getElementById('howJoin');
