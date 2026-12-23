@@ -314,6 +314,9 @@
   @media (max-width:520px){ .teach-photo{float:none; display:block; margin:0 auto 14px;} }
   .teach-card h3{margin:0 0 12px; color:#141F3D; font-size:1.4rem; line-height:1.3;}
   .teach-courses{display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:0 0 14px; padding:0;}
+  .teach-courses li[hidden]{display:none;}
+  .teach-courses .tc-more{background:#fff; border:1.5px dashed #6B1E2B; color:#6B1E2B; border-radius:999px; padding:3px 12px; font:inherit; font-size:0.95rem; font-weight:700; cursor:pointer; min-height:34px;}
+  .teach-courses .tc-more:focus-visible{outline:3px solid #0F5C55; outline-offset:2px;}
   .teach-courses li{background:#fff; border:1.5px solid #0F5C55; color:#0F5C55; border-radius:999px; padding:3px 12px; font-size:0.95rem; font-weight:700;}
   .teach-card p{margin:0 0 12px;}
   .teach-card .teach-quote{margin:0; font-style:italic; color:#141F3D; font-weight:600;}
@@ -3204,6 +3207,21 @@ const FIREBASE_CONFIG = {
 </script>
 
 
+<script>
+(function(){
+  var SHOW = 2;
+  document.querySelectorAll('.teach-card .teach-courses').forEach(function(ul){
+    var li = Array.prototype.slice.call(ul.children);
+    if(li.length <= SHOW + 1) return;
+    var extra = li.slice(SHOW), open = false;
+    var item = document.createElement('li'); item.style.cssText = 'background:none;border:0;padding:0;';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'tc-more'; item.appendChild(b); ul.appendChild(item);
+    function paint(){ extra.forEach(function(x){ x.hidden = !open; }); b.textContent = open ? 'Show fewer' : '+' + extra.length + ' more'; b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.setAttribute('aria-label', open ? 'Show fewer classes' : 'Show ' + extra.length + ' more classes'); }
+    b.addEventListener('click', function(){ open = !open; paint(); });
+    paint();
+  });
+})();
+</script>
 <script>
 (function(){
   var btn = document.getElementById('contactBtn');
