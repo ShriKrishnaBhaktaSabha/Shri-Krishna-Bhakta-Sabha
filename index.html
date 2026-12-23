@@ -1310,8 +1310,8 @@ function skbsMobileVariants(d){
       </article>
 
       <article class="teach-card">
-        <img class="teach-photo" src="images/teacher-8.jpg" loading="lazy" decoding="async" width="150" height="150" alt="Smt. Sharadaprasad Bhagini">
-        <h3>Smt. Sharadaprasad Bhagini</h3>
+        <img class="teach-photo" src="images/teacher-8.jpg" loading="lazy" decoding="async" width="150" height="150" alt="Smt. Sharadaprasad">
+        <h3>Smt. Sharadaprasad</h3>
         <ul class="teach-courses" aria-label="Courses she teaches">
           <li>Soundarya Lahari</li>
           <li>Sanskrit</li>
@@ -3509,7 +3509,7 @@ const FIREBASE_CONFIG = {
       when.textContent = [/^\d/.test(c.time) ? c.time + ' IST' : c.time, c.teacher === '-' ? '' : c.teacher].filter(Boolean).join(' \u00B7 ');
       info.appendChild(when); row.appendChild(info);
       var go = document.createElement('a'); go.className = 'today-join';
-      if(c.link){ go.href = c.link; go.target = '_blank'; go.rel = 'noopener'; go.textContent = 'Join'; }
+      if(c.link){ go.href = c.link; go.target = '_blank'; go.rel = 'noopener'; go.textContent = 'Join'; try{ window.skbsZoomAsk(go, c); }catch(e){} }
       else { go.href = '#classes'; go.textContent = 'Details'; }
       go.setAttribute('aria-label', go.textContent + ' ' + c.name);
       row.appendChild(go); list.appendChild(row);
@@ -3553,7 +3553,7 @@ const FIREBASE_CONFIG = {
     var tm = /^\d/.test(best.c.time || '') ? best.c.time + ' IST' : (best.c.time || '');
     document.getElementById('nextWhen').textContent = dayTxt + (tm ? ', ' + tm : '') + left;
     var go = document.getElementById('nextGo');
-    if(best.c.link){ go.href = best.c.link; go.target = '_blank'; go.rel = 'noopener'; go.textContent = 'Join'; }
+    if(best.c.link){ go.href = best.c.link; go.target = '_blank'; go.rel = 'noopener'; go.textContent = 'Join'; try{ window.skbsZoomAsk(go, best.c); }catch(e){} }
     else { go.href = '#classes'; go.removeAttribute('target'); go.textContent = 'Details'; }
     go.setAttribute('aria-label', go.textContent + ' ' + best.c.name);
     band.hidden = false;
@@ -3731,6 +3731,7 @@ const FIREBASE_CONFIG = {
         a.href = c.link; a.target = '_blank'; a.rel = 'noopener';
         a.innerHTML = VIDEO_ICON + '<span>Join in Zoom</span>';
         a.setAttribute('aria-label', 'Join ' + c.name + ' in Zoom');
+        try{ window.skbsZoomAsk(a, c); }catch(e){}
         card.appendChild(a);
       } else if(!c.mid){
         var hint = document.createElement('div');
@@ -4171,9 +4172,49 @@ const FIREBASE_CONFIG = {
     }
     var isGita = /bhagavad\s*gita/i.test(ps.course);
     var fD = fld('pracAD' + si, 'Date of the class', 'date', todayIST(), { max: todayIST() });
-    var fC = fld('pracAC' + si, 'Chapter taught' + (isGita ? ' (1 to 18)' : ''), 'number', '', { min: '1', max: isGita ? '18' : '200', step: '1', inputmode: 'numeric' });
-    var fF = fld('pracAF' + si, 'Shlokas taught: from shloka number', 'number', '', { min: '1', step: '1', inputmode: 'numeric' });
-    var fT = fld('pracAT' + si, 'Shlokas taught: to shloka number', 'number', '', { min: '1', step: '1', inputmode: 'numeric' });
+    /* what was taught: one or more portions (a chapter with its shlokas, or Dhyana Shloka, Gita Mahatmyam, Gita Arathi, Revision) */
+    var SHL = [47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78];
+    var gpo = el('fieldset', 'prac-fs'); gpo.appendChild(el('legend', null, 'What was taught in this class'));
+    var pHost = el('div'), plist = [], pn = 0; gpo.appendChild(pHost); fm.appendChild(gpo);
+    function numBox(box, id, label, hint){
+      var w = el('div'); var l = el('label', null, label); l.setAttribute('for', id); w.appendChild(l);
+      var i = el('input'); i.id = id; i.type = 'number'; i.min = '1'; i.step = '1'; i.setAttribute('inputmode', 'numeric'); w.appendChild(i); box.appendChild(w); return i;
+    }
+    function addPortion(pr){
+      var n = ++pn, box = el('div'); box.style.cssText = 'border:1.5px solid #D8C79B;border-radius:10px;padding:10px 12px;margin:10px 0;background:#fff;';
+      var title = el('div'); title.style.fontWeight = '700'; box.appendChild(title);
+      var sl = el('label', null, isGita ? 'Chapter or item taught' : 'Taught'); sl.setAttribute('for', 'pracAS' + si + '_' + n); box.appendChild(sl);
+      var sel = el('select'); sel.id = 'pracAS' + si + '_' + n; sel.style.maxWidth = '100%';
+      function opt(v, t){ var o = el('option', null, t); o.value = v; sel.appendChild(o); }
+      opt('', 'Choose\u2026');
+      if(isGita){ opt('T:Dhyana Shloka', 'Dhyana Shloka'); opt('T:Gita Mahatmyam', 'Gita Mahatmyam'); for(var c = 1; c <= 18; c++) opt('C:' + c, 'Chapter ' + c); opt('T:Gita Arathi', 'Gita Arathi'); opt('T:Revision', 'Revision'); }
+      else { opt('C:', 'A chapter (type the number)'); opt('T:Revision', 'Revision'); }
+      box.appendChild(sel);
+      var cw = el('div'), cn = null; if(!isGita){ cn = numBox(cw, 'pracAN' + si + '_' + n, 'Chapter number'); cn.max = '200'; box.appendChild(cw); }
+      var rng = el('div'); rng.style.cssText = 'display:flex;gap:12px;flex-wrap:wrap;'; var f1 = numBox(rng, 'pracAF' + si + '_' + n, 'Shlokas taught: from shloka number'), f2 = numBox(rng, 'pracAT' + si + '_' + n, 'Shlokas taught: to shloka number');
+      Array.prototype.forEach.call(rng.children, function(x){ x.style.flex = '1 1 140px'; x.style.minWidth = '0'; });
+      var hint = el('div', 'prac-hint'); hint.style.cssText = 'font-size:.9rem;color:#5A5648;margin:2px 0 6px;'; box.appendChild(rng); box.appendChild(hint);
+      var er = el('div', 'prac-err'); er.setAttribute('role', 'alert'); box.appendChild(er); errs.push(er);
+      var rm = el('button', 'prac-btn alt', 'Remove this portion'); rm.type = 'button'; box.appendChild(rm);
+      var item = { box: box, title: title, sel: sel, cn: cn, f: f1, t: f2, er: er, rm: rm, cw: cw, rng: rng, hint: hint };
+      function chap(){ return sel.value.indexOf('C:') === 0 ? (isGita ? +sel.value.slice(2) : +(cn && cn.value)) : 0; }
+      item.chap = chap;
+      function sync(){
+        var isC = sel.value.indexOf('C:') === 0; rng.hidden = !isC; if(cw) cw.hidden = !(isC && !isGita);
+        var mx = isGita && isC ? SHL[chap() - 1] : 0; f1.max = f2.max = mx ? String(mx) : '';
+        hint.textContent = mx ? 'Chapter ' + chap() + ' has ' + mx + ' shlokas.' : ''; hint.hidden = !mx;
+      }
+      sel.addEventListener('change', sync); if(cn) cn.addEventListener('input', sync);
+      rm.addEventListener('click', function(){ plist.splice(plist.indexOf(item), 1); pHost.removeChild(box); renum(); });
+      if(pr){
+        if(pr.topic) sel.value = 'T:' + pr.topic; else if(isGita) sel.value = 'C:' + pr.chapter; else { sel.value = 'C:'; if(cn) cn.value = pr.chapter; }
+        if(!pr.topic){ f1.value = pr.from; f2.value = pr.to; }
+      }
+      sync(); plist.push(item); pHost.appendChild(box); renum();
+    }
+    function renum(){ plist.forEach(function(x, i){ x.title.textContent = plist.length > 1 ? 'Portion ' + (i + 1) : ''; x.title.hidden = plist.length < 2; x.rm.hidden = plist.length < 2; }); }
+    addPortion(null);
+    var addB = el('button', 'prac-btn alt', '+ Add another portion (for example, the next chapter)'); addB.type = 'button'; addB.addEventListener('click', function(){ addPortion(null); }); gpo.appendChild(addB);
     var fN = fld('pracAN' + si, 'Note for this class', 'text', '', { maxlength: '150' });
     var gp = el('fieldset', 'prac-fs'); gp.appendChild(el('legend', null, 'Tick the devotees who were present'));
     var all = el('label', 'prac-chk'); var allc = el('input'); allc.type = 'checkbox'; allc.checked = true; all.appendChild(allc); all.appendChild(document.createTextNode(' All devotees')); gp.appendChild(all);
@@ -4185,7 +4226,9 @@ const FIREBASE_CONFIG = {
     function prefill(){
       var old = (ps.classes || []).filter(function(c){ return c.date === fD.value; })[0];
       if(!old) return;
-      fC.value = old.chapter; fF.value = old.from; fT.value = old.to; fN.value = old.note || '';
+      pHost.innerHTML = ''; plist.length = 0;
+      var op = (old.portions && old.portions.length) ? old.portions : [{ topic: '', chapter: old.chapter, from: old.from, to: old.to }]; op.forEach(addPortion);
+      fN.value = old.note || '';
       boxes.forEach(function(c){ c.checked = old.presentKeys.indexOf(c.value) >= 0; }); allc.checked = boxes.every(function(x){ return x.checked; });
     }
     fD.addEventListener('change', prefill);
@@ -4198,14 +4241,25 @@ const FIREBASE_CONFIG = {
       var today = todayIST();
       if(!/^\d{4}-\d\d-\d\d$/.test(fD.value)) bad(fD, 'Please choose the date of the class.');
       else if(fD.value > today) bad(fD, 'Attendance cannot be marked for a day that has not come yet.');
-      var ch = +fC.value, fr = +fF.value, to = +fT.value;
-      if(!/^\d{1,3}$/.test(fC.value) || ch < 1 || ch > (isGita ? 18 : 200)) bad(fC, isGita ? 'Please type the chapter, a number from 1 to 18.' : 'Please type the chapter number.');
-      if(!/^\d{1,4}$/.test(fF.value) || fr < 1) bad(fF, 'Please type the first shloka taught.');
-      if(!/^\d{1,4}$/.test(fT.value) || to < 1) bad(fT, 'Please type the last shloka taught.');
-      else if(/^\d{1,4}$/.test(fF.value) && to < fr) bad(fT, 'The last shloka cannot be less than the first.');
+      var portions = [], said = [];
+      plist.forEach(function(it, i){
+        var lab = plist.length > 1 ? 'Portion ' + (i + 1) + ': ' : '', v = it.sel.value;
+        function badP(inp, msg){ if(!it.er.textContent) it.er.textContent = lab + msg; inp.setAttribute('aria-invalid', 'true'); if(!first) first = inp; }
+        if(!v){ badP(it.sel, 'please choose what was taught.'); return; }
+        if(v.indexOf('T:') === 0){ portions.push({ topic: v.slice(2) }); said.push(v.slice(2)); return; }
+        var ch = it.chap(), mx = isGita ? SHL[ch - 1] : 9999;
+        if(!isGita && (!/^\d{1,3}$/.test(it.cn.value) || ch < 1 || ch > 200)){ badP(it.cn, 'please type the chapter number.'); return; }
+        var fr = +it.f.value, to = +it.t.value;
+        if(!/^\d{1,4}$/.test(it.f.value) || fr < 1){ badP(it.f, 'please type the first shloka taught.'); return; }
+        if(fr > mx){ badP(it.f, 'Chapter ' + ch + ' has only ' + mx + ' shlokas. The first shloka must be from 1 to ' + mx + '.'); return; }
+        if(!/^\d{1,4}$/.test(it.t.value) || to < 1){ badP(it.t, 'please type the last shloka taught.'); return; }
+        if(to < fr){ badP(it.t, 'the last shloka cannot be less than the first.'); return; }
+        if(to > mx){ badP(it.t, 'Chapter ' + ch + ' has only ' + mx + ' shlokas. The last shloka must be from ' + fr + ' to ' + mx + '.'); return; }
+        portions.push({ chapter: String(ch), from: String(fr), to: String(to) }); said.push('chapter ' + ch + ', shlokas ' + fr + ' to ' + to);
+      });
       if(first){ m.textContent = 'Please correct the points marked above.'; m.className = 'prac-msg err'; first.focus(); return; }
-      flash = 'Attendance saved for ' + ps.course + ', ' + shortDate(fD.value) + ': chapter ' + ch + ', shlokas ' + fr + ' to ' + to + '.';
-      act(sb, m, { action: 'practiceattend', session: ps.sid, date: fD.value, chapter: String(ch), from: String(fr), to: String(to), note: fN.value,
+      flash = 'Attendance saved for ' + ps.course + ', ' + shortDate(fD.value) + ': ' + said.join('; ') + '.';
+      act(sb, m, { action: 'practiceattend', session: ps.sid, date: fD.value, portions: portions, note: fN.value,
         present: boxes.filter(function(c){ return c.checked; }).map(function(c){ return c.value; }) });
     });
     return fm;
@@ -4233,7 +4287,7 @@ const FIREBASE_CONFIG = {
         sc.appendChild(ul);
         var rc = (ps.classes || []).slice(0, 5);
         if(rc.length){ sc.appendChild(el('div', 'prac-row', 'Recent classes:')); var cu = el('ul', 'prac-names');
-          rc.forEach(function(c){ cu.appendChild(el('li', null, shortDate(c.date) + ': chapter ' + c.chapter + ', shlokas ' + c.from + ' to ' + c.to + ' (' + c.presentKeys.length + ' of ' + ps.roster.length + ' present)')); }); sc.appendChild(cu); }
+          rc.forEach(function(c){ cu.appendChild(el('li', null, shortDate(c.date) + ': ' + (c.text || ('Chapter ' + c.chapter + ': ' + c.from + '\u2013' + c.to)) + ' (' + c.presentKeys.length + ' of ' + ps.roster.length + ' present)')); }); sc.appendChild(cu); }
         var mb = el('button', 'prac-btn', 'Mark attendance'); mb.type = 'button'; mb.setAttribute('aria-expanded', 'false');
         var fm = attendForm(ps, si, sc);
         mb.addEventListener('click', function(){ fm.hidden = !fm.hidden; mb.setAttribute('aria-expanded', String(!fm.hidden)); mb.textContent = fm.hidden ? 'Mark attendance' : 'Close'; });
@@ -5290,7 +5344,7 @@ const FIREBASE_CONFIG = {
     try{
       var PAPI = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
       var pr = await fetch(PAPI + '?action=practiceapprovals&token=' + encodeURIComponent(t)), pj = await pr.json();
-      if(pj && pj.ok && pj.approver){
+      if(pj && pj.ok && (pj.approver || pj.reporter)){
         apBox.hidden = false;
         var allRows = pj.rows || [];
         function pGroup(title, rows){
@@ -5316,12 +5370,13 @@ const FIREBASE_CONFIG = {
           apList.appendChild(pc);
         }
         var tRows = allRows.filter(function(r){ return r.kind !== 'join'; }), jRows = allRows.filter(function(r){ return r.kind === 'join'; });
-        pGroup('Practice session teachers', tRows);
-        if(jRows.length) pGroup('Devotees joining a practice session', jRows);
+        if(pj.approver){ pGroup('Practice session teachers', tRows);
+        if(jRows.length) pGroup('Devotees joining a practice session', jRows); }
         /* the order of the practice sessions, and the attendance report */
         (function(){
           function mk(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
-          var sc = mk('div', 'ap-card'); sc.appendChild(mk('h3', null, 'Practice sessions: order and report'));
+          var sc = mk('div', 'ap-card'); sc.appendChild(mk('h3', null, pj.approver ? 'Practice sessions: order and report' : 'Practice session reports'));
+          if(pj.approver){
           var sl = mk('label', null, 'Order in which devotees see the practice sessions'); sl.setAttribute('for', 'apSort'); sc.appendChild(sl);
           var sel = document.createElement('select'); sel.id = 'apSort'; sel.style.cssText = 'display:block;max-width:100%;margin:4px 0 8px';
           (pj.sortOptions || []).forEach(function(o){ var op = mk('option', null, o.label); op.value = o.id; if(o.id === pj.sort) op.selected = true; sel.appendChild(op); });
@@ -5335,54 +5390,87 @@ const FIREBASE_CONFIG = {
           });
           sc.appendChild(sv); sc.appendChild(sm2);
           sc.appendChild(mk('div', null, '')).style.height = '12px';
+          }
           var rb = mk('button', 'ap-yes', 'Open the practice report'); rb.type = 'button'; sc.appendChild(rb);
           var out = mk('div', null, ''); out.style.marginTop = '12px'; out.setAttribute('aria-live', 'polite'); sc.appendChild(out);
-          rb.addEventListener('click', function(){
-            rb.disabled = true; out.textContent = 'Preparing the report\u2026';
-            fetch(PAPI + '?action=practicereport&token=' + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(rep){
-              rb.disabled = false; out.textContent = '';
-              if(!rep || !rep.ok){ out.textContent = (rep && rep.error) || 'The report could not be made right now.'; return; }
-              out.appendChild(mk('div', null, 'Report made on ' + rep.generated + '. The Google Sheet tabs \u201cPractice Report\u201d and \u201cPractice Portions\u201d were updated too. You can also open them in the Google Sheet.'));
-              var st = rep.sessions || [], body2 = mk('div', null, ''), onlyD = true;
-              function tbl(head, rows){
-                var w = mk('div'); w.style.cssText = 'overflow-x:auto;margin:6px 0 14px'; var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;width:100%;font-size:.92rem';
-                var h = document.createElement('tr'); head.forEach(function(x){ var c = mk('th', null, x); c.scope = 'col'; c.style.cssText = 'text-align:left;padding:5px 8px;border-bottom:2px solid #C99A2E;white-space:nowrap;background:#FBF8F1'; h.appendChild(c); }); tb.appendChild(h);
-                rows.forEach(function(r){ var tr = document.createElement('tr'); r.forEach(function(x){ var c = mk('td', null, x == null ? '' : String(x)); c.style.cssText = 'padding:5px 8px;border-bottom:1px solid #eee;vertical-align:top'; tr.appendChild(c); }); tb.appendChild(tr); });
-                if(!rows.length){ var tr0 = document.createElement('tr'); var c0 = mk('td', null, 'Nothing to show yet.'); c0.colSpan = head.length; c0.style.padding = '8px'; tr0.appendChild(c0); tb.appendChild(tr0); }
-                w.appendChild(tb); return w;
-              }
-              function csvCell(x){ var s = x == null ? '' : String(x); if(/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
-              function dl(label, file, head, rows){
-                var b = mk('button', 'ap-no', label); b.type = 'button'; b.style.margin = '0 0 6px';
-                b.addEventListener('click', function(){
-                  var txt = '\uFEFF' + [head].concat(rows).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
-                  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = file; document.body.appendChild(a); a.click();
-                  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
-                });
-                return b;
-              }
-              function draw(){
-                body2.textContent = '';
-                var ss = st.filter(function(s){ return !onlyD || s.enrolled > 0 || s.classesHeld > 0; });
-                var h1 = ['Course', 'Teacher', 'Days', 'Time', 'Seats', 'Devotees', 'Waiting', 'Classes taken', 'Average attendance', 'Last class', 'Portions covered till date'];
-                var r1 = ss.map(function(s){ return [s.course, s.teacher, s.days, s.time, s.seats, s.enrolled, s.waiting || 0, s.classesHeld, s.avgPct == null ? '' : s.avgPct + '%', s.lastDate, s.covered]; });
-                body2.appendChild(mk('h4', null, 'Practice sessions (' + r1.length + ')')); body2.appendChild(dl('Download as CSV', 'practice-sessions.csv', h1, r1)); body2.appendChild(tbl(h1, r1));
-                var h2 = ['Course', 'Teacher', 'Devotee', 'Classes marked', 'Attended', 'Attendance %', rep.minAttendance + '% met in all practice sessions?', 'Last attended'], r2 = [], r2c = [];
-                st.forEach(function(s){ s.devotees.forEach(function(v){
-                  var core = [s.course, s.teacher, v.name, v.total, v.present, v.pct == null ? '' : v.pct + '%', v.overallPct == null ? '' : (v.met ? 'Yes' : 'No'), v.last];
-                  r2.push(core); r2c.push(core.slice(0, 3).concat([v.contact || ''], core.slice(3)));
-                }); });
-                body2.appendChild(mk('h4', null, 'Devotees and their attendance (' + r2.length + ')'));
-                body2.appendChild(dl('Download as CSV', 'practice-attendance.csv', h2.slice(0, 3).concat(['Mobile / email'], h2.slice(3)), r2c)); body2.appendChild(tbl(h2, r2));
-                var h3 = ['Date', 'Course', 'Teacher', 'Chapter', 'Shloka from', 'Shloka to', 'Present', 'Devotees marked', 'Note'];
-                var r3 = (rep.portions || []).map(function(p){ return [p.date, p.course, p.teacher, p.chapter, p.from, p.to, p.present, p.total, p.note || '']; });
-                body2.appendChild(mk('h4', null, 'Classes taken and portions (latest ' + r3.length + ')')); body2.appendChild(dl('Download as CSV', 'practice-classes.csv', h3, r3)); body2.appendChild(tbl(h3, r3));
-              }
-              var cl = mk('label'); cl.style.cssText = 'display:block;margin:8px 0'; var ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = true; cl.appendChild(ck); cl.appendChild(document.createTextNode(' Show only the sessions that have devotees or classes'));
-              ck.addEventListener('change', function(){ onlyD = ck.checked; draw(); });
-              out.appendChild(cl); out.appendChild(body2); draw();
-            }).catch(function(){ rb.disabled = false; out.textContent = 'The report could not be made right now. Please try again.'; });
-          });
+          var VIEWS = [['sessions', 'By practice session'], ['devoteeSessions', 'Devotee by session'], ['devotees', 'By devotee (all sessions together)'], ['teachers', 'By teacher'], ['courses', 'By course'], ['months', 'By month'], ['classes', 'Classes taken and portions taught']];
+          var HEADS = {
+            sessions: [['Course', 'course'], ['Teacher', 'teacher'], ['Days', 'days'], ['Time', 'time'], ['Seats', 'seats'], ['Devotees', 'enrolled'], ['Waiting', 'waiting'], ['Classes taken', 'classesHeld'], ['Average attendance %', 'avgPct'], ['Last class', 'lastDate'], ['Portions covered till date', 'covered']],
+            devoteeSessions: [['Devotee', 'name'], ['Course', 'course'], ['Teacher', 'teacher'], ['Classes marked', 'total'], ['Attended', 'present'], ['Attendance %', 'pct'], ['Last attended', 'last']],
+            devotees: [['Devotee', 'name'], ['Courses', 'courses'], ['Teachers', 'teachers'], ['Classes marked', 'total'], ['Attended', 'present'], ['Attendance %', 'pct'], ['Last attended', 'last']],
+            teachers: [['Teacher', 'teacher'], ['Courses', 'courses'], ['Sessions', 'sessions'], ['Devotees', 'devotees'], ['Classes taken', 'classes'], ['Marks', 'total'], ['Attended', 'present'], ['Attendance %', 'pct'], ['Last class', 'last']],
+            courses: [['Course', 'course'], ['Teachers', 'teachers'], ['Sessions', 'sessions'], ['Devotees', 'devotees'], ['Classes taken', 'classes'], ['Marks', 'total'], ['Attended', 'present'], ['Attendance %', 'pct'], ['Last class', 'last']],
+            months: [['Month', 'month'], ['Classes taken', 'classes'], ['Sessions', 'sessions'], ['Marks', 'total'], ['Attended', 'present'], ['Attendance %', 'pct']],
+            classes: [['Date', 'date'], ['Course', 'course'], ['Teacher', 'teacher'], ['What was taught', 'portions'], ['Present', 'present'], ['Devotees marked', 'total'], ['Note', 'note']]
+          };
+          function tbl(head, rows){
+            var w = mk('div'); w.style.cssText = 'overflow-x:auto;margin:6px 0 14px'; var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;width:100%;font-size:.92rem';
+            var h = document.createElement('tr'); head.forEach(function(x){ var c = mk('th', null, x); c.scope = 'col'; c.style.cssText = 'text-align:left;padding:5px 8px;border-bottom:2px solid #C99A2E;white-space:nowrap;background:#FBF8F1'; h.appendChild(c); }); tb.appendChild(h);
+            rows.forEach(function(r){ var tr = document.createElement('tr'); r.forEach(function(x){ var c = mk('td', null, x == null ? '' : String(x)); c.style.cssText = 'padding:5px 8px;border-bottom:1px solid #eee;vertical-align:top'; tr.appendChild(c); }); tb.appendChild(tr); });
+            if(!rows.length){ var tr0 = document.createElement('tr'); var c0 = mk('td', null, 'Nothing to show for this choice.'); c0.colSpan = head.length; c0.style.padding = '8px'; tr0.appendChild(c0); tb.appendChild(tr0); }
+            w.appendChild(tb); return w;
+          }
+          function csvCell(x){ var q = x == null ? '' : String(x); if(/^[=+\-@]/.test(q)) q = "'" + q; return '"' + q.replace(/"/g, '""') + '"'; }
+          function dl(label, file, head, rows){
+            var b = mk('button', 'ap-no', label); b.type = 'button'; b.style.margin = '0 0 6px';
+            b.addEventListener('click', function(){
+              var txt = '\uFEFF' + [head].concat(rows).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+              var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = file; document.body.appendChild(a); a.click();
+              setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+            });
+            return b;
+          }
+          function pct(v){ return v == null || v === '' ? '' : v + '%'; }
+          var rep0 = null, shell = null;
+          function fsel(id, label, opts, cur, all){
+            var w = mk('div'); w.style.cssText = 'flex:1 1 170px;min-width:0'; var l = mk('label', null, label); l.setAttribute('for', id); l.style.display = 'block'; w.appendChild(l);
+            var se = document.createElement('select'); se.id = id; se.style.cssText = 'display:block;max-width:100%;width:100%';
+            var o0 = mk('option', null, all); o0.value = ''; se.appendChild(o0);
+            opts.forEach(function(x){ var o = mk('option', null, x); o.value = x; if(x === cur) o.selected = true; se.appendChild(o); });
+            w.appendChild(se); return { w: w, s: se };
+          }
+          function show(rep){
+            rep0 = rep; out.textContent = '';
+            var ap = rep.applied || {}, op = rep.options || {};
+            out.appendChild(mk('div', null, 'Report made on ' + rep.generated + '.' + (rep.sheetUpdated ? ' The Google Sheet report tabs were updated too (Practice Report, Practice Portions, Practice By Teacher, Practice By Course, Practice By Month, Practice By Devotee).' : ' Choosing a filter does not change the Google Sheet. For the full report in the sheet, open Sabha tools \u2192 Practice session reports.')));
+            var fr = mk('div'); fr.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0';
+            var fCo = fsel('repCourse', 'Course', op.courses || [], ap.course, 'All courses'), fTe = fsel('repTeacher', 'Teacher', op.teachers || [], ap.teacher, 'All teachers'),
+                fFr = fsel('repFrom', 'From month', op.months || [], ap.from, 'Beginning'), fTo = fsel('repTo', 'To month', op.months || [], ap.to, 'Latest');
+            [fCo, fTe, fFr, fTo].forEach(function(f){ fr.appendChild(f.w); }); out.appendChild(fr);
+            var vw = mk('div'); vw.style.cssText = 'margin:6px 0'; var vl = mk('label', null, 'Show the report'); vl.setAttribute('for', 'repView'); vl.style.display = 'block'; vw.appendChild(vl);
+            var vs = document.createElement('select'); vs.id = 'repView'; vs.style.cssText = 'display:block;max-width:100%';
+            var va = mk('option', null, 'All the reports'); va.value = 'all'; vs.appendChild(va);
+            VIEWS.forEach(function(v){ var o = mk('option', null, v[1]); o.value = v[0]; vs.appendChild(o); }); vw.appendChild(vs); out.appendChild(vw);
+            var go = mk('button', 'ap-yes', 'Show report'); go.type = 'button'; out.appendChild(go);
+            var cl = mk('label'); cl.style.cssText = 'display:block;margin:8px 0'; var ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = true; cl.appendChild(ck); cl.appendChild(document.createTextNode(' Show only the sessions that have devotees or classes')); out.appendChild(cl);
+            var body2 = mk('div'); out.appendChild(body2);
+            function draw(){
+              body2.textContent = '';
+              VIEWS.forEach(function(v){
+                if(vs.value !== 'all' && vs.value !== v[0]) return;
+                var rows = (rep.tables[v[0]] || []).filter(function(r){ return v[0] !== 'sessions' || !ck.checked || r.enrolled > 0 || r.classesHeld > 0; });
+                var heads = HEADS[v[0]].map(function(x){ return x[0]; });
+                var data = rows.map(function(r){ return HEADS[v[0]].map(function(x){ var val = r[x[1]]; return /pct$|^pct$/i.test(x[1]) ? pct(val) : val; }); });
+                body2.appendChild(mk('h4', null, v[1] + ' (' + data.length + ')'));
+                var h2 = heads, d2 = data;
+                if(v[0] === 'devoteeSessions' || v[0] === 'devotees'){ h2 = heads.slice(0, 1).concat(['Mobile / email'], heads.slice(1)); d2 = rows.map(function(r, i){ return data[i].slice(0, 1).concat([r.contact || ''], data[i].slice(1)); }); }
+                body2.appendChild(dl('Download as CSV', 'practice-' + v[0] + '.csv', h2, d2)); body2.appendChild(tbl(heads, data));
+              });
+            }
+            vs.addEventListener('change', draw); ck.addEventListener('change', draw);
+            go.addEventListener('click', function(){ load({ course: fCo.s.value, teacher: fTe.s.value, from: fFr.s.value, to: fTo.s.value }, go, vs.value); });
+            if(shell) vs.value = shell; draw();
+          }
+          function load(f, btn, keepView){
+            btn.disabled = true; shell = keepView || null; out.setAttribute('aria-busy', 'true'); var msg = mk('div', null, 'Preparing the report\u2026'); out.insertBefore(msg, out.firstChild);
+            var q = '&course=' + encodeURIComponent(f.course || '') + '&teacher=' + encodeURIComponent(f.teacher || '') + '&from=' + encodeURIComponent(f.from || '') + '&to=' + encodeURIComponent(f.to || '');
+            fetch(PAPI + '?action=practicereport&token=' + encodeURIComponent(t) + q).then(function(r){ return r.json(); }).then(function(rep){
+              btn.disabled = false; out.removeAttribute('aria-busy');
+              if(!rep || !rep.ok){ msg.textContent = (rep && rep.error) || 'The report could not be made right now.'; return; }
+              show(rep);
+            }).catch(function(){ btn.disabled = false; msg.textContent = 'The report could not be made right now. Please try again.'; });
+          }
+          rb.addEventListener('click', function(){ load({}, rb, null); });
           apList.appendChild(sc);
         })();
       }
@@ -5506,6 +5594,69 @@ const FIREBASE_CONFIG = {
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
+</script>
+<script>
+/* Before opening Zoom, ask for the devotee's Zoom login name (for example SN0100-Kamakshi Ekambaram) */
+(function(){
+  var dlg = null, cur = null;
+  function key(c){ return 'skbsZoomName:' + String((c && (c.course || c.name)) || '') + '|' + String((c && c.label) || ''); }
+  function getSaved(c){ try{ return localStorage.getItem(key(c)) || ''; }catch(e){ return ''; } }
+  function setSaved(c, v){ try{ if(v) localStorage.setItem(key(c), v); else localStorage.removeItem(key(c)); }catch(e){} }
+  function withName(link, name){
+    try{ var u = new URL(link, location.href); if(name) u.searchParams.set('uname', name); return u.toString(); }catch(e){ return link; }
+  }
+  function go(link, name){
+    var w = window.open(withName(link, name), '_blank', 'noopener');
+    if(!w) location.href = withName(link, name);
+  }
+  function build(){
+    dlg = document.createElement('dialog'); dlg.className = 'zname';
+    dlg.setAttribute('aria-labelledby', 'znTitle');
+    dlg.innerHTML = '<form method="dialog" class="zn-f" novalidate>' +
+      '<h3 id="znTitle">Your name in Zoom</h3>' +
+      '<p class="zn-fmt" id="znFmt"></p>' +
+      '<label for="znName">Type your Zoom login name</label>' +
+      '<input id="znName" type="text" autocomplete="name" maxlength="80" placeholder="e.g. SN0100-Radha Krishnan">' +
+      '<p class="zn-tip">We open Zoom with this name filled in. We also copy it, so you can paste it if Zoom still asks.</p>' +
+      '<div class="zn-err" id="znErr" role="alert"></div>' +
+      '<div class="zn-btns"><button type="submit" class="zn-go" id="znGo">Join Zoom</button>' +
+      '<button type="button" class="zn-skip" id="znSkip">Join without a name</button>' +
+      '<button type="button" class="zn-x" id="znX">Cancel</button></div></form>';
+    document.body.appendChild(dlg);
+    var st = document.createElement('style');
+    st.textContent = '.zname{border:2px solid #C99A2E;border-radius:14px;padding:0;max-width:min(92vw,440px);width:100%;color:#141F3D;background:#FFFDF8}' +
+      '.zname::backdrop{background:rgba(20,31,61,.55)}.zn-f{padding:18px 20px}.zn-f h3{margin:0 0 6px;font-size:1.25rem}' +
+      '.zn-f label{display:block;font-weight:700;margin:10px 0 4px}.zn-f input{width:100%;box-sizing:border-box;font-size:1rem;padding:10px;border:2px solid #8A7A4B;border-radius:8px}' +
+      '.zn-fmt{margin:0;font-size:.95rem}.zn-tip{font-size:.9rem;color:#4a4636;margin:8px 0}.zn-err{color:#9B1C1C;min-height:1.2em;font-weight:600}' +
+      '.zn-btns{display:flex;flex-direction:column;gap:8px;margin-top:8px}.zn-btns button{font:inherit;font-weight:700;padding:11px 14px;border-radius:10px;cursor:pointer;border:2px solid #141F3D;background:#fff;color:#141F3D}' +
+      '.zn-btns .zn-go{background:#141F3D;color:#fff}.zn-f input:focus-visible,.zn-btns button:focus-visible{outline:3px solid #C99A2E;outline-offset:2px}';
+    document.head.appendChild(st);
+    dlg.querySelector('#znX').addEventListener('click', function(){ dlg.close(); });
+    dlg.querySelector('#znSkip').addEventListener('click', function(){ var l = cur.link; dlg.close(); go(l, ''); });
+    dlg.querySelector('form').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var inp = dlg.querySelector('#znName'), v = inp.value.replace(/\s+/g, ' ').trim(), er = dlg.querySelector('#znErr');
+      if(!v){ er.textContent = 'Please type your name, or choose "Join without a name".'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+      inp.removeAttribute('aria-invalid'); er.textContent = '';
+      setSaved(cur.c, v);
+      try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).catch(function(){}); }catch(e){}
+      var l = cur.link; dlg.close(); go(l, v);
+    });
+  }
+  window.skbsZoomAsk = function(a, c){
+    if(!a || !c || !c.link || !/zoom/i.test(c.link)) return;
+    a.addEventListener('click', function(ev){
+      if(ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      if(typeof HTMLDialogElement === 'undefined') return;       /* old browser: open Zoom directly */
+      ev.preventDefault();
+      if(!dlg) build();
+      cur = { c: c, link: c.link };
+      dlg.querySelector('#znFmt').textContent = c.fmt ? 'For this class, write your name as: ' + c.fmt : 'Write your name the way your class asks (your teacher or the class card will tell you).';
+      var inp = dlg.querySelector('#znName'); inp.value = getSaved(c); dlg.querySelector('#znErr').textContent = ''; inp.removeAttribute('aria-invalid');
+      dlg.showModal(); inp.focus(); inp.select();
+    });
+  };
+})();
 </script>
 </body>
 </html>
