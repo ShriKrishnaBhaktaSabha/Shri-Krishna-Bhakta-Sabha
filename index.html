@@ -5652,7 +5652,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       if(!dlg) build();
       cur = { c: c, link: c.link };
       dlg.querySelector('#znFmt').textContent = c.fmt ? 'For this class, write your name as: ' + c.fmt : 'Write your name the way your class asks (your teacher or the class card will tell you).';
-      var inp = dlg.querySelector('#znName'); inp.value = getSaved(c); dlg.querySelector('#znErr').textContent = ''; inp.removeAttribute('aria-invalid');
+      var inp = dlg.querySelector('#znName'), fm = String(c.fmt || ''), ex = fm.match(/(?:e\.g\.?|example|eg)\s*:?\s*([^()\n]+?)\s*\)?\s*$/i);
+      inp.placeholder = ex && ex[1] ? 'e.g. ' + ex[1].replace(/[.\s]+$/, '') : (/roll/i.test(fm) ? 'e.g. Roll Number-Radha Krishnan' : 'e.g. Radha Krishnan');
+      function regName(){ var e = document.querySelector('.member-name'), t = e ? e.textContent.trim() : ''; return t && t !== 'Devotee' ? t : ''; }
+      inp.value = getSaved(c) || regName();
+      if(!inp.value && window.skbsAuth && skbsAuth.profile){ skbsAuth.profile().then(function(d){ if(d && d.full_name && !inp.value){ inp.value = d.full_name; } }).catch(function(){}); } dlg.querySelector('#znErr').textContent = ''; inp.removeAttribute('aria-invalid');
       dlg.showModal(); inp.focus(); inp.select();
     });
   };
