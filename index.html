@@ -3775,6 +3775,7 @@ const FIREBASE_CONFIG = {
     function go(label, fn, aria){ var b = document.createElement('button'); b.type = 'button'; b.className = 'hub-btn'; b.textContent = label; b.setAttribute('aria-label', aria + ' for ' + course); b.addEventListener('click', fn); row.appendChild(b); }
     go('Recordings', function(){ if(window.skbsShowRecordings) window.skbsShowRecordings(course); }, 'Watch the recordings');
     if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('Practice sessions', function(){ var t = document.getElementById('practice'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a practice session'); if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('1-1 sessions', function(){ var t = document.getElementById('oneone'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a 1-1 session');
+    if(/narayaneeyam/.test(String(course).toLowerCase().replace(/[^a-z]/g, ''))) go('1-1 / IP', function(){ window.open('https://shrikrishnabhaktasabha.github.io/One-on-One-Session/', '_blank', 'noopener'); }, 'Open the 1-1 and individual practice app');
     go('Materials', function(){ if(window.skbsShowMaterials) window.skbsShowMaterials(course); }, 'Open the study materials');
     hub.appendChild(row);
     [['Practice sessions', c.practice]].forEach(function(x){
