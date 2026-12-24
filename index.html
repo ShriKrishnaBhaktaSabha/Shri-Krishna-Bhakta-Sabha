@@ -291,6 +291,10 @@
   .par-grp>summary:focus-visible{outline:3px solid #F7F1E3; outline-offset:3px;}
   .par-grp .gita-actions{padding:0 14px 14px;}
   .par-soon{margin:0; padding:0 20px 16px; color:#F7F1E3; opacity:.9;}
+  .par-sub{padding:0 20px 14px;}
+  .par-sub h3{margin:4px 0 8px; font-size:1.1rem; color:#F0C878;}
+  .par-sub p{margin:0 0 12px;}
+  .par-sub .gita-actions{padding:0 0 8px;}
   .gita-btn.par-off{background:rgba(247,241,227,.14); color:#F7F1E3; cursor:default; justify-content:space-between;}
   .gita-btn.par-off:hover{background:rgba(247,241,227,.14);}
   .gita-btn.par-off em{font-style:normal; font-weight:600; font-size:.95rem; opacity:.9;}
@@ -1147,7 +1151,24 @@ function skbsMobileVariants(d){
             </a>
             </div>
           </details>
-          <details class="par-grp"><summary>Shrimad Bhagavad Gita</summary>
+          <details class="par-grp" id="gita"><summary>Shrimad Bhagavad Gita</summary>
+            <div class="par-sub">
+              <h3>Gita Jayanti Parayanam: Sampoorna Bhagavad Gita</h3>
+              <p>Once a year the Sabha recites the complete Bhagavad Gita together. Devotees who wish to take part open the page using the button below. This page is for devotees the Sabha knows, so the first time you tap the button you will ask to join, and a volunteer will approve you.</p>
+              <div class="gita-actions">
+            <a class="gita-btn" id="gitaOpen" href="#gita" role="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4z"/></svg>
+              <span id="gitaOpenLabel">Log in to open the Parayanam page</span>
+            </a>
+          </div>
+              <p class="gita-note" id="gitaNote">Please log in with your Sabha website login first.</p>
+              <div class="gita-stats" id="gitaStats" hidden aria-label="Parayanam so far">
+            <div><b id="gsDev">-</b><span>devotees registered</span></div>
+            <div><b id="gsBooked">-</b><span>slots booked</span></div>
+            <div><b id="gsDone">-</b><span>slots completed</span></div>
+            <div><b id="gsCountries">-</b><span>countries</span></div>
+            </div>
+            </div>
             <div class="gita-actions">
             <a class="gita-btn" id="ekGitaOpen" href="#nitya" role="button">
               <span>Ekadashi Parayanam</span>
@@ -1183,31 +1204,6 @@ function skbsMobileVariants(d){
           </div>
           <p class="gita-note">Each page opens in a new tab.</p>
           <p class="gita-note" id="memNote" role="status" style="font-weight:700;"></p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="gita-band" id="gita">
-    <div class="gita-wrap">
-      <div class="gita-card">
-        <div class="gita-text">
-          <div class="kicker">Every year</div>
-          <h2>Sampoorna Bhagavad Gita Parayanam</h2>
-          <p>Every year the Sabha recites the complete Bhagavad Gita together. Devotees who wish to take part open the page using the button below. This page is for devotees the Sabha knows, so the first time you tap the button you will ask to join, and a volunteer will approve you.</p>
-          <div class="gita-actions">
-            <a class="gita-btn" id="gitaOpen" href="#gita" role="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16l-7-4-7 4z"/></svg>
-              <span id="gitaOpenLabel">Log in to open the Parayanam page</span>
-            </a>
-          </div>
-          <p class="gita-note" id="gitaNote">Please log in with your Sabha website login first.</p>
-          <div class="gita-stats" id="gitaStats" hidden aria-label="Parayanam so far">
-            <div><b id="gsDev">-</b><span>devotees registered</span></div>
-            <div><b id="gsBooked">-</b><span>slots booked</span></div>
-            <div><b id="gsDone">-</b><span>slots completed</span></div>
-            <div><b id="gsCountries">-</b><span>countries</span></div>
-          </div>
         </div>
       </div>
     </div>
@@ -5790,6 +5786,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     });
   };
 })();
+</script>
+<script>
+(function(){ function openG(){ if(location.hash === '#gita'){ var g = document.getElementById('gita'); if(g && g.tagName === 'DETAILS'){ g.open = true; try{ g.scrollIntoView(); }catch(e){} } } }
+  window.addEventListener('hashchange', openG); window.addEventListener('load', openG); })();
 </script>
 </body>
 </html>
