@@ -1813,6 +1813,7 @@ const FIREBASE_CONFIG = {
         return await profileFor(u);
       },
       idToken: async function(){ return auth.currentUser ? await auth.currentUser.getIdToken() : ''; },
+      signedIn: function(){ return !!auth.currentUser; },
       reset: function(email){ return authM.sendPasswordResetEmail(auth, email); },
       logout: function(){ return authM.signOut(auth); }
     };
@@ -3775,7 +3776,12 @@ const FIREBASE_CONFIG = {
     function go(label, fn, aria){ var b = document.createElement('button'); b.type = 'button'; b.className = 'hub-btn'; b.textContent = label; b.setAttribute('aria-label', aria + ' for ' + course); b.addEventListener('click', fn); row.appendChild(b); }
     go('Recordings', function(){ if(window.skbsShowRecordings) window.skbsShowRecordings(course); }, 'Watch the recordings');
     if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('Practice sessions', function(){ var t = document.getElementById('practice'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a practice session'); if(/bhagavadgita/.test(String(course).toLowerCase().replace(/[^a-z0-9]/g, ''))) go('1-1 sessions', function(){ var t = document.getElementById('oneone'); if(t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'Choose a 1-1 session');
-    if(/narayaneeyam/.test(String(course).toLowerCase().replace(/[^a-z]/g, ''))) go('1-1 / IP', function(){ window.open('https://shrikrishnabhaktasabha.github.io/One-on-One-Session/', '_blank', 'noopener'); }, 'Open the 1-1 and individual practice app');
+    if(/narayaneeyam/.test(String(course).toLowerCase().replace(/[^a-z]/g, ''))) go('1-1 / IP', function(){
+      /* opens the 1-1 app with the website login pass, so the devotee does not have to log in again */
+      var base = 'https://shrikrishnabhaktasabha.github.io/One-on-One-Session/', w = window.open('about:blank', '_blank');
+      function fin(t){ var u = base + (t ? '#t=' + t : ''); if(w){ try{ w.location.href = u; }catch(e){ window.open(u, '_blank'); } } else { window.open(u, '_blank'); } }
+      try{ Promise.resolve(window.skbsAuth && window.skbsAuth.idToken ? window.skbsAuth.idToken() : '').then(function(t){ fin(t); }, function(){ fin(''); }); }catch(e){ fin(''); }
+    }, 'Open the 1-1 and individual practice app');
     go('Materials', function(){ if(window.skbsShowMaterials) window.skbsShowMaterials(course); }, 'Open the study materials');
     hub.appendChild(row);
     [['Practice sessions', c.practice]].forEach(function(x){
@@ -5621,7 +5627,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       '<p class="zn-tip">We open Zoom with this name filled in. We also copy it, so you can paste it if Zoom still asks.</p>' +
       '<div class="zn-err" id="znErr" role="alert"></div>' +
       '<div class="zn-btns"><button type="submit" class="zn-go" id="znGo">Join Zoom</button>' +
-      '<button type="button" class="zn-skip" id="znSkip">Join without a name</button>' +
+      
       '<button type="button" class="zn-x" id="znX">Cancel</button></div></form>';
     document.body.appendChild(dlg);
     var st = document.createElement('style');
@@ -5633,11 +5639,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       '.zn-btns .zn-go{background:#141F3D;color:#fff}.zn-f input:focus-visible,.zn-btns button:focus-visible{outline:3px solid #C99A2E;outline-offset:2px}';
     document.head.appendChild(st);
     dlg.querySelector('#znX').addEventListener('click', function(){ dlg.close(); });
-    dlg.querySelector('#znSkip').addEventListener('click', function(){ var l = cur.link; dlg.close(); go(l, ''); });
     dlg.querySelector('form').addEventListener('submit', function(ev){
       ev.preventDefault();
       var inp = dlg.querySelector('#znName'), v = inp.value.replace(/\s+/g, ' ').trim(), er = dlg.querySelector('#znErr');
-      if(!v){ er.textContent = 'Please type your name, or choose "Join without a name".'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
+      if(!v){ er.textContent = 'Please type your name.'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
       inp.removeAttribute('aria-invalid'); er.textContent = '';
       setSaved(cur.c, v);
       try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).catch(function(){}); }catch(e){}
@@ -5647,7 +5652,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   window.skbsZoomAsk = function(a, c){
     if(!a || !c || !c.link || !/zoom/i.test(c.link)) return;
     a.addEventListener('click', function(ev){
-      if(ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      if(ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey){ if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){ ev.preventDefault(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); } return; }
+      /* Zoom opens only for a logged-in devotee: otherwise the login box opens (checked here as well, in case an old copy of the class list is still on the screen) */
+      if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){ ev.preventDefault(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
       if(typeof HTMLDialogElement === 'undefined') return;       /* old browser: open Zoom directly */
       ev.preventDefault();
       if(!dlg) build();
