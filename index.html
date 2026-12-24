@@ -1622,6 +1622,9 @@ function skbsMobileVariants(d){
       </select>
       <input id="suCountryOther" type="text" placeholder="Please specify" style="display:none;">
 
+      <label for="suCity">City</label>
+      <input id="suCity" type="text" maxlength="60" autocomplete="address-level2">
+
       <label for="suDob">Date of Birth</label>
       <input id="suDob" type="date">
 
@@ -1652,6 +1655,7 @@ function skbsMobileVariants(d){
     <button class="auth-close" type="button" id="pfClose" aria-label="Close">&times;</button>
     <h3>My profile</h3>
     <p class="auth-sub" id="pfLogin"></p>
+    <p class="auth-hint" id="pfSabha" role="status" style="margin:0 0 8px;font-weight:700;"></p>
     <form id="profileForm" autocomplete="off">
       <label for="mpName">Full Name</label>
       <input id="mpName" type="text" required>
@@ -1668,6 +1672,8 @@ function skbsMobileVariants(d){
       <label for="mpCountry">Country</label>
       <input id="mpCountry" type="text" list="mpCountries" maxlength="60">
       <datalist id="mpCountries"></datalist>
+      <label for="mpCity">City</label>
+      <input id="mpCity" type="text" maxlength="60" autocomplete="address-level2">
       <label for="mpTongue">Mother Tongue</label>
       <input id="mpTongue" type="text" list="mpTongues" maxlength="40">
       <datalist id="mpTongues"></datalist>
@@ -1787,7 +1793,11 @@ const FIREBASE_CONFIG = {
           const cred = await authM.createUserWithEmailAndPassword(auth, email, pw);
           try{ await authM.updateProfile(cred.user, { displayName: meta.full_name || '' }); }catch(e){}
           const profile = Object.assign({}, meta, { auth_email: email, created_at: new Date().toISOString() });
-          await fsM.setDoc(fsM.doc(db, 'members', cred.user.uid), profile);
+          try{ await fsM.setDoc(fsM.doc(db, 'members', cred.user.uid), profile); }
+          catch(eSet){
+            if(eSet && eSet.code === 'permission-denied' && 'city' in profile){ const p2 = Object.assign({}, profile); delete p2.city; await fsM.setDoc(fsM.doc(db, 'members', cred.user.uid), p2); }
+            else throw eSet;
+          }
           return { user_metadata: meta };
         }catch(e){
           throw friendly(e);
@@ -1808,7 +1818,11 @@ const FIREBASE_CONFIG = {
         const u = auth.currentUser;
         if(!u) throw new Error('Please log in again.');
         try{
-          await fsM.updateDoc(fsM.doc(db, 'members', u.uid), fields);
+          try{ await fsM.updateDoc(fsM.doc(db, 'members', u.uid), fields); }
+          catch(e0){
+            if(e0 && e0.code === 'permission-denied' && 'city' in fields){ const f2 = Object.assign({}, fields); delete f2.city; await fsM.updateDoc(fsM.doc(db, 'members', u.uid), f2); }
+            else throw e0;
+          }
         }catch(e){
           if(e && e.code === 'permission-denied') throw new Error('Sorry, this could not be saved. Please WhatsApp the Sabha and we will update it for you.');
           throw friendly(e);
@@ -2886,12 +2900,24 @@ const FIREBASE_CONFIG = {
           document.getElementById('pfLogin').textContent = d.login_method === 'email'
             ? 'You log in with your email: ' + (d.auth_email || '') + '. Your login stays the same.'
             : 'You log in with your mobile number: ' + (d.mobile || '') + '. Your login stays the same.';
+          (async function(){
+            var el = document.getElementById('pfSabha'); el.textContent = '';
+            try{
+              var t = await skbsAuth.idToken(); if(!t) return;
+              var r = await fetch('https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec?action=sabhaids&token=' + encodeURIComponent(t));
+              var j = await r.json(); if(!j || !j.ok || !j.people) return;
+              var have = j.people.filter(function(p){ return p.id; });
+              if(!have.length){ el.textContent = 'You will get your Sabha number when you first join a class in Zoom.'; return; }
+              el.textContent = (have.length > 1 ? 'Sabha numbers: ' : 'Your Sabha number: ') + have.map(function(p){ return p.id + (have.length > 1 ? ' (' + p.name + ')' : ''); }).join(', ');
+            }catch(e){}
+          })();
           document.getElementById('mpName').value = d.full_name || '';
           document.getElementById('mpPhone').value = d.login_method === 'email' ? (d.phone || '') : (d.phone || '');
           document.getElementById('mpDob').value = d.date_of_birth || '';
           document.getElementById('mpAnniv').value = d.wedding_anniversary || '';
           document.getElementById('mpState').value = d.state || '';
           document.getElementById('mpCountry').value = d.country || '';
+          document.getElementById('mpCity').value = d.city || '';
           document.getElementById('mpTongue').value = d.mother_tongue || '';
           say('', false);
         });
@@ -2911,6 +2937,7 @@ const FIREBASE_CONFIG = {
             wedding_anniversary: document.getElementById('mpAnniv').value,
             state: document.getElementById('mpState').value.trim(),
             country: document.getElementById('mpCountry').value.trim(),
+            city: document.getElementById('mpCity').value.trim(),
             mother_tongue: document.getElementById('mpTongue').value.trim()
           });
           setAuthUI({ user_metadata: d });
@@ -2946,6 +2973,7 @@ const FIREBASE_CONFIG = {
         mother_tongue: motherTongue,
         state: state,
         country: country,
+        city: (document.getElementById('suCity').value || '').trim(),
         date_of_birth: document.getElementById('suDob').value,
         wedding_anniversary: document.getElementById('suAnniversary').value,
         photo: pendingPhotoDataUrl
@@ -3315,7 +3343,7 @@ const FIREBASE_CONFIG = {
       { q:'Where do I find the Zoom link for my class?',
         a:'Log in to this website (or register if you are new), then go to the <a href="#classes">Classes</a> section. Every class is listed there. Tap <b>Register for this class</b> on the class you wish to attend (for example the weekday or the weekend class), and its Zoom link, Meeting ID and password appear on the card, together with a link to join that course’s WhatsApp community. Each class has its own card with the day and time, and a <b>Join in Zoom</b> button. If a card has no Join button or Meeting ID, the link is shared in our WhatsApp group.' },
       { q:'I am joining a class in Zoom for the first time. What do I do?',
-        a:'Install the free Zoom app on your phone or computer. Then tap <b>Join in Zoom</b> on your class card. Zoom will open and ask for your name. Each class has its own way of writing the name: some classes use your <b>Roll Number followed by your registered name</b>, and some use <b>just your registered name</b>. Please look for the line <b>Name in Zoom</b> on your class card and type your name exactly that way. If your card does not show it, please check the WhatsApp group or ask your teacher. Then allow the microphone when Zoom asks, and tap <b>Join</b>.' },
+        a:'Install the free Zoom app on your phone or computer. Then tap <b>Join in Zoom</b> on your class card. Zoom opens with your name already filled in: your <b>Sabha number</b> (for example SK00012), a dash, and your registered name. Please do not change it, because your attendance is counted from it. The first time you join, the Sabha gives you your number, and you can see it later in <b>My profile</b>. Always join from this page. Then allow the microphone when Zoom asks, and tap <b>Join</b>.' },
 
       { q:'I would rather type the Meeting ID than tap the link. How?',
         a:'Open the Zoom app and tap <b>Join</b>. Type the <b>Meeting ID</b> shown on your class card (the Copy button saves you from typing), enter your name, then type the <b>Password</b> when Zoom asks. If the card does not show them, they are shared in our WhatsApp group.' },
@@ -3718,10 +3746,10 @@ const FIREBASE_CONFIG = {
         card.appendChild(lb); card.appendChild(lerr);
       }
       if(c.note){ var n = document.createElement('div'); n.className = 'class-extra'; n.textContent = c.note; card.appendChild(n); }
-      if(c.fmt){
+      if(c.link){
         var f = document.createElement('div'); f.className = 'class-fmt';
         var fl = document.createElement('b'); fl.textContent = 'Name in Zoom: ';
-        f.appendChild(fl); f.appendChild(document.createTextNode(c.fmt));
+        f.appendChild(fl); f.appendChild(document.createTextNode('filled in for you when you tap Join in Zoom (your Sabha number and your name). Please always join from this page, so your attendance is counted.'));
         card.appendChild(f);
       }
       if(c.mid || c.pwd){
@@ -5607,69 +5635,111 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </script>
 <script>
-/* Before opening Zoom, ask for the devotee's Zoom login name (for example SN0100-Kamakshi Ekambaram) */
+/* Join in Zoom: no name box. The Sabha gives (or finds) the devotee's Sabha number, and Zoom opens with  SK00012-Name  already filled in.
+   A login with family members first asks who is sitting at this device. */
 (function(){
-  var dlg = null, cur = null;
-  function key(c){ return 'skbsZoomName:' + String((c && (c.course || c.name)) || '') + '|' + String((c && c.label) || ''); }
-  function getSaved(c){ try{ return localStorage.getItem(key(c)) || ''; }catch(e){ return ''; } }
-  function setSaved(c, v){ try{ if(v) localStorage.setItem(key(c), v); else localStorage.removeItem(key(c)); }catch(e){} }
+  var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var dlg = null, cur = null, busy = false, tip = null, tipTimer = 0;
   function withName(link, name){
     try{ var u = new URL(link, location.href); if(name) u.searchParams.set('uname', name); return u.toString(); }catch(e){ return link; }
   }
-  function go(link, name){
-    var w = window.open(withName(link, name), '_blank', 'noopener');
-    if(!w) location.href = withName(link, name);
+  function say(t, bad){
+    if(!tip){
+      tip = document.createElement('div'); tip.setAttribute('role', 'status'); tip.setAttribute('aria-live', 'polite');
+      tip.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(92vw,460px);z-index:2000;padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25);display:none;text-align:center';
+      document.body.appendChild(tip);
+    }
+    clearTimeout(tipTimer);
+    if(!t){ tip.style.display = 'none'; return; }
+    tip.textContent = t; tip.style.display = 'block';
+    tip.style.background = bad ? '#9B1C1C' : '#141F3D'; tip.style.color = '#fff';
+    if(bad) tipTimer = setTimeout(function(){ tip.style.display = 'none'; }, 9000);
   }
+  function regName(){ var e = document.querySelector('.member-name'), t = e ? e.textContent.trim() : ''; return t && t !== 'Devotee' ? t : ''; }
+  function lastKey(c){ return 'skbsJoinWho:' + String((c && (c.course || c.name)) || ''); }
+
+  async function start(c, link, people){
+    if(busy) return; busy = true;
+    /* the window is opened NOW (inside the tap), so the phone does not block it; it is sent to Zoom a moment later */
+    var w = null; try{ w = window.open('about:blank', '_blank'); if(w) w.opener = null; }catch(e){}
+    say('Getting your Sabha number\u2026', false);
+    try{
+      var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+      if(!token) throw new Error('login');
+      var r = await fetch(API + '?action=joinzoom&course=' + encodeURIComponent(c.course || c.name || '') + '&people=' + encodeURIComponent(people.join(',')) + '&token=' + encodeURIComponent(token));
+      var j = await r.json();
+      if(!j || !j.ok || !j.zoomName) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'busy');
+      var url = withName(link, j.zoomName);
+      try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(j.zoomName).catch(function(){}); }catch(e){}
+      say('', false);
+      if(w){ w.location.href = url; } else { location.href = url; }
+    }catch(err){
+      if(w){ try{ w.close(); }catch(e){} }
+      say(err && err.message === 'login' ? 'Please log in again, then tap Join.' : 'We could not get your Sabha number just now. Please wait a moment and tap Join again.', true);
+    }
+    busy = false;
+  }
+
   function build(){
     dlg = document.createElement('dialog'); dlg.className = 'zname';
     dlg.setAttribute('aria-labelledby', 'znTitle');
     dlg.innerHTML = '<form method="dialog" class="zn-f" novalidate>' +
-      '<h3 id="znTitle">Your name in Zoom</h3>' +
-      '<p class="zn-fmt" id="znFmt"></p>' +
-      '<label for="znName">Type your Zoom login name</label>' +
-      '<input id="znName" type="text" autocomplete="name" maxlength="80" placeholder="e.g. SN0100-Radha Krishnan">' +
-      '<p class="zn-tip">We open Zoom with this name filled in. We also copy it, so you can paste it if Zoom still asks.</p>' +
+      '<h3 id="znTitle">Who is joining Zoom on this device?</h3>' +
+      '<p class="zn-tip">Tick everyone who is sitting at this device. Each person is counted in the attendance.</p>' +
+      '<div id="znWho" role="group" aria-labelledby="znTitle"></div>' +
       '<div class="zn-err" id="znErr" role="alert"></div>' +
-      '<div class="zn-btns"><button type="submit" class="zn-go" id="znGo">Join Zoom</button>' +
-      
+      '<div class="zn-btns"><button type="submit" class="zn-go">Join Zoom</button>' +
       '<button type="button" class="zn-x" id="znX">Cancel</button></div></form>';
     document.body.appendChild(dlg);
     var st = document.createElement('style');
     st.textContent = '.zname{border:2px solid #C99A2E;border-radius:14px;padding:0;max-width:min(92vw,440px);width:100%;color:#141F3D;background:#FFFDF8}' +
       '.zname::backdrop{background:rgba(20,31,61,.55)}.zn-f{padding:18px 20px}.zn-f h3{margin:0 0 6px;font-size:1.25rem}' +
-      '.zn-f label{display:block;font-weight:700;margin:10px 0 4px}.zn-f input{width:100%;box-sizing:border-box;font-size:1rem;padding:10px;border:2px solid #8A7A4B;border-radius:8px}' +
-      '.zn-fmt{margin:0;font-size:.95rem}.zn-tip{font-size:.9rem;color:#4a4636;margin:8px 0}.zn-err{color:#9B1C1C;min-height:1.2em;font-weight:600}' +
+      '.zn-who{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:1.05rem;font-weight:600}.zn-who input{width:22px;height:22px;flex:none}' +
+      '.zn-tip{font-size:.95rem;color:#4a4636;margin:8px 0}.zn-err{color:#9B1C1C;min-height:1.2em;font-weight:600}' +
       '.zn-btns{display:flex;flex-direction:column;gap:8px;margin-top:8px}.zn-btns button{font:inherit;font-weight:700;padding:11px 14px;border-radius:10px;cursor:pointer;border:2px solid #141F3D;background:#fff;color:#141F3D}' +
-      '.zn-btns .zn-go{background:#141F3D;color:#fff}.zn-f input:focus-visible,.zn-btns button:focus-visible{outline:3px solid #C99A2E;outline-offset:2px}';
+      '.zn-btns .zn-go{background:#141F3D;color:#fff}.zn-who input:focus-visible,.zn-btns button:focus-visible{outline:3px solid #C99A2E;outline-offset:2px}';
     document.head.appendChild(st);
     dlg.querySelector('#znX').addEventListener('click', function(){ dlg.close(); });
     dlg.querySelector('form').addEventListener('submit', function(ev){
       ev.preventDefault();
-      var inp = dlg.querySelector('#znName'), v = inp.value.replace(/\s+/g, ' ').trim(), er = dlg.querySelector('#znErr');
-      if(!v){ er.textContent = 'Please type your name.'; inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; }
-      inp.removeAttribute('aria-invalid'); er.textContent = '';
-      setSaved(cur.c, v);
-      try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).catch(function(){}); }catch(e){}
-      var l = cur.link; dlg.close(); go(l, v);
+      var picked = [].slice.call(dlg.querySelectorAll('#znWho input:checked')).map(function(i){ return i.value; });
+      var er = dlg.querySelector('#znErr');
+      if(!picked.length){ er.textContent = 'Please tick at least one person.'; return; }
+      er.textContent = '';
+      try{ localStorage.setItem(lastKey(cur.c), JSON.stringify(picked)); }catch(e){}
+      var c = cur.c, l = cur.link; dlg.close(); start(c, l, picked);
     });
+  }
+  function ask(c, link, cand){
+    if(!dlg) build();
+    cur = { c: c, link: link };
+    var saved = []; try{ saved = JSON.parse(localStorage.getItem(lastKey(c)) || '[]'); }catch(e){}
+    var box = dlg.querySelector('#znWho'); box.innerHTML = '';
+    var any = false;
+    cand.forEach(function(p, i){
+      var val = p.id || 'me', id = 'znw' + i;
+      var row = document.createElement('label'); row.className = 'zn-who'; row.setAttribute('for', id);
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = id; cb.value = val;
+      cb.checked = saved.length ? saved.indexOf(val) > -1 : !p.id;
+      if(cb.checked) any = true;
+      var sp = document.createElement('span'); sp.textContent = p.id ? p.name : (regName() ? regName() + ' (me)' : 'Me');
+      row.appendChild(cb); row.appendChild(sp); box.appendChild(row);
+    });
+    if(!any){ var f = box.querySelector('input'); if(f) f.checked = true; }
+    dlg.querySelector('#znErr').textContent = '';
+    dlg.showModal();
   }
   window.skbsZoomAsk = function(a, c){
     if(!a || !c || !c.link || !/zoom/i.test(c.link)) return;
     a.addEventListener('click', function(ev){
       if(ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey){ if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){ ev.preventDefault(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); } return; }
-      /* Zoom opens only for a logged-in devotee: otherwise the login box opens (checked here as well, in case an old copy of the class list is still on the screen) */
+      /* Zoom opens only for a logged-in devotee: otherwise the login box opens */
       if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){ ev.preventDefault(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
-      if(typeof HTMLDialogElement === 'undefined') return;       /* old browser: open Zoom directly */
       ev.preventDefault();
-      if(!dlg) build();
-      cur = { c: c, link: c.link };
-      dlg.querySelector('#znFmt').textContent = c.fmt ? 'For this class, write your name as: ' + c.fmt : 'Write your name the way your class asks (your teacher or the class card will tell you).';
-      var inp = dlg.querySelector('#znName'), fm = String(c.fmt || ''), ex = fm.match(/(?:e\.g\.?|example|eg)\s*:?\s*([^()\n]+?)\s*\)?\s*$/i);
-      inp.placeholder = ex && ex[1] ? 'e.g. ' + ex[1].replace(/[.\s]+$/, '') : (/roll/i.test(fm) ? 'e.g. Roll Number-Radha Krishnan' : 'e.g. Radha Krishnan');
-      function regName(){ var e = document.querySelector('.member-name'), t = e ? e.textContent.trim() : ''; return t && t !== 'Devotee' ? t : ''; }
-      inp.value = getSaved(c) || regName();
-      if(!inp.value && window.skbsAuth && skbsAuth.profile){ skbsAuth.profile().then(function(d){ if(d && d.full_name && !inp.value){ inp.value = d.full_name; } }).catch(function(){}); } dlg.querySelector('#znErr').textContent = ''; inp.removeAttribute('aria-invalid');
-      dlg.showModal(); inp.focus(); inp.select();
+      var cand = (c.reg || []).filter(function(p){ return p.state === 'ok'; });
+      if(cand.length > 1 && typeof HTMLDialogElement !== 'undefined'){ ask(c, c.link, cand); return; }
+      var one = cand.length === 1 ? (cand[0].id || 'me') : 'me';
+      start(c, c.link, [one]);
     });
   };
 })();
