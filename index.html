@@ -3746,12 +3746,6 @@ const FIREBASE_CONFIG = {
         card.appendChild(lb); card.appendChild(lerr);
       }
       if(c.note){ var n = document.createElement('div'); n.className = 'class-extra'; n.textContent = c.note; card.appendChild(n); }
-      if(c.link){
-        var f = document.createElement('div'); f.className = 'class-fmt';
-        var fl = document.createElement('b'); fl.textContent = 'Name in Zoom: ';
-        f.appendChild(fl); f.appendChild(document.createTextNode('filled in for you when you tap Join in Zoom (your Sabha number and your name). Please always join from this page, so your attendance is counted.'));
-        card.appendChild(f);
-      }
       if(c.mid || c.pwd){
         var box = document.createElement('div'); box.className = 'class-creds';
         if(c.mid) box.appendChild(credRow('Meeting ID', prettyId(c.mid), c.mid.replace(/\s|-/g,'')));
