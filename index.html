@@ -994,7 +994,7 @@ function skbsMobileVariants(d){
       <p class="join-sub">It takes only a few minutes. You need your mobile number.</p>
       <ol class="join-steps">
         <li><span class="jn" aria-hidden="true">1</span><b>Sign up</b>Make your free login with your name, mobile number and a password.</li>
-        <li><span class="jn" aria-hidden="true">2</span><b>Choose a class</b>Open <i>Join a Class in Zoom</i> and tap <i>Register for this class</i>.</li>
+        <li><span class="jn" aria-hidden="true">2</span><b>Choose a class</b>Open <i>Classes</i> and tap <i>Register for this class</i>.</li>
         <li><span class="jn" aria-hidden="true">3</span><b>Join on Zoom</b>The Zoom link, Meeting ID and password appear on your class card. Tap <i>Join</i> at class time.</li>
       </ol>
       <div class="join-act">
@@ -3303,13 +3303,13 @@ const FIREBASE_CONFIG = {
       { q:'Where can I watch the recitations and find the program links?',
         a:'You do not need to login to watch the videos. Our recordings are on our YouTube channels, '+a(L.yt1,'Shri Krishna')+' and '+a(L.yt2,'Radhe Krishna')+', and the full '+a(L.gitaVideos,'Sampoorna Bhagavad Gita Parayanam videos')+' are in one place.' },
       { q:'How do I join another program?',
-        a:'See <a href="#nitya">Join Us in Parayanam</a> for our parayanam pages. For the Narayaneeyam recitation, use the '+a(L.reg,'Registration form')+'. For the Bhagavad Gita Parayanam, use the '+a(L.gita,'Devotee Register')+'. For anything else, message us on '+a(L.tg,'Telegram')+' or call '+PHONE+'.' },
+        a:'See <a href="#nitya">Parayanam</a> for our parayanam pages. For the Narayaneeyam recitation, use the '+a(L.reg,'Registration form')+'. For the Bhagavad Gita Parayanam, use the '+a(L.gita,'Devotee Register')+'. For anything else, message us on '+a(L.tg,'Telegram')+' or call '+PHONE+'.' },
       { q:'I live outside India. How do I register and log in?',
         a:'Type your mobile number with your country code, for example +65 9171 3607, and choose your country on the registration form. Use the same number, written with the country code, every time you log in. You can also register with an email address.' }
     ]},
     { title:'Class in Zoom', icon:ICON_ZOOM, items:[
       { q:'Where do I find the Zoom link for my class?',
-        a:'Log in to this website (or register if you are new), then go to the <a href="#classes">Join a Class in Zoom</a> section. Every class is listed there. Tap <b>Register for this class</b> on the class you wish to attend (for example the weekday or the weekend class), and its Zoom link, Meeting ID and password appear on the card, together with a link to join that course’s WhatsApp community. Each class has its own card with the day and time, and a <b>Join in Zoom</b> button. If a card has no Join button or Meeting ID, the link is shared in our WhatsApp group.' },
+        a:'Log in to this website (or register if you are new), then go to the <a href="#classes">Classes</a> section. Every class is listed there. Tap <b>Register for this class</b> on the class you wish to attend (for example the weekday or the weekend class), and its Zoom link, Meeting ID and password appear on the card, together with a link to join that course’s WhatsApp community. Each class has its own card with the day and time, and a <b>Join in Zoom</b> button. If a card has no Join button or Meeting ID, the link is shared in our WhatsApp group.' },
       { q:'I am joining a class in Zoom for the first time. What do I do?',
         a:'Install the free Zoom app on your phone or computer. Then tap <b>Join in Zoom</b> on your class card. Zoom will open and ask for your name. Each class has its own way of writing the name: some classes use your <b>Roll Number followed by your registered name</b>, and some use <b>just your registered name</b>. Please look for the line <b>Name in Zoom</b> on your class card and type your name exactly that way. If your card does not show it, please check the WhatsApp group or ask your teacher. Then allow the microphone when Zoom asks, and tap <b>Join</b>.' },
 
@@ -3321,21 +3321,21 @@ const FIREBASE_CONFIG = {
       { q:'Should I keep my microphone and camera on?',
         a:'We suggest keeping your microphone muted unless the teacher invites you to speak, so that background sounds do not disturb the class. Keeping your camera on or off is your choice.' },
       { q:'The Zoom link is not working. What should I do?',
-        a:'Please use the link from the <a href="#classes">Join a Class in Zoom</a> section, because old links from earlier messages may no longer work. If the class has already started, the meeting is locked, so please follow it on our YouTube livestream. If Zoom says the meeting has ended, the class may be over for the day. If it still does not open, write to us at '+MAIL+' or call '+PHONE+'.' },
+        a:'Please use the link from the <a href="#classes">Classes</a> section, because old links from earlier messages may no longer work. If the class has already started, the meeting is locked, so please follow it on our YouTube livestream. If Zoom says the meeting has ended, the class may be over for the day. If it still does not open, write to us at '+MAIL+' or call '+PHONE+'.' },
       { q:'Where can I watch the recordings of earlier Gita batches?',
-        a:'Log in, then open the <a href="#recordings">Class Recordings</a> section. Choose a batch, then a chapter, and tap <b>Watch</b>. Every registered devotee can watch the recordings of every batch.' },
+        a:'Log in, then open the <a href="#recordings">Recordings</a> section. Choose a batch, then a chapter, and tap <b>Watch</b>. Every registered devotee can watch the recordings of every batch.' },
       { q:'Where can I find the PDF handouts for my class?',
-        a:'Log in, then open the <a href="#materials">Class Materials</a> section. Choose your course, then your batch, and tap a file in the list to read it on the page. The handouts are for registered devotees only.' },
+        a:'Log in, then open the <a href="#materials">Materials</a> section. Choose your course, then your batch, and tap a file in the list to read it on the page. The handouts are for registered devotees only.' },
       { q:'How can I check my attendance for a class?',
         a:'Open the '+a(L.att,'My Attendance page')+'. Enter your Roll Number-Name, or just your Roll Number, or your full name if you do not have a Roll Number, then tap “View My Attendance”.' },
       { q:'How will I know about a new class or a change in timing?',
-        a:'New classes and changes are updated in the <a href="#classes">Join a Class in Zoom</a> section, and we also share announcements on our '+a('https://whatsapp.com/channel/0029Vb8Cho68kyyMNvLq9t1o','WhatsApp Channel')+'. You can also follow us on '+a(L.tg,'Telegram')+'.' },
+        a:'New classes and changes are updated in the <a href="#classes">Classes</a> section, and we also share announcements on our '+a('https://whatsapp.com/channel/0029Vb8Cho68kyyMNvLq9t1o','WhatsApp Channel')+'. You can also follow us on '+a(L.tg,'Telegram')+'.' },
       { q:'Which of my classes are today?',
         a:'Log in. <b>Today’s classes</b> appears near the top of the page with a <b>Join</b> button for each class you have registered for that meets today. It does not show holidays or cancellations, so please also check the WhatsApp group.' },
       { q:'What time are the classes if I live outside India?',
         a:'Class times are in Indian Standard Time (IST), which is 5 hours 30 minutes ahead of UTC (GMT). Please convert to your local time, and remember that clock changes in your country can shift the difference.' },
       { q:'How do I join my class WhatsApp group?',
-        a:'Log in and go to <a href="#classes">Join a Class in Zoom</a>. After you register for a class, tap the WhatsApp button on that class card. If there is no button, please ask us on '+PHONE+'.' }
+        a:'Log in and go to <a href="#classes">Classes</a>. After you register for a class, tap the WhatsApp button on that class card. If there is no button, please ask us on '+PHONE+'.' }
     ]},
     { title:'Technology Help', icon:ICON_BULB, items:[
       { q:'How do I report a technical problem?',
@@ -3351,7 +3351,7 @@ const FIREBASE_CONFIG = {
       { q:'I do not have a computer at home. Can I join from my smartphone?',
         a:'Yes. Install the free Zoom app from the Play Store (Android) or the App Store (iPhone), then tap the class link you receive. Using earphones makes the class easier to hear.' },
       { q:'Zoom is asking me for a password. What should I enter?',
-        a:'Our classes in Zoom are protected with a password, which Zoom may also call a passcode. In the <a href="#classes">Join a Class</a> section, tapping <b>Join in Zoom</b> usually takes you straight in, because the password is built into the link. If you prefer to type, open the Zoom app, tap <b>Join</b>, and enter the <b>Meeting ID</b> and <b>Password</b> shown on the class card, or shared in our WhatsApp group. Please type the password exactly as given, with the same capital and small letters and numbers, or use the Copy button. If you cannot find it, or Zoom says it is wrong, write to us at '+MAIL+' or call '+PHONE+'.' }
+        a:'Our classes in Zoom are protected with a password, which Zoom may also call a passcode. In the <a href="#classes">Classes</a> section, tapping <b>Join in Zoom</b> usually takes you straight in, because the password is built into the link. If you prefer to type, open the Zoom app, tap <b>Join</b>, and enter the <b>Meeting ID</b> and <b>Password</b> shown on the class card, or shared in our WhatsApp group. Please type the password exactly as given, with the same capital and small letters and numbers, or use the Copy button. If you cannot find it, or Zoom says it is wrong, write to us at '+MAIL+' or call '+PHONE+'.' }
     ]}
   ];
 
