@@ -291,6 +291,10 @@
   .par-grp>summary:focus-visible{outline:3px solid #F7F1E3; outline-offset:3px;}
   .par-grp .gita-actions{padding:0 14px 14px;}
   .par-soon{margin:0; padding:0 20px 16px; color:#F7F1E3; opacity:.9;}
+  .gita-btn.par-off{background:rgba(247,241,227,.14); color:#F7F1E3; cursor:default; justify-content:space-between;}
+  .gita-btn.par-off:hover{background:rgba(247,241,227,.14);}
+  .gita-btn.par-off em{font-style:normal; font-weight:600; font-size:.95rem; opacity:.9;}
+  #nitya .gita-btn.par-off::after{content:none;}
   @media (max-width:480px){ .quick-nav-in{gap:0; padding:6px 4px;} .quick-nav a{padding:10px 2px; font-size:0.78rem;} }
   .faq-search{width:100%; box-sizing:border-box; font:inherit; font-size:1.08rem; padding:14px 16px; margin-bottom:22px; border:2px solid rgba(20,31,61,0.25); border-radius:10px; background:#fff; color:#141F3D;}
   .faq-search:focus{outline:3px solid #0F5C55; outline-offset:1px;}
@@ -1154,19 +1158,27 @@ function skbsMobileVariants(d){
             </div>
           </details>
           <details class="par-grp"><summary>Lalita Sahasranamam</summary>
-            <p class="par-soon">Parayanam page coming soon.</p>
+            <div class="gita-actions">
+            <span class="gita-btn par-off" role="note"><span>Saptahika Parayanam</span><em>Coming soon</em></span>
+            </div>
           </details>
           <details class="par-grp"><summary>Vishnu Sahasranamam</summary>
-            <p class="par-soon">Parayanam page coming soon.</p>
+            <div class="gita-actions">
+            <span class="gita-btn par-off" role="note"><span>Saptahika Parayanam</span><em>Coming soon</em></span>
+            </div>
           </details>
           <details class="par-grp"><summary>Adityahridayam</summary>
             <p class="par-soon">Parayanam page coming soon.</p>
           </details>
           <details class="par-grp"><summary>Soundaryalahari</summary>
-            <p class="par-soon">Parayanam page coming soon.</p>
+            <div class="gita-actions">
+            <span class="gita-btn par-off" role="note"><span>Saptahika Parayanam</span><em>Coming soon</em></span>
+            </div>
           </details>
           <details class="par-grp"><summary>Shivanandalahari</summary>
-            <p class="par-soon">Parayanam page coming soon.</p>
+            <div class="gita-actions">
+            <span class="gita-btn par-off" role="note"><span>Saptahika Parayanam</span><em>Coming soon</em></span>
+            </div>
           </details>
           </div>
           <p class="gita-note">Each page opens in a new tab.</p>
