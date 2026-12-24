@@ -3566,7 +3566,9 @@ const FIREBASE_CONFIG = {
     card.appendChild(a);
   }
 
+  var TODAY_CARDS = null;
   function showToday(cards){
+    TODAY_CARDS = cards;
     var box = document.getElementById('today'), list = document.getElementById('todayList');
     NEXT_CARDS = (cards || []).filter(function(c){ return !c.locked; }); updateNext();
     var ib = document.querySelector('.ics-row'); if(ib) ib.hidden = !NEXT_CARDS.length;
@@ -3578,6 +3580,13 @@ const FIREBASE_CONFIG = {
     var mine = cards.filter(function(c){ return !c.locked && meetsOn(c.day, today) && !(notStarted && /bhagavad\s*gita/i.test(c.name)); });
     function startOf(c){ var t = clock(c.time); return t.length ? t[0] : 9999; }          /* earliest start first; a class with no readable time goes last */
     mine.sort(function(a, b){ return startOf(a) - startOf(b) || String(a.name).localeCompare(String(b.name)); });
+    /* only the classes still to come, or still running: a class stays until its end time (or one hour after it starts) */
+    var allToday = mine.length, nowMs = Date.now(), dayStart = Math.floor((nowMs + 330 * 60000) / 86400000) * 86400000 - 330 * 60000;
+    mine = mine.filter(function(c){
+      var tt = clock(c.time); if(!tt.length) return true;
+      var end = dayStart + (tt.length > 1 && tt[1] > tt[0] ? tt[1] : tt[0] + 60) * 60000;
+      return end > nowMs;
+    });
     mine.forEach(function(c){
       var row = document.createElement('div'); row.className = 'today-row';
       var info = document.createElement('div');
@@ -3592,7 +3601,7 @@ const FIREBASE_CONFIG = {
       row.appendChild(go); list.appendChild(row);
     });
     if(!mine.length){
-      var none = document.createElement('p'); none.textContent = 'None of your registered classes meets today. ';
+      var none = document.createElement('p'); none.textContent = allToday ? 'Today\'s classes are over. Your next class is shown at the top of the page. ' : 'None of your registered classes meets today. ';
       var all = document.createElement('a'); all.href = '#classes'; all.textContent = 'See all classes';
       none.appendChild(all); list.appendChild(none);
     }
@@ -3668,7 +3677,7 @@ const FIREBASE_CONFIG = {
       a.download = 'Sabha-classes.ics'; document.body.appendChild(a); a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
     });
-    if(!NEXT_TIMER) NEXT_TIMER = setInterval(function(){ if(!document.hidden) updateNext(); }, 60000);
+    if(!NEXT_TIMER) NEXT_TIMER = setInterval(function(){ if(!document.hidden){ updateNext(); if(TODAY_CARDS) showToday(TODAY_CARDS); } }, 60000);
   })();
 
   function message(text){
