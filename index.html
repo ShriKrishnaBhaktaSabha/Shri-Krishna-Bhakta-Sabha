@@ -282,6 +282,15 @@
   #nitya .gita-btn{justify-content:space-between; padding:18px 20px; min-height:64px; line-height:1.35;}
   #nitya .gita-btn::after{content:"\2192"; font-size:1.3rem;}
   #nitya .gita-text{max-width:none; flex:1; width:100%;}
+  #nitya .par-groups{display:grid; gap:10px; margin-top:14px;}
+  .par-grp{background:rgba(255,255,255,.08); border:1.5px solid rgba(247,241,227,.35); border-radius:12px; padding:0;}
+  .par-grp>summary{cursor:pointer; list-style:none; padding:16px 20px; min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:12px; font-weight:700; font-size:1.2rem; color:#F7F1E3; border-radius:12px;}
+  .par-grp>summary::-webkit-details-marker{display:none;}
+  .par-grp>summary::after{content:"+"; font-size:1.5rem; line-height:1; flex:none;}
+  .par-grp[open]>summary::after{content:"\2212";}
+  .par-grp>summary:focus-visible{outline:3px solid #F7F1E3; outline-offset:3px;}
+  .par-grp .gita-actions{padding:0 14px 14px;}
+  .par-soon{margin:0; padding:0 20px 16px; color:#F7F1E3; opacity:.9;}
   @media (max-width:480px){ .quick-nav-in{gap:0; padding:6px 4px;} .quick-nav a{padding:10px 2px; font-size:0.78rem;} }
   .faq-search{width:100%; box-sizing:border-box; font:inherit; font-size:1.08rem; padding:14px 16px; margin-bottom:22px; border:2px solid rgba(20,31,61,0.25); border-radius:10px; background:#fff; color:#141F3D;}
   .faq-search:focus{outline:3px solid #0F5C55; outline-offset:1px;}
@@ -1117,9 +1126,11 @@ function skbsMobileVariants(d){
       <div class="gita-card">
         <div class="gita-text">
           <h2>Join Us in Parayanam</h2>
-          <div class="gita-actions">
+          <div class="par-groups">
+          <details class="par-grp"><summary>Sriman Narayaneeyam</summary>
+            <div class="gita-actions">
             <a class="gita-btn" id="nityaOpen" href="#nitya" role="button">
-              <span>Nitya Parayanam - Sriman Narayaneeyam</span>
+              <span>Nitya Parayanam</span>
             </a>
             <a class="gita-btn" href="https://journeytonarayaneeyamday.netlify.app/" target="_blank" rel="noopener">
               <span>Journey to Narayaneeyam Day</span>
@@ -1127,15 +1138,36 @@ function skbsMobileVariants(d){
             <a class="gita-btn" id="jnEntryOpen" href="#nitya" role="button">
               <span>Journey to Narayaneeyam Day - Daily Recitation Entry</span>
             </a>
-            <a class="gita-btn" id="ekGitaOpen" href="#nitya" role="button">
-              <span>Ekadashi Parayanam - Shrimad Bhagavad Gita</span>
-            </a>
             <a class="gita-btn" id="ekNarOpen" href="#nitya" role="button">
-              <span>Ekadashi Parayanam - Sriman Narayaneeyam</span>
+              <span>Ekadashi Parayanam</span>
+            </a>
+            </div>
+          </details>
+          <details class="par-grp"><summary>Shrimad Bhagavad Gita</summary>
+            <div class="gita-actions">
+            <a class="gita-btn" id="ekGitaOpen" href="#nitya" role="button">
+              <span>Ekadashi Parayanam</span>
             </a>
             <a class="gita-btn" id="memOpen" href="#nitya" role="button">
-              <span>Shrimad Bhagavad Gita - Memorized Parayanam</span>
+              <span>Memorized Parayanam</span>
             </a>
+            </div>
+          </details>
+          <details class="par-grp"><summary>Lalita Sahasranamam</summary>
+            <p class="par-soon">Parayanam page coming soon.</p>
+          </details>
+          <details class="par-grp"><summary>Vishnu Sahasranamam</summary>
+            <p class="par-soon">Parayanam page coming soon.</p>
+          </details>
+          <details class="par-grp"><summary>Adityahridayam</summary>
+            <p class="par-soon">Parayanam page coming soon.</p>
+          </details>
+          <details class="par-grp"><summary>Soundaryalahari</summary>
+            <p class="par-soon">Parayanam page coming soon.</p>
+          </details>
+          <details class="par-grp"><summary>Shivanandalahari</summary>
+            <p class="par-soon">Parayanam page coming soon.</p>
+          </details>
           </div>
           <p class="gita-note">Each page opens in a new tab.</p>
           <p class="gita-note" id="memNote" role="status" style="font-weight:700;"></p>
