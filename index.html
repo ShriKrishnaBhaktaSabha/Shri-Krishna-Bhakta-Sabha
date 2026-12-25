@@ -5864,19 +5864,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
     }
     body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status');
-    var intro = h('p', 'ah-small', (S.time || 'Every Sunday, after sunrise') + ': ' + S.cap + ' devotees recite the Adityahridayam on Zoom, one after another. The first devotee recites the whole of it, then the second, then the third.');
-    body.appendChild(intro);
     if(!me){
       var c = h('div', 'ah-card'); c.appendChild(h('h3', '', 'Would you like to take part?')); c.appendChild(h('p', '', 'The Adityahridayam is found in Sarga 105 of the Yuddha Kanda of the Valmiki Ramayana, where Sage Agastya teaches it to Sri Rama before the battle with Ravana. Its 31 shlokas hail Surya Bhagavan by many of his powerful names. Devotees chant it for good health, success and achievement in life,. Join our Sunday parayanam, take your turn, and receive the blessings of Surya Bhagavan'));
-      c.appendChild(h('p', '', 'Tap Join. A sevak will check your round and approve you. After that you tick the Sundays you are free, and the Sabha gives you a Sunday in turn.'));
+      c.appendChild(h('p', '', 'Tap Join to offer your recitation of the Adityahridayam at the feet of Surya Bhagavan. A sevak will lovingly guide you and welcome you into the parayanam. Then tick the Sundays you are free, and the Sabha will give you your turn.'));
       var j = h('button', 'go', 'Join the Adityahridayam Parayanam'); j.type = 'button';
-      j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('You are in the list. A sevak will approve you soon.'); }); };
+      j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('Your name is in the list. A sevak will guide you soon.'); }); };
       c.appendChild(j); body.appendChild(c); return;
     }
-    if(me.status === 'Pending'){ var p = h('div', 'ah-card'); p.appendChild(h('h3', '', 'You are in the queue')); p.appendChild(h('p', '', 'A sevak will check which round you are in and approve you. Please come back later.')); body.appendChild(p); return; }
+    if(me.status === 'Pending'){ var p = h('div', 'ah-card'); p.appendChild(h('h3', '', 'Your name is in the list.')); p.appendChild(h('p', '', 'A sevak will guide you and welcome you soon. Please come back shortly.')); body.appendChild(p); return; }
     if(me.status !== 'Active'){ var pa = h('div', 'ah-card'); pa.appendChild(h('h3', '', me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list')); pa.appendChild(h('p', '', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.')); body.appendChild(pa); return; }
-    var top = h('div', 'ah-card'); top.appendChild(h('h3', '', 'Your round'));
-    top.appendChild(h('p', '', 'You have completed ' + me.rounds + (me.rounds === 1 ? ' round.' : ' rounds.') + (me.missed >= 1 ? ' You missed your last turn, so you are back in the queue.' : '')));
+    var top = h('div', 'ah-card'); top.appendChild(h('h3', '', 'Welcome to the parayanam of Adityahridayam'));
+    top.appendChild(h('p', '', 'May Surya Bhagavan bless you. Tick the Sundays you are free.' + (S.sunrise ? ' The parayanam is every Sunday after sunrise (sunrise: ' + S.sunrise + ').' : ' The parayanam is every Sunday after sunrise.') + (me.missed >= 1 ? ' You could not come last time, so you are back in the queue.' : '')));
     body.appendChild(top);
     var mineList = S.sundays.filter(function(s){ return s.slots.some(function(x){ return x.mine; }); });
     mineList.forEach(function(s){
@@ -5885,9 +5883,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       if(!s.final){ c2.appendChild(h('p', 'ah-small', 'This is not final yet. It becomes final on ' + s.finalAt.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST. You can still change the Sundays you are free below.')); }
       else if(mine.status === 'Confirmed'){ c2.appendChild(h('p', '', 'You have confirmed. Thank you!')); }
       if(s.final){
+        c2.appendChild(h('p', 'ah-small', 'Surya Bhagavan awaits your offering.'));
         var r = h('div', 'ah-row');
         if(mine.status !== 'Confirmed'){ var y = h('button', 'go', 'Confirm'); y.type = 'button'; y.onclick = function(){ act({ sub: 'confirm', date: s.date }, function(x){ S = x; renderMe(); msg('Thank you. Your turn on ' + pretty(s.date) + ' is confirmed.'); }); }; r.appendChild(y); }
-        var n = h('button', 'no', 'Cannot come'); n.type = 'button';
+        var n = h('button', 'no', 'Cancel'); n.type = 'button';
         n.onclick = function(){ if(!confirm('Give up your turn on ' + pretty(s.date) + '? The next devotee in line will be asked.')) return; act({ sub: 'cannot', date: s.date }, function(x){ S = x; renderMe(); msg('Noted. Your turn has been given to the next devotee.'); }); };
         r.appendChild(n); c2.appendChild(r);
       }
@@ -5900,7 +5899,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       body.appendChild(z);
     }
     body.appendChild(h('h3', '', 'Sundays and who recites'));
-    body.appendChild(h('p', 'ah-small', 'Tick every Sunday you are free. The Sabha fills each Sunday by turn: new devotees first, then those with fewer rounds, then whoever has waited longest. Senior devotees recite first on the day.'));
+    body.appendChild(h('p', 'ah-small', 'Tick every Sunday you are free. The Sabha gives each Sunday by turn, and senior devotees recite first on the day.'));
     var last = '', checks = [];
     S.sundays.forEach(function(s){
       var m = mon(s.date); if(m !== last){ last = m; body.appendChild(h('h4', 'ah-mon', m)); }
@@ -5928,10 +5927,18 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     b1.onclick = function(){ mode = 'me'; renderMe(); }; b2.onclick = function(){ loadAdmin(); }; tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
     var m = h('p', 'ah-msg'); m.setAttribute('role', 'status'); body.appendChild(m);
   }
+  function sunriseBox(){
+    var c = h('div', 'ah-card'); c.appendChild(h('h3', '', 'Sunrise time'));
+    c.appendChild(h('p', 'ah-small', 'Devotees see this time on their page. Change it when the sunrise time changes.'));
+    var r = h('div', 'ah-row'); var lab = h('label', 'ah-small', 'Sunrise time on Sunday '); var inp = h('input', ''); inp.type = 'text'; inp.maxLength = 30; inp.value = A.sunrise || ''; inp.id = 'ahSunrise'; inp.setAttribute('aria-label', 'Sunrise time'); lab.appendChild(inp); r.appendChild(lab);
+    var sv = h('button', 'go', 'Save'); sv.type = 'button'; sv.onclick = function(){ doAdm({ sub: 'sunrise', sunrise: inp.value }, 'Sunrise time saved.'); };
+    r.appendChild(sv); c.appendChild(r); return c;
+  }
   function doAdm(p, text){ act(p, function(r){ A = r; renderAdmin(); msg(text || 'Saved.'); }); }
   function renderAdmin(){
     body.innerHTML = ''; hdr();
     if(A.report.length){ var rp = h('div', 'ah-card'); rp.appendChild(h('h3', '', 'Missed 3 or more turns in a row')); A.report.forEach(function(x){ rp.appendChild(h('p', '', x.name + ' (' + x.missed + ')')); }); body.appendChild(rp); }
+    body.appendChild(sunriseBox());
     body.appendChild(h('h3', '', 'Waiting for approval (' + A.pending.length + ')'));
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
