@@ -5858,22 +5858,22 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.innerHTML = '';
     var me = S.me;
     if(S.helper){
-      var tabs = h('div', 'ah-tabs'); var b1 = h('button', mode === 'me' ? 'on' : '', 'My Parayanam'); var b2 = h('button', mode === 'adm' ? 'on' : '', 'Helper tools');
+      var tabs = h('div', 'ah-tabs'); var b1 = h('button', mode === 'me' ? 'on' : '', 'My Parayanam'); var b2 = h('button', mode === 'adm' ? 'on' : '', 'Sevak tools');
       b1.type = 'button'; b2.type = 'button';
       b1.onclick = function(){ mode = 'me'; renderMe(); }; b2.onclick = function(){ mode = 'adm'; loadAdmin(); };
       tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
     }
     body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status');
-    var intro = h('p', 'ah-small', 'Every Sunday after sunrise, ' + S.cap + ' devotees recite the Adityahridayam together on Zoom, taking turns. ' + (S.time ? S.time + '.' : ''));
+    var intro = h('p', 'ah-small', (S.time || 'Every Sunday, after sunrise') + ': ' + S.cap + ' devotees recite the Adityahridayam on Zoom, one after another. The first devotee recites the whole of it, then the second, then the third.');
     body.appendChild(intro);
     if(!me){
-      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', 'Would you like to take part?'));
-      c.appendChild(h('p', '', 'Tap Join. A helper will check your round and approve you. After that you tick the Sundays you are free, and the Sabha gives you a Sunday in turn.'));
+      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', 'Would you like to take part?')); c.appendChild(h('p', '', 'The Adityahridayam is found in Sarga 105 of the Yuddha Kanda of the Valmiki Ramayana, where Sage Agastya teaches it to Sri Rama before the battle with Ravana. Its 31 shlokas hail Surya Bhagavan by many of his powerful names. Devotees chant it for good health, success and achievement in life,. Join our Sunday parayanam, take your turn, and receive the blessings of Surya Bhagavan'));
+      c.appendChild(h('p', '', 'Tap Join. A sevak will check your round and approve you. After that you tick the Sundays you are free, and the Sabha gives you a Sunday in turn.'));
       var j = h('button', 'go', 'Join the Adityahridayam Parayanam'); j.type = 'button';
-      j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('You are in the list. A helper will approve you soon.'); }); };
+      j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('You are in the list. A sevak will approve you soon.'); }); };
       c.appendChild(j); body.appendChild(c); return;
     }
-    if(me.status === 'Pending'){ var p = h('div', 'ah-card'); p.appendChild(h('h3', '', 'You are in the queue')); p.appendChild(h('p', '', 'A helper will check which round you are in and approve you. Please come back later.')); body.appendChild(p); return; }
+    if(me.status === 'Pending'){ var p = h('div', 'ah-card'); p.appendChild(h('h3', '', 'You are in the queue')); p.appendChild(h('p', '', 'A sevak will check which round you are in and approve you. Please come back later.')); body.appendChild(p); return; }
     if(me.status !== 'Active'){ var pa = h('div', 'ah-card'); pa.appendChild(h('h3', '', me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list')); pa.appendChild(h('p', '', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.')); body.appendChild(pa); return; }
     var top = h('div', 'ah-card'); top.appendChild(h('h3', '', 'Your round'));
     top.appendChild(h('p', '', 'You have completed ' + me.rounds + (me.rounds === 1 ? ' round.' : ' rounds.') + (me.missed >= 1 ? ' You missed your last turn, so you are back in the queue.' : '')));
@@ -5924,7 +5924,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     call({ sub: 'admin' }).then(function(a){ A = a; renderAdmin(); }).catch(function(e){ body.innerHTML = ''; body.appendChild(h('p', 'ah-msg bad', e.message === 'busy' ? 'Could not load. Please try again.' : e.message)); });
   }
   function hdr(){
-    var tabs = h('div', 'ah-tabs'); var b1 = h('button', '', 'My Parayanam'); var b2 = h('button', 'on', 'Helper tools'); b1.type = 'button'; b2.type = 'button';
+    var tabs = h('div', 'ah-tabs'); var b1 = h('button', '', 'My Parayanam'); var b2 = h('button', 'on', 'Sevak tools'); b1.type = 'button'; b2.type = 'button';
     b1.onclick = function(){ mode = 'me'; renderMe(); }; b2.onclick = function(){ loadAdmin(); }; tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
     var m = h('p', 'ah-msg'); m.setAttribute('role', 'status'); body.appendChild(m);
   }
