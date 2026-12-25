@@ -1703,6 +1703,7 @@ function skbsMobileVariants(d){
     <h3>My profile</h3>
     <p class="auth-sub" id="pfLogin"></p>
     <p class="auth-hint" id="pfSabha" role="status" style="margin:0 0 8px;font-weight:700;"></p>
+    <p style="margin:0 0 10px;"><button type="button" id="myAttOpen" style="width:auto;padding:8px 16px;">My attendance</button></p>
     <form id="profileForm" autocomplete="off">
       <label for="mpName">Full Name</label>
       <input id="mpName" type="text" required>
@@ -6277,5 +6278,52 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   });
 })();
 </script>
-</body>
+<script>
+/* My attendance: a logged-in devotee sees only the record of their own Sabha number(s) (family members on the same login included). */
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var dlg = null, body = null;
+  function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  function nice(d){ var p = d.split('-'), M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return (+p[2]) + ' ' + M[+p[1] - 1]; }
+  function build(){
+    dlg = document.createElement('dialog'); dlg.className = 'attdlg'; dlg.setAttribute('aria-labelledby', 'attTitle');
+    dlg.innerHTML = '<div class="att-top"><h2 id="attTitle">My attendance</h2><button type="button" id="attClose" aria-label="Close">Close</button></div><div class="att-body" id="attBody"></div>';
+    document.body.appendChild(dlg); body = dlg.querySelector('#attBody');
+    dlg.querySelector('#attClose').addEventListener('click', function(){ dlg.close(); });
+    var st = document.createElement('style');
+    st.textContent = '.attdlg{border:2px solid #C99A2E;border-radius:14px;padding:0;width:min(96vw,560px);max-height:92vh;color:#141F3D;background:#FFFDF8}.attdlg::backdrop{background:rgba(20,31,61,.6)}' +
+      '.att-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E7DCC0;position:sticky;top:0;background:#FFFDF8}.att-top h2{margin:0;font-size:1.25rem}' +
+      '.att-top button{font:inherit;font-weight:700;border-radius:10px;border:2px solid #141F3D;background:#fff;color:#141F3D;padding:8px 14px;cursor:pointer;min-height:44px}' +
+      '.att-body{padding:14px 18px 22px;overflow:auto;max-height:calc(92vh - 70px)}.att-card{background:#fff;border:1px solid #E1D4B0;border-left:5px solid #C99A2E;border-radius:10px;padding:12px 14px;margin:10px 0}.att-card h3{margin:0 0 4px;font-size:1.05rem}' +
+      '.att-small{font-size:.92rem;color:#4a4636}.att-dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.att-dots span{padding:3px 8px;border-radius:99px;font-size:.85rem;font-weight:700;background:#E4F2E6;color:#14532d}.att-dots span.a{background:#F8E1E1;color:#9B1C1C}';
+    document.head.appendChild(st);
+  }
+  async function open(){
+    if(!dlg) build();
+    body.innerHTML = '';
+    if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){ body.appendChild(h('p', '', 'Please log in to see your attendance.')); dlg.showModal(); return; }
+    body.appendChild(h('p', '', 'Loading\u2026')); dlg.showModal();
+    try{
+      var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+      if(!t) throw new Error('login');
+      var r = await fetch(API + '?action=myattendance&token=' + encodeURIComponent(t)); var j = await r.json();
+      if(!j || !j.ok) throw new Error((j && j.error) || 'busy');
+      body.innerHTML = '';
+      if(!j.people.length){ body.appendChild(h('p', '', j.note || 'No attendance yet. Your Sabha number is given when you first join a class on Zoom from this website.')); return; }
+      j.people.forEach(function(p){
+        body.appendChild(h('h3', '', p.name + '  (' + p.id + ')'));
+        if(!p.classes.length){ body.appendChild(h('p', 'att-small', 'No classes recorded yet. Attendance appears here the day after a class.')); return; }
+        p.classes.forEach(function(c){
+          var card = h('div', 'att-card'); card.appendChild(h('h3', '', c.className));
+          card.appendChild(h('p', '', 'Present ' + c.present + ' of ' + c.sessions + ' sessions (' + c.percent + '%)'));
+          var dots = h('div', 'att-dots'); c.recent.forEach(function(x){ var present = x.status === 'Present'; dots.appendChild(h('span', present ? '' : 'a', nice(x.date) + (present ? ' \u2713' : ' absent'))); });
+          card.appendChild(dots); body.appendChild(card);
+        });
+      });
+      body.appendChild(h('p', 'att-small', 'Attendance is added the day after each class. If something looks wrong, please write to the Sabha on WhatsApp 9841811210.'));
+    }catch(e){ body.innerHTML = ''; body.appendChild(h('p', '', e.message === 'login' ? 'Please log in again.' : 'We could not open your attendance just now. Please try again in a moment.')); }
+  }
+  document.addEventListener('click', function(ev){ var a = ev.target.closest && ev.target.closest('#myAttOpen'); if(!a) return; ev.preventDefault(); open(); });
+})();
+</script></body>
 </html>
