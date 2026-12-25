@@ -1182,7 +1182,7 @@ function skbsMobileVariants(d){
           <details class="par-grp"><summary>Lalita Sahasranamam</summary>
             <div class="gita-actions">
             <a class="gita-btn" id="lsOpen" href="#nitya" role="button">
-              <span>Lalita Sahasranamam Parayanam</span>
+              <span>Lalita Sahasranama - Saptahika Parayanam</span>
             </a>
             </div>
           </details>
@@ -6040,7 +6040,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   }
   function build(){
     dlg = document.createElement('dialog'); dlg.className = 'ahdlg'; dlg.setAttribute('aria-labelledby', 'lsTitle');
-    dlg.innerHTML = '<div class="ah-top"><h2 id="lsTitle">Lalita Sahasranamam Parayanam</h2><button type="button" class="ah-x" id="lsClose" aria-label="Close">Close</button></div><div class="ah-body" id="lsBody"></div>';
+    dlg.innerHTML = '<div class="ah-top"><h2 id="lsTitle">Lalita Sahasranama - Saptahika Parayanam</h2><button type="button" class="ah-x" id="lsClose" aria-label="Close">Close</button></div><div class="ah-body" id="lsBody"></div>';
     document.body.appendChild(dlg); body = dlg.querySelector('#lsBody');
     dlg.querySelector('#lsClose').addEventListener('click', function(){ dlg.close(); });
     var st = document.createElement('style');
@@ -6082,7 +6082,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     var me = S.me;
     if(S.sevak) tabsBar('me'); else { body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status'); }
     if(!me){
-      var c = card('Would you like to take part?', 'The Lalita Sahasranamam is the thousand names of Sri Lalita Devi. Learn it step by step with the Sabha, in groups on Tuesdays, with the guidance of our senior teachers.');
+      var c = card('Would you like to take part?', 'The Lalita Sahasranamam is a hymn of one thousand names praising Sri Lalita Devi, the Divine Mother, and it comes from the Brahmanda Purana, in the conversation between Hayagriva and Sage Agastya. Tradition says the eight Vag Devis composed it at the Devi\'s own command. Devotees recite it, and also use it for archana and homa, and it is dear to those who worship the Mother in all her forms, as Durga, Lakshmi and Saraswati. Learn it step by step with the Sabha, in groups on Tuesdays, with the guidance of our senior teachers.');
       c.appendChild(h('p', '', 'Tap Join. A sevak will lovingly guide you and welcome you into the parayanam.'));
       var j = h('button', 'go', 'Join the Lalita Sahasranamam Parayanam'); j.type = 'button';
       j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('Your name is in the list. A sevak will guide you soon.'); }); };
