@@ -5722,8 +5722,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       say('', false);
       if(w){ w.location.href = url; } else { location.href = url; }
     }catch(err){
-      if(w){ try{ w.close(); }catch(e){} }
-      say(err && err.message === 'login' ? 'Please log in again, then tap Join.' : 'We could not get your Sabha number just now. Please wait a moment and tap Join again.', true);
+      if(err && err.message === 'login'){ if(w){ try{ w.close(); }catch(e){} } say('Please log in again, then tap Join.', true); busy = false; return; }
+      /* the Sabha number could not be fetched: the class must not be blocked, so Zoom opens with the plain link */
+      say('Zoom is opening without your Sabha number. Please type your full name in Zoom.', true);
+      if(w){ w.location.href = link; } else { location.href = link; }
     }
     busy = false;
   }
