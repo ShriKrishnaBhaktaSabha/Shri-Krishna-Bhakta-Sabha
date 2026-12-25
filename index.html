@@ -1181,7 +1181,9 @@ function skbsMobileVariants(d){
           </details>
           <details class="par-grp"><summary>Lalita Sahasranamam</summary>
             <div class="gita-actions">
-            <span class="gita-btn par-off" role="note"><span>Saptahika Parayanam</span><em>Coming soon</em></span>
+            <a class="gita-btn" id="lsOpen" href="#nitya" role="button">
+              <span>Lalita Sahasranamam Parayanam</span>
+            </a>
             </div>
           </details>
           <details class="par-grp"><summary>Vishnu Sahasranamam</summary>
@@ -6007,6 +6009,270 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   }
   document.addEventListener('click', function(ev){
     var a = ev.target.closest && ev.target.closest('#ahOpen'); if(!a) return;
+    ev.preventDefault(); open();
+  });
+})();
+</script>
+<script>
+/* Lalita Sahasranamam parayanam: join, senior teacher layer, mentoring, Individual Parayanam on Tuesdays. Sevaks and teachers record progress in "Sevak tools". */
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '';
+  var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  function pretty(d){ var p = d.split('-'); return 'Tuesday ' + (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
+  function mon(d){ var p = d.split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
+  function todayIst(){ return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); }
+  async function call(params){
+    var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+    if(!t) throw new Error('login');
+    var q = Object.keys(params).map(function(k){ return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    var r = await fetch(API + '?action=ls&' + q + '&token=' + encodeURIComponent(t));
+    var j = await r.json();
+    if(!j || !j.ok) throw new Error((j && j.error) || 'busy');
+    return j;
+  }
+  function msg(text, bad){ var m = body.querySelector('.ah-msg'); if(!m) return; m.textContent = text || ''; m.className = 'ah-msg' + (bad ? ' bad' : ''); }
+  async function act(params, after){
+    if(busy) return; busy = true; msg('Please wait\u2026');
+    try{ var j = await call(params); busy = false; if(after) after(j); }
+    catch(e){ busy = false; msg(e.message === 'login' ? 'Please log in again.' : (e.message === 'busy' ? 'Something went wrong. Please try again in a moment.' : e.message), true); }
+  }
+  function build(){
+    dlg = document.createElement('dialog'); dlg.className = 'ahdlg'; dlg.setAttribute('aria-labelledby', 'lsTitle');
+    dlg.innerHTML = '<div class="ah-top"><h2 id="lsTitle">Lalita Sahasranamam Parayanam</h2><button type="button" class="ah-x" id="lsClose" aria-label="Close">Close</button></div><div class="ah-body" id="lsBody"></div>';
+    document.body.appendChild(dlg); body = dlg.querySelector('#lsBody');
+    dlg.querySelector('#lsClose').addEventListener('click', function(){ dlg.close(); });
+    var st = document.createElement('style');
+    st.textContent = '.ahdlg{border:2px solid #C99A2E;border-radius:14px;padding:0;width:min(96vw,640px);max-height:92vh;color:#141F3D;background:#FFFDF8}.ahdlg::backdrop{background:rgba(20,31,61,.6)}' +
+      '.ah-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E7DCC0;position:sticky;top:0;background:#FFFDF8;z-index:2}.ah-top h2{margin:0;font-size:1.25rem}' +
+      '.ah-body{padding:14px 18px 22px;overflow:auto;max-height:calc(92vh - 70px)}.ahdlg button,.ahdlg a.ah-btn{font:inherit;font-weight:700;border-radius:10px;border:2px solid #141F3D;background:#fff;color:#141F3D;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block;min-height:44px}' +
+      '.ahdlg .go{background:#141F3D;color:#fff}.ahdlg .no{border-color:#9B1C1C;color:#9B1C1C}.ahdlg button:focus-visible,.ahdlg input:focus-visible,.ahdlg a:focus-visible{outline:3px solid #C99A2E;outline-offset:2px}' +
+      '.ah-card{background:#fff;border:1px solid #E1D4B0;border-left:5px solid #C99A2E;border-radius:10px;padding:12px 14px;margin:10px 0}.ah-card h3{margin:0 0 6px;font-size:1.05rem}' +
+      '.ah-mon{margin:16px 0 4px;font-size:1.1rem;color:#6b4e12}.ah-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}' +
+      '.ah-who{margin:4px 0 0;padding-left:18px}.ah-who li{margin:2px 0}.ah-who .me{font-weight:800}.ah-chk{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}.ah-chk input{width:22px;height:22px}' +
+      '.ah-msg{min-height:1.3em;font-weight:700;margin:8px 0;color:#14532d}.ah-msg.bad{color:#9B1C1C}.ah-small{font-size:.92rem;color:#4a4636}.ah-in{width:4.5em;padding:8px;font:inherit;border:2px solid #141F3D;border-radius:8px}' +
+      '.ah-tabs{display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap}.ah-tabs .on{background:#141F3D;color:#fff}.ah-tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#F3E3B5;font-size:.85rem;font-weight:700;margin-left:6px}' +
+      '.ah-q{width:100%;border-collapse:collapse}.ah-q td,.ah-q th{padding:6px 4px;border-bottom:1px solid #E7DCC0;text-align:left;vertical-align:middle;font-size:.95rem}';
+    document.head.appendChild(st);
+  }
+  function who(slots){
+    var ul = h('ul', 'ah-who');
+    if(!slots.length){ ul.appendChild(h('li', '', 'No one yet')); return ul; }
+    slots.forEach(function(s){
+      var li = h('li', s.mine ? 'me' : '', s.name + (s.mine ? ' (you)' : ''));
+      if(s.status === 'Confirmed') li.appendChild(h('span', 'ah-tag', 'confirmed'));
+      if(s.status === 'Recited') li.appendChild(h('span', 'ah-tag', 'recited'));
+      if(s.status === 'Did not come') li.appendChild(h('span', 'ah-tag', 'did not come'));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  function tabsBar(on){
+    var tabs = h('div', 'ah-tabs'); var b1 = h('button', on === 'me' ? 'on' : '', 'My Parayanam'); var b2 = h('button', on === 'adm' ? 'on' : '', 'Sevak tools');
+    b1.type = 'button'; b2.type = 'button';
+    b1.onclick = function(){ mode = 'me'; renderMe(); }; b2.onclick = function(){ mode = 'adm'; loadAdmin(); };
+    tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
+    body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status');
+  }
+  function card(title, text){ var c = h('div', 'ah-card'); if(title) c.appendChild(h('h3', '', title)); if(text) c.appendChild(h('p', '', text)); body.appendChild(c); return c; }
+
+  function renderMe(){
+    body.innerHTML = '';
+    var me = S.me;
+    if(S.sevak) tabsBar('me'); else { body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status'); }
+    if(!me){
+      var c = card('Would you like to take part?', 'The Lalita Sahasranamam is the thousand names of Sri Lalita Devi. Learn it step by step with the Sabha, in groups on Tuesdays, with the guidance of our senior teachers.');
+      c.appendChild(h('p', '', 'Tap Join. A sevak will lovingly guide you and welcome you into the parayanam.'));
+      var j = h('button', 'go', 'Join the Lalita Sahasranamam Parayanam'); j.type = 'button';
+      j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('Your name is in the list. A sevak will guide you soon.'); }); };
+      c.appendChild(j); return;
+    }
+    if(me.status === 'Pending'){ card('Your name is in the list.', 'A sevak will guide you and welcome you soon. Please come back shortly.'); return; }
+    if(me.status !== 'Active'){ card(me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.'); return; }
+    if(me.layer === 1){
+      card('Welcome to the Lalita Sahasranamam Parayanam', 'May Sri Lalita Devi bless you. Your sevak will guide you through the group parayanam on Tuesdays.');
+    } else if(me.layer === 2){
+      if(!me.approved){
+        var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
+        if(S.mentor) c2.appendChild(h('p', '', 'Your mentor: ' + S.mentor));
+      } else {
+        var c3 = card('Approved by your senior teacher', 'May Sri Lalita Devi bless you. In return, please guide ' + S.need + ' more devotees. You have guided ' + me.guided + ' of ' + S.need + '.');
+        if(S.mentees && S.mentees.length){ c3.appendChild(h('p', '', 'Devotees you are guiding now:')); var ul = h('ul', 'ah-who'); S.mentees.forEach(function(n){ ul.appendChild(h('li', '', n)); }); c3.appendChild(ul); }
+        else c3.appendChild(h('p', 'ah-small', 'A sevak will give you the names of the devotees to guide.'));
+      }
+    } else {
+      var c4 = card(me.layer === 3 ? 'You may now offer the full parayanam' : 'Welcome back', me.layer === 3 ? 'Thank you for guiding ' + me.guided + ' devotees. Tick the Tuesdays you are free to offer the Individual Parayanam' + (S.time ? ' (' + S.time + ')' : '') + '.'
+        : 'You have offered the full parayanam ' + me.done + (me.done === 1 ? ' time' : ' times') + '. You may take Tuesdays again; new devotees are given first preference.');
+      if(S.mentees && S.mentees.length){ c4.appendChild(h('p', '', 'Devotees you are guiding now: ' + S.mentees.join(', '))); }
+      if(me.layer === 4){
+        var w = h('button', me.willing ? '' : 'go', me.willing ? 'Stop being a practice session teacher' : 'Register as a practice session teacher'); w.type = 'button';
+        w.onclick = function(){ act({ sub: 'willing', yes: me.willing ? '0' : '1' }, function(r){ S = r; renderMe(); msg(r.me.willing ? 'Thank you. A sevak will ask you to guide devotees.' : 'Noted.'); }); };
+        c4.appendChild(w);
+      }
+      tuesdays(me);
+    }
+    if(S.zoom && S.zoom.link){
+      var z = card('Zoom'); var a = h('a', 'ah-btn go', 'Open the Lalita Sahasranamam Zoom'); a.href = S.zoom.link; a.target = '_blank'; a.rel = 'noopener'; z.appendChild(a);
+      z.appendChild(h('p', 'ah-small', 'Meeting ID: ' + S.zoom.id + (S.zoom.pass ? '   Passcode: ' + S.zoom.pass : '')));
+    }
+  }
+  function tuesdays(me){
+    var mineList = (S.tuesdays || []).filter(function(s){ return s.slots.some(function(x){ return x.mine; }); });
+    mineList.forEach(function(s){
+      var mine = s.slots.filter(function(x){ return x.mine; })[0];
+      var c2 = h('div', 'ah-card'); c2.appendChild(h('h3', '', s.final ? 'Your turn: ' + pretty(s.date) : 'Planned for you: ' + pretty(s.date)));
+      if(!s.final){ c2.appendChild(h('p', 'ah-small', 'This is not final yet. It becomes final on ' + s.finalAt.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST. You can still change the Tuesdays you are free below.')); }
+      else if(mine.status === 'Confirmed'){ c2.appendChild(h('p', '', 'You have confirmed. Thank you!')); }
+      if(s.final){
+        c2.appendChild(h('p', 'ah-small', 'Sri Lalita Devi awaits your offering.'));
+        var r = h('div', 'ah-row');
+        if(mine.status !== 'Confirmed'){ var y = h('button', 'go', 'Confirm'); y.type = 'button'; y.onclick = function(){ act({ sub: 'confirm', date: s.date }, function(x){ S = x; renderMe(); msg('Thank you. Your turn on ' + pretty(s.date) + ' is confirmed.'); }); }; r.appendChild(y); }
+        var n = h('button', 'no', 'Cancel'); n.type = 'button';
+        n.onclick = function(){ if(!confirm('Give up your turn on ' + pretty(s.date) + '? The next devotee in line will be asked.')) return; act({ sub: 'cannot', date: s.date }, function(x){ S = x; renderMe(); msg('Noted. Your turn has been given to the next devotee.'); }); };
+        r.appendChild(n); c2.appendChild(r);
+      }
+      body.appendChild(c2);
+    });
+    body.appendChild(h('h3', '', 'Tuesdays and who recites'));
+    body.appendChild(h('p', 'ah-small', 'Tick every Tuesday you are free. One devotee offers the full parayanam each Tuesday. Devotees who have not yet offered it are given first preference.'));
+    var last = '', checks = [];
+    (S.tuesdays || []).forEach(function(s){
+      var m = mon(s.date); if(m !== last){ last = m; body.appendChild(h('h4', 'ah-mon', m)); }
+      var c3 = h('div', 'ah-card'); var row = h('div', 'ah-row'); row.appendChild(h('b', '', pretty(s.date)));
+      row.appendChild(h('span', 'ah-small', s.final ? 'Final' : 'Not final until ' + s.finalAt.slice(5, 10).replace(/(\d\d)-(\d\d)/, function(q, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3); })));
+      c3.appendChild(row); c3.appendChild(who(s.slots));
+      if(!s.final){
+        var lab = h('label', 'ah-chk'); var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = s.available; cb.value = s.date; checks.push(cb);
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(' I am free on this Tuesday')); c3.appendChild(lab);
+      } else if(s.available){ c3.appendChild(h('p', 'ah-small', 'You had said you were free.')); }
+      body.appendChild(c3);
+    });
+    if(checks.length){
+      var sv = h('button', 'go', 'Save my Tuesdays'); sv.type = 'button';
+      sv.onclick = function(){ act({ sub: 'avail', dates: checks.filter(function(c){ return c.checked; }).map(function(c){ return c.value; }).join(',') }, function(x){ S = x; renderMe(); msg('Saved. Thank you.'); }); };
+      body.appendChild(sv);
+    }
+  }
+
+  /* ---- sevaks and teachers */
+  async function loadAdmin(){
+    body.innerHTML = ''; body.appendChild(h('p', '', 'Loading\u2026'));
+    try{ A = await call({ sub: 'admin' }); renderAdmin(); }
+    catch(e){ body.innerHTML = ''; body.appendChild(h('p', 'ah-msg bad', e.message === 'login' ? 'Please log in again.' : e.message)); }
+  }
+  function doAdm(p, text){ act(p, function(r){ A = r; renderAdmin(); msg(text || 'Saved.'); }); }
+  function sel(opts, val, label){ var s = document.createElement('select'); s.setAttribute('aria-label', label); opts.forEach(function(o){ var e = document.createElement('option'); e.value = o[0]; e.textContent = o[1]; if(String(o[0]) === String(val)) e.selected = true; s.appendChild(e); }); return s; }
+  function num(v, id, label){ var i = h('input', 'ah-in'); i.type = 'number'; i.min = 0; i.value = v === '' || v == null ? '' : v; i.id = id; i.setAttribute('aria-label', label); return i; }
+  function btn(cls, text, fn){ var b = h('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
+  function renderAdmin(){
+    body.innerHTML = ''; tabsBar('adm');
+    if(!adate) adate = A.today;
+    var dc = h('div', 'ah-card'); dc.appendChild(h('h3', '', 'Date for the buttons below'));
+    var di = h('input', 'ah-in'); di.type = 'date'; di.value = adate; di.style.width = '11em'; di.setAttribute('aria-label', 'Date for the buttons below'); di.onchange = function(){ adate = di.value || A.today; };
+    dc.appendChild(di); dc.appendChild(h('p', 'ah-small', 'Rounds, approvals and the Round completed buttons are saved with this date.')); body.appendChild(dc);
+    if(A.report.length){ var rp = card('Missed 3 or more turns in a row'); A.report.forEach(function(x){ rp.appendChild(h('p', '', x.name + ' (' + x.missed + ')')); }); }
+    /* waiting for approval */
+    body.appendChild(h('h3', '', 'Waiting for approval (' + A.pending.length + ')'));
+    if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
+    A.pending.forEach(function(p){
+      var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + ', joined ' + p.since));
+      var r = h('div', 'ah-row');
+      var bs = sel(A.batches.map(function(b){ return [b.batch, 'Batch ' + b.batch]; }), A.batches[0] ? A.batches[0].batch : '', 'Batch for ' + p.name);
+      var rs = sel([], '', 'Round completed by ' + p.name);
+      function fill(){ var b = A.batches.filter(function(x){ return x.batch === bs.value; })[0]; rs.innerHTML = ''; (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = x.round === 0 ? 'New (no round yet)' : 'Round ' + x.round + ' done: ' + x.shlokas + ' shlokas'; rs.appendChild(o); }); }
+      bs.onchange = fill; fill();
+      r.appendChild(bs); r.appendChild(rs);
+      r.appendChild(btn('go', 'Approve', function(){ doAdm({ sub: 'approve', id: p.id, batch: bs.value, round: rs.value, date: adate }, p.name + ' is approved.'); }));
+      r.appendChild(btn('no', 'Not now', function(){ doAdm({ sub: 'status', id: p.id, status: 'Removed' }, 'Removed from the waiting list.'); }));
+      c.appendChild(r); body.appendChild(c);
+    });
+    /* layer 1 */
+    body.appendChild(h('h3', '', 'Group rounds (' + A.layer1.length + ')'));
+    if(A.stalledCount) body.appendChild(h('p', 'ah-small', A.stalledCount + ' devotee(s) have had no progress for ' + A.stallDays + ' days or more. They are marked "reminder".'));
+    if(!A.layer1.length) body.appendChild(h('p', 'ah-small', 'No one is in the group rounds.'));
+    A.layer1.forEach(function(p){
+      var c = h('div', 'ah-card'); var r = h('div', 'ah-row');
+      var left = h('span', '', ''); left.appendChild(h('b', '', p.name)); left.appendChild(h('span', 'ah-small', '  Batch ' + p.batch + ', round ' + p.round + ' (' + p.shlokas + ' shlokas), last ' + (p.last || 'not recorded')));
+      if(p.stalled) left.appendChild(h('span', 'ah-tag', 'reminder: ' + p.days + ' days'));
+      r.appendChild(left);
+      if(p.next) r.appendChild(btn('go', 'Round ' + p.nextRound + ' completed (' + p.next + ' shlokas)', function(){ doAdm({ sub: 'round', id: p.id, date: adate }, p.name + ': round ' + p.nextRound + ' saved.'); }));
+      c.appendChild(r);
+      var fix = h('div', 'ah-row'); var bs2 = sel(A.batches.map(function(b){ return [b.batch, 'Batch ' + b.batch]; }), p.batch, 'Batch of ' + p.name); var rs2 = sel([], '', 'Correct round of ' + p.name);
+      function fill2(){ var b = A.batches.filter(function(x){ return x.batch === bs2.value; })[0]; rs2.innerHTML = ''; (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = 'Round ' + x.round + ' (' + x.shlokas + ')'; if(x.round === p.round && bs2.value === p.batch) o.selected = true; rs2.appendChild(o); }); }
+      bs2.onchange = fill2; fill2();
+      fix.appendChild(h('span', 'ah-small', 'Correct: ')); fix.appendChild(bs2); fix.appendChild(rs2);
+      fix.appendChild(btn('', 'Save', function(){ doAdm({ sub: 'setround', id: p.id, batch: bs2.value, round: rs2.value, date: adate }, 'Saved.'); }));
+      c.appendChild(fix); body.appendChild(c);
+    });
+    /* layer 2 */
+    body.appendChild(h('h3', '', 'Senior teacher layer: waiting for approval (' + A.waitTeacher.length + ')'));
+    if(!A.waitTeacher.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
+    A.waitTeacher.forEach(function(p){
+      var c = h('div', 'ah-card'); var r = h('div', 'ah-row');
+      var left = h('span', ''); left.appendChild(h('b', '', p.name)); left.appendChild(h('span', 'ah-small', '  Batch ' + p.batch + ', since ' + (p.last || '')));
+      if(p.mentor) left.appendChild(h('span', 'ah-tag', 'mentor: ' + p.mentor));
+      r.appendChild(left);
+      if(A.teacher) r.appendChild(btn('go', 'Senior teacher approves', function(){ doAdm({ sub: 'teacher', id: p.id, date: adate }, p.name + ' is approved by the senior teacher.'); }));
+      c.appendChild(r);
+      if(p.mentor){ c.appendChild(btn('', 'Remove mentor', function(){ doAdm({ sub: 'unassign', id: p.id }, 'Mentor removed.'); })); }
+      else if(A.mentors.length){
+        var mr = h('div', 'ah-row'); var ms = sel(A.mentors.map(function(m){ return [m.id, m.name + ' (can take ' + m.cap + ')']; }), '', 'Mentor for ' + p.name);
+        mr.appendChild(h('span', 'ah-small', 'Mentor: ')); mr.appendChild(ms); mr.appendChild(btn('go', 'Assign', function(){ doAdm({ sub: 'assign', id: p.id, mentor: ms.value }, 'Mentor assigned.'); }));
+        c.appendChild(mr);
+      } else c.appendChild(h('p', 'ah-small', 'No mentor is free right now.'));
+      body.appendChild(c);
+    });
+    if(A.guiding.length){
+      body.appendChild(h('h3', '', 'Approved: guiding others (' + A.guiding.length + ')'));
+      A.guiding.forEach(function(p){ var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  guided ' + p.guided + ' of ' + p.need + (p.mentees.length ? '; now guiding: ' + p.mentees.join(', ') : ''))); body.appendChild(c); });
+    }
+    /* Tuesdays */
+    body.appendChild(h('h3', '', 'Tuesdays'));
+    if(!A.tuesdays.length) body.appendChild(h('p', 'ah-small', 'No Tuesdays to show.'));
+    A.tuesdays.forEach(function(s){
+      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.final ? '  (final)' : '  (not final)')));
+      s.rows.forEach(function(x){
+        var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + ' \u2013 ' + x.status)); var g = h('span', '');
+        if(x.status === 'Allotted' || x.status === 'Confirmed'){
+          if(s.date <= A.today){
+            g.appendChild(btn('go', 'Recited', function(){ doAdm({ sub: 'mark', date: s.date, id: x.id, result: 'recited' }, x.name + ' marked as recited.'); })); g.appendChild(document.createTextNode(' '));
+            g.appendChild(btn('no', 'Did not come', function(){ doAdm({ sub: 'mark', date: s.date, id: x.id, result: 'missed' }, x.name + ' marked as did not come.'); }));
+          } else g.appendChild(btn('no', 'Remove', function(){ doAdm({ sub: 'mark', date: s.date, id: x.id, result: 'remove' }, x.name + ' is removed from this Tuesday. The next devotee in line takes the place.'); }));
+        } else if(x.status === 'Recited' || x.status === 'Did not come') g.appendChild(btn('', 'Undo', function(){ doAdm({ sub: 'mark', date: s.date, id: x.id, result: 'undo' }, 'Undone.'); }));
+        r.appendChild(g); c.appendChild(r);
+      });
+      s.planned.forEach(function(x){ c.appendChild(h('p', 'ah-small', x.name + ' \u2013 planned')); });
+      if(!s.rows.length && !s.planned.length) c.appendChild(h('p', 'ah-small', 'No one yet.'));
+      body.appendChild(c);
+    });
+    /* queue */
+    body.appendChild(h('h3', '', 'Individual Parayanam queue (' + A.queue.length + ')'));
+    var tb = document.createElement('table'); tb.className = 'ah-q'; var th = document.createElement('tr'); ['Name', 'Full parayanams', 'Order', ''].forEach(function(t){ var e = document.createElement('th'); e.textContent = t; th.appendChild(e); }); tb.appendChild(th);
+    A.queue.forEach(function(p){
+      var tr = document.createElement('tr'); var t1 = document.createElement('td'); t1.textContent = p.name + (p.status === 'Paused' ? ' (paused)' : '') + (p.willing ? ' (teacher)' : ''); tr.appendChild(t1);
+      var t2 = document.createElement('td'); t2.textContent = String(p.done); tr.appendChild(t2);
+      var t3 = document.createElement('td'); var oi = num(p.order, 'o' + p.id, 'Order for ' + p.name); oi.min = 1; oi.onchange = function(){ doAdm({ sub: 'order', id: p.id, order: oi.value }, 'Order saved.'); }; t3.appendChild(oi); tr.appendChild(t3);
+      var t4 = document.createElement('td'); t4.appendChild(btn('', p.status === 'Paused' ? 'Resume' : 'Pause', function(){ doAdm({ sub: 'status', id: p.id, status: p.status === 'Paused' ? 'Active' : 'Paused' }, 'Saved.'); })); tr.appendChild(t4);
+      tb.appendChild(tr);
+    });
+    body.appendChild(tb);
+  }
+
+  async function open(){
+    if(!dlg) build();
+    mode = 'me'; body.innerHTML = '';
+    if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){
+      body.appendChild(h('p', '', 'Please log in with your Sabha website login to take part.'));
+      var l = h('button', 'go', 'Log in'); l.type = 'button'; l.onclick = function(){ dlg.close(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); }; body.appendChild(l);
+      dlg.showModal(); return;
+    }
+    body.appendChild(h('p', '', 'Loading\u2026')); dlg.showModal();
+    try{ S = await call({ sub: 'state' }); renderMe(); }
+    catch(e){ body.innerHTML = ''; body.appendChild(h('p', 'ah-msg bad', e.message === 'login' ? 'Please log in again.' : 'We could not open this page just now. Please try again in a moment.')); }
+  }
+  document.addEventListener('click', function(ev){
+    var a = ev.target.closest && ev.target.closest('#lsOpen'); if(!a) return;
     ev.preventDefault(); open();
   });
 })();
