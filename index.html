@@ -5732,8 +5732,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
       if(!token) throw new Error('login');
       var r = await fetch(API + '?action=joinzoom&course=' + encodeURIComponent(c.course || c.name || '') + '&people=' + encodeURIComponent(people.join(',')) + '&token=' + encodeURIComponent(token));
-      var j = await r.json();
-      if(!j || !j.ok || !j.zoomName) throw new Error((j && j.error && j.error !== 'login') ? j.error : 'busy');
+      var j; try{ j = await r.json(); }catch(e0){ throw new Error('reason:the online script did not answer properly (it may need to be deployed again)'); }
+      if(j && j.ok && !j.zoomName) throw new Error('reason:the online script is an old version (deploy a New version)');
+      if(!j || !j.ok || !j.zoomName) throw new Error((j && j.error && j.error !== 'login') ? 'reason:' + j.error : 'reason:the script gave no Sabha number');
       var url = withName(link, j.zoomName);
       try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(j.zoomName).catch(function(){}); }catch(e){}
       say('', false);
@@ -5741,7 +5742,8 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     }catch(err){
       if(err && err.message === 'login'){ if(w){ try{ w.close(); }catch(e){} } say('Please log in again, then tap Join.', true); busy = false; return; }
       /* the Sabha number could not be fetched: the class must not be blocked, so Zoom opens with the plain link */
-      say('Zoom is opening without your Sabha number. Please type your full name in Zoom.', true);
+      var why = (err && /^reason:/.test(err.message || '')) ? err.message.slice(7) : ((err && err.name === 'TypeError') ? 'no internet connection to the Sabha script' : '');
+      say('Zoom is opening without your Sabha number. Please type your full name in Zoom.' + (why ? ' (Reason: ' + why + ')' : ''), true);
       if(w){ w.location.href = link; } else { location.href = link; }
     }
     busy = false;
