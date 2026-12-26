@@ -6082,7 +6082,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '';
-  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1 };
+  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   function pretty(d){ var p = d.split('-'); return 'Tuesday ' + (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
@@ -6103,6 +6103,20 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(busy) return; busy = true; msg('Please wait\u2026');
     try{ var j = await call(params); busy = false; if(after) after(j); }
     catch(e){ busy = false; msg(e.message === 'login' ? 'Please log in again.' : (e.message === 'busy' ? 'Something went wrong. Please try again in a moment.' : e.message), true); }
+  }
+  function claimCard(){
+    var me = S.me;
+    if(me.claim && me.claim.state === 'Yes'){
+      var d = card('Sent for checking', 'Thank you. Your sevak will check your YouTube link and approve you.');
+      var a = h('a', '', 'Your YouTube link'); a.href = me.claim.link; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(a);
+      d.appendChild(h('p', 'ah-small', me.claim.ready ? 'You are ready to guide devotees as a practice session teacher.' : 'You are not ready to guide devotees now.')); return;
+    }
+    var c = card('Have you already completed all 180 shlokas?', 'If you have recited the full Lalita Sahasranamam as an Individual Parayanam, tell us here. Your sevak will check and approve.');
+    var l = h('label', 'ah-small', 'YouTube link of your full parayanam'); var inp = document.createElement('input'); inp.type = 'url'; inp.setAttribute('aria-label', 'YouTube link'); inp.placeholder = 'https://www.youtube.com/...'; inp.style.width = '100%'; l.appendChild(inp); c.appendChild(l);
+    var l2 = h('label', 'ah-small'); var cb = document.createElement('input'); cb.type = 'checkbox'; l2.appendChild(cb); l2.appendChild(document.createTextNode(' I am ready to guide devotees as a practice session teacher')); c.appendChild(l2);
+    var sv = h('button', 'go', 'Send for checking'); sv.type = 'button';
+    sv.onclick = function(){ act({ sub: 'claim', link: inp.value, ready: cb.checked ? '1' : '0' }, function(r){ S = r; renderMe(); msg('Sent. Your sevak will check it.'); }); };
+    c.appendChild(sv);
   }
   function build(){
     dlg = document.createElement('dialog'); dlg.className = 'ahdlg'; dlg.setAttribute('aria-labelledby', 'lsTitle');
@@ -6163,10 +6177,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('Your name is in the list. A sevak will guide you soon.'); }); };
       c.appendChild(j); return;
     }
-    if(me.status === 'Pending'){ card('Your name is in the list.', 'A sevak will guide you and welcome you soon. Please come back shortly.'); return; }
+    if(me.status === 'Pending'){ card('Your name is in the list.', 'A sevak will guide you and welcome you soon. Please come back shortly.'); claimCard(); return; }
     if(me.status !== 'Active'){ card(me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.'); return; }
     if(me.layer === 1){
-      card('Welcome to the Lalita Sahasranamam Parayanam', 'May Sri Lalita Devi bless you. Your sevak will guide you through the group parayanam on Tuesdays.');
+      card('Welcome to the Lalita Sahasranamam Parayanam', 'May Sri Lalita Devi bless you. Your sevak will guide you through the group parayanam on Tuesdays.'); claimCard();
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
@@ -6237,6 +6251,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     catch(e){ body.innerHTML = ''; body.appendChild(h('p', 'ah-msg bad', e.message === 'login' ? 'Please log in again.' : e.message)); }
   }
   function doAdm(p, text){ act(p, function(r){ A = r; renderAdmin(); msg(text || 'Saved.'); }); }
+  function claimInfo(p){
+    var d = h('div', 'ah-small'); d.appendChild(document.createTextNode('Says all 180 shlokas are completed. '));
+    var a = h('a', '', 'Open the YouTube link'); a.href = p.claim.link; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(a);
+    d.appendChild(document.createTextNode(p.claim.ready ? '. Ready to guide as a practice session teacher.' : '. Not ready to guide now.')); return d;
+  }
   function sel(opts, val, label){ var s = document.createElement('select'); s.setAttribute('aria-label', label); opts.forEach(function(o){ var e = document.createElement('option'); e.value = o[0]; e.textContent = o[1]; if(String(o[0]) === String(val)) e.selected = true; s.appendChild(e); }); return s; }
   function num(v, id, label){ var i = h('input', 'ah-in'); i.type = 'number'; i.min = 0; i.value = v === '' || v == null ? '' : v; i.id = id; i.setAttribute('aria-label', label); return i; }
   function btn(cls, text, fn){ var b = h('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
@@ -6248,16 +6267,26 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     dc.appendChild(di); dc.appendChild(h('p', 'ah-small', 'Rounds, approvals and the Round completed buttons are saved with this date.')); body.appendChild(dc);
     if(A.report.length){ var rp = card('Missed 3 or more turns in a row'); A.report.forEach(function(x){ rp.appendChild(h('p', '', x.name + ' (' + x.missed + ')')); }); }
     /* waiting for approval */
+    if(A.claims && A.claims.length){
+      body.appendChild(h('h3', '', 'Say they completed all 180 shlokas (' + A.claims.length + ')'));
+      A.claims.forEach(function(p){
+        var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who)); c.appendChild(claimInfo(p));
+        c.appendChild(btn('go', 'Approve as completed all 180 shlokas', function(){ doAdm({ sub: 'approve', id: p.id, batch: p.batch, round: 'ip', date: adate }, p.name + ' is approved.'); }));
+        body.appendChild(c);
+      });
+    }
     body.appendChild(h('h3', '', 'Waiting for approval (' + A.pending.length + ')'));
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
       var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + ', joined ' + p.since));
+      if(p.claim) c.appendChild(claimInfo(p));
       var r = h('div', 'ah-row');
       var bs = sel([['new', 'New devotee (not in a batch yet)']].concat(A.batches.map(function(b){ return [b.batch, 'Batch ' + b.batch]; })), 'new', 'Batch for ' + p.name);
       var rs = sel([], '', 'Round completed by ' + p.name);
       function fill(){ var b = A.batches.filter(function(x){ return x.batch === bs.value; })[0]; rs.innerHTML = ''; if(bs.value === 'new'){ var on = document.createElement('option'); on.value = '0'; on.textContent = 'Waiting to learn'; rs.appendChild(on); } (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = x.round === 0 ? 'New (no round yet)' : 'Round ' + x.round + ' done: ' + x.shlokas + ' shlokas'; rs.appendChild(o); });
         var oi = document.createElement('option'); oi.value = 'ip'; oi.textContent = 'Completed all 180 shlokas (Individual Parayanam done)'; rs.appendChild(oi); }
       bs.onchange = fill; fill();
+      if(p.claim){ bs.value = 'new'; fill(); rs.value = 'ip'; }
       r.appendChild(bs); r.appendChild(rs);
       r.appendChild(btn('go', 'Approve', function(){ doAdm({ sub: 'approve', id: p.id, batch: bs.value, round: rs.value, date: adate }, p.name + ' is approved.'); }));
       r.appendChild(btn('no', 'Not now', function(){ doAdm({ sub: 'status', id: p.id, status: 'Removed' }, 'Removed from the waiting list.'); }));
@@ -6357,7 +6386,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '';
-  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1 };
+  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   function pretty(d){ var p = d.split('-'); return 'Friday ' + (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
@@ -6378,6 +6407,20 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(busy) return; busy = true; msg('Please wait\u2026');
     try{ var j = await call(params); busy = false; if(after) after(j); }
     catch(e){ busy = false; msg(e.message === 'login' ? 'Please log in again.' : (e.message === 'busy' ? 'Something went wrong. Please try again in a moment.' : e.message), true); }
+  }
+  function claimCard(){
+    var me = S.me;
+    if(me.claim && me.claim.state === 'Yes'){
+      var d = card('Sent for checking', 'Thank you. Your sevak will check your YouTube link and approve you.');
+      var a = h('a', '', 'Your YouTube link'); a.href = me.claim.link; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(a);
+      d.appendChild(h('p', 'ah-small', me.claim.ready ? 'You are ready to guide devotees as a practice session teacher.' : 'You are not ready to guide devotees now.')); return;
+    }
+    var c = card('Have you already completed all 100 shlokas?', 'If you have recited the full Soundarya Lahari as an Individual Parayanam, tell us here. Your sevak will check and approve.');
+    var l = h('label', 'ah-small', 'YouTube link of your full parayanam'); var inp = document.createElement('input'); inp.type = 'url'; inp.setAttribute('aria-label', 'YouTube link'); inp.placeholder = 'https://www.youtube.com/...'; inp.style.width = '100%'; l.appendChild(inp); c.appendChild(l);
+    var l2 = h('label', 'ah-small'); var cb = document.createElement('input'); cb.type = 'checkbox'; l2.appendChild(cb); l2.appendChild(document.createTextNode(' I am ready to guide devotees as a practice session teacher')); c.appendChild(l2);
+    var sv = h('button', 'go', 'Send for checking'); sv.type = 'button';
+    sv.onclick = function(){ act({ sub: 'claim', link: inp.value, ready: cb.checked ? '1' : '0' }, function(r){ S = r; renderMe(); msg('Sent. Your sevak will check it.'); }); };
+    c.appendChild(sv);
   }
   function build(){
     dlg = document.createElement('dialog'); dlg.className = 'ahdlg'; dlg.setAttribute('aria-labelledby', 'slTitle');
@@ -6438,12 +6481,12 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       j.onclick = function(){ act({ sub: 'join' }, function(r){ S = r; renderMe(); msg('Your name is in the list. A sevak will guide you soon.'); }); };
       c.appendChild(j); return;
     }
-    if(me.status === 'Pending'){ card('Your name is in the list.', 'A sevak will guide you and welcome you soon. Please come back shortly.'); return; }
+    if(me.status === 'Pending'){ card('Your name is in the list.', 'A sevak will guide you and welcome you soon. Please come back shortly.'); claimCard(); return; }
     if(me.status !== 'Active'){ card(me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.'); return; }
     if(me.layer === 1 && me.learning){
-      card('You are learning with the Sabha', 'May Sri Devi bless you. Please keep joining the practice sessions with your group. Your sevak will move you to the first round when you are ready.');
+      card('You are learning with the Sabha', 'May Sri Devi bless you. Please keep joining the practice sessions with your group. Your sevak will move you to the first round when you are ready.'); claimCard();
     } else if(me.layer === 1){
-      card('Welcome to the Soundarya Lahari Parayanam', 'May Sri Devi bless you. Your sevak will guide you through the group parayanam on Fridays.');
+      card('Welcome to the Soundarya Lahari Parayanam', 'May Sri Devi bless you. Your sevak will guide you through the group parayanam on Fridays.'); claimCard();
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
@@ -6514,6 +6557,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     catch(e){ body.innerHTML = ''; body.appendChild(h('p', 'ah-msg bad', e.message === 'login' ? 'Please log in again.' : e.message)); }
   }
   function doAdm(p, text){ act(p, function(r){ A = r; renderAdmin(); msg(text || 'Saved.'); }); }
+  function claimInfo(p){
+    var d = h('div', 'ah-small'); d.appendChild(document.createTextNode('Says all 100 shlokas are completed. '));
+    var a = h('a', '', 'Open the YouTube link'); a.href = p.claim.link; a.target = '_blank'; a.rel = 'noopener'; d.appendChild(a);
+    d.appendChild(document.createTextNode(p.claim.ready ? '. Ready to guide as a practice session teacher.' : '. Not ready to guide now.')); return d;
+  }
   function sel(opts, val, label){ var s = document.createElement('select'); s.setAttribute('aria-label', label); opts.forEach(function(o){ var e = document.createElement('option'); e.value = o[0]; e.textContent = o[1]; if(String(o[0]) === String(val)) e.selected = true; s.appendChild(e); }); return s; }
   function num(v, id, label){ var i = h('input', 'ah-in'); i.type = 'number'; i.min = 0; i.value = v === '' || v == null ? '' : v; i.id = id; i.setAttribute('aria-label', label); return i; }
   function btn(cls, text, fn){ var b = h('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
@@ -6525,16 +6573,26 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     dc.appendChild(di); dc.appendChild(h('p', 'ah-small', 'Rounds, approvals and the Round completed buttons are saved with this date.')); body.appendChild(dc);
     if(A.report.length){ var rp = card('Missed 3 or more turns in a row'); A.report.forEach(function(x){ rp.appendChild(h('p', '', x.name + ' (' + x.missed + ')')); }); }
     /* waiting for approval */
+    if(A.claims && A.claims.length){
+      body.appendChild(h('h3', '', 'Say they completed all 100 shlokas (' + A.claims.length + ')'));
+      A.claims.forEach(function(p){
+        var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who)); c.appendChild(claimInfo(p));
+        c.appendChild(btn('go', 'Approve as completed all 100 shlokas', function(){ doAdm({ sub: 'approve', id: p.id, batch: p.batch, round: 'ip', date: adate }, p.name + ' is approved.'); }));
+        body.appendChild(c);
+      });
+    }
     body.appendChild(h('h3', '', 'Waiting for approval (' + A.pending.length + ')'));
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
       var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + ', joined ' + p.since));
+      if(p.claim) c.appendChild(claimInfo(p));
       var r = h('div', 'ah-row');
       var bs = sel([['new', 'New devotee (not in a batch yet)']].concat(A.batches.map(function(b){ return [b.batch, 'Batch ' + b.batch]; })), 'new', 'Batch for ' + p.name);
       var rs = sel([], '', 'Round completed by ' + p.name);
       function fill(){ var b = A.batches.filter(function(x){ return x.batch === bs.value; })[0]; rs.innerHTML = ''; if(bs.value === 'new'){ var on = document.createElement('option'); on.value = '0'; on.textContent = 'Waiting to learn'; rs.appendChild(on); } (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = x.round === 0 ? (bs.value === '2' ? 'Learning (practice groups)' : 'New (no round yet)') : 'Round ' + x.round + ' done: ' + x.shlokas + ' shlokas'; rs.appendChild(o); });
         var oi = document.createElement('option'); oi.value = 'ip'; oi.textContent = 'Completed all 100 shlokas (Individual Parayanam done)'; rs.appendChild(oi); }
       bs.onchange = fill; fill();
+      if(p.claim){ bs.value = 'new'; fill(); rs.value = 'ip'; }
       r.appendChild(bs); r.appendChild(rs);
       r.appendChild(btn('go', 'Approve', function(){ doAdm({ sub: 'approve', id: p.id, batch: bs.value, round: rs.value, date: adate }, p.name + ' is approved.'); }));
       r.appendChild(btn('no', 'Not now', function(){ doAdm({ sub: 'status', id: p.id, status: 'Removed' }, 'Removed from the waiting list.'); }));
