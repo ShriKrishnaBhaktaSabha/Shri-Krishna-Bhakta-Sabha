@@ -2613,7 +2613,7 @@ const FIREBASE_CONFIG = {
     if(st === 'approved'){ setLabel('Open the Parayanam page'); say('You are approved. Tap the button to open the page.'); }
     else if(st === 'none'){ setLabel('Request to join'); say('This page is for devotees the Sabha knows. Tap "Request to join" and a volunteer will approve you.'); }
     else if(st === 'pending'){ setLabel('Check my approval'); say('Your request has been sent and is waiting for approval. Please tap the button again after some time.'); }
-    else if(st === 'declined'){ setLabel('Open the Parayanam page'); say('Sorry, we could not approve this request. Please WhatsApp the Sabha for help.'); }
+    else if(st === 'declined'){ setLabel('Request again'); say('Your earlier request was not approved. If your name in "My profile" is now your full name as the Sabha knows it, tap "Request again". You can also WhatsApp the Sabha for help.'); }
   }
 
   async function refresh(){
@@ -2644,7 +2644,7 @@ const FIREBASE_CONFIG = {
     var w = null;
     if(status !== 'none' && status !== 'declined'){ try{ w = window.open('', '_blank'); window.skbsSplash(w, 'the Parayanam page'); }catch(e){} }   /* opened now, because browsers allow a new page only straight after a tap */
     try{
-      if(status === 'none'){
+      if(status === 'none' || status === 'declined'){
         say('Sending your request\u2026');
         var q = await ask('request');
         if(q && q.ok) show(q.status); else say('Sorry, the request could not be sent. Please try again a little later.');
@@ -4170,7 +4170,12 @@ const FIREBASE_CONFIG = {
           return;
         }
         if(s && s.ok && s.status === 'pending'){ say('Your request is waiting for approval. Please tap the button again after some time.'); return; }
-        if(s && s.ok && s.status === 'declined'){ say('Sorry, we could not approve this request. Please WhatsApp the Sabha for help.'); return; }
+        if(s && s.ok && s.status === 'declined'){
+          var q2 = await ask(url, 'request');
+          if(q2 && q2.ok && q2.status === 'pending'){ say('Your earlier request was not approved. We have sent it again for a volunteer to check. Please make sure your name in "My profile" is your full name. Tap the button again after some time.'); }
+          else say('Sorry, we could not approve this request. Please WhatsApp the Sabha for help.');
+          return;
+        }
         if(s && s.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); return; }
         if(s && s.error === 'login'){ say('Please log out and log in again, then try once more.'); return; }
         var r = (s && s.ok && s.status === 'approved' && s.ticket) ? s : await ask(url, 'ticket');
@@ -5429,12 +5434,20 @@ const FIREBASE_CONFIG = {
           var it = document.createElement('div'); it.className = 'ap-item';
           var info = document.createElement('div'); var b = document.createElement('b'); b.textContent = row.name || '(no name)'; info.appendChild(b);
           var sm = document.createElement('small'); sm.textContent = row.mobile + (row.note ? ' \u00B7 ' + row.note : ''); info.appendChild(sm);
+          var sel = null;
+          if(row.needDevotee){
+            sel = document.createElement('select'); sel.style.cssText = 'width:100%;margin-top:6px;padding:8px;font-size:15px;';
+            var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Which devotee is this? (required to approve)'; sel.appendChild(o0);
+            (row.suggestions || []).forEach(function(s){ var o = document.createElement('option'); o.value = s.rollNo; o.textContent = s.label; sel.appendChild(o); });
+            info.appendChild(sel);
+          }
           var btns = document.createElement('div'); btns.className = 'ap-btns';
           function decide(dec, btn){
+            if(dec === 'Approved' && sel && !sel.value){ alert('Please choose which devotee this is before approving. If the name is not in the list, please decline.'); return; }
             var all = btns.querySelectorAll('button'); all.forEach(function(x){ x.disabled = true; });
-            fetch(a[1] + '?action=decide&token=' + encodeURIComponent(t) + '&mobile=' + encodeURIComponent(row.mobile) + '&decision=' + dec + '&appName=' + encodeURIComponent(row.appName || ''))
+            fetch(a[1] + '?action=decide&token=' + encodeURIComponent(t) + '&mobile=' + encodeURIComponent(row.mobile) + '&decision=' + dec + '&appName=' + encodeURIComponent(row.appName || '') + (sel && dec === 'Approved' ? '&rollNo=' + encodeURIComponent(sel.value) : ''))
               .then(function(r){ return r.json(); }).then(function(res){
-                if(res && res.ok){ it.innerHTML = ''; it.textContent = (row.name || row.mobile) + ': ' + dec; } else { all.forEach(function(x){ x.disabled = false; }); alert('Sorry, it could not be saved. Please try again.'); }
+                if(res && res.ok){ it.innerHTML = ''; it.textContent = (row.name || row.mobile) + ': ' + dec; } else { all.forEach(function(x){ x.disabled = false; }); alert((res && res.error) ? res.error : 'Sorry, it could not be saved. Please try again.'); }
               }).catch(function(){ all.forEach(function(x){ x.disabled = false; }); alert('Sorry, it could not be saved. Please try again.'); });
           }
           var y = document.createElement('button'); y.type = 'button'; y.className = 'ap-yes'; y.textContent = 'Approve'; y.addEventListener('click', function(){ decide('Approved'); });
@@ -5731,8 +5744,19 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     try{
       var token = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
       if(!token) throw new Error('login');
-      var r = await fetch(API + '?action=joinzoom&course=' + encodeURIComponent(c.course || c.name || '') + '&people=' + encodeURIComponent(people.join(',')) + '&token=' + encodeURIComponent(token));
-      var j; try{ j = await r.json(); }catch(e0){ throw new Error('reason:the online script did not answer properly (it may need to be deployed again)'); }
+      var j = null, tries = 0;
+      while(tries < 3){                       /* a busy moment (many devotees joining together) is tried again, up to 3 times */
+        tries++;
+        try{
+          var r = await fetch(API + '?action=joinzoom&course=' + encodeURIComponent(c.course || c.name || '') + '&people=' + encodeURIComponent(people.join(',')) + '&token=' + encodeURIComponent(token));
+          j = await r.json();
+        }catch(e0){ j = null; }
+        var transient = !j || (j && !j.ok && /lock|busy|too many|timed out|try again/i.test(String(j.error || '')));
+        if(!transient || tries >= 3) break;
+        say('Getting your Sabha number\u2026 one moment, please wait.', false);
+        await new Promise(function(res){ setTimeout(res, 2500 * tries); });
+      }
+      if(j === null) throw new Error('reason:the online script did not answer properly (it may need to be deployed again)');
       if(j && j.ok && !j.zoomName) throw new Error('reason:the online script is an old version (deploy a New version)');
       if(!j || !j.ok || !j.zoomName) throw new Error((j && j.error && j.error !== 'login') ? 'reason:' + j.error : 'reason:the script gave no Sabha number');
       var url = withName(link, j.zoomName);
