@@ -77,7 +77,9 @@
 
 
   /* ---------- Logo in the top-left corner ---------- */
-  .logo-link{display:block; flex-shrink:0; order:1; line-height:0;}
+  .class-notice{margin:8px 0;padding:10px 12px;border-radius:10px;background:#FBE9E7;border:1px solid #B3261E;color:#7A1710;font-weight:700;line-height:1.35}
+  .logo-link{display:flex; align-items:center; gap:14px; flex-shrink:0; order:1; line-height:0; text-decoration:none;}
+  .site-name{font-family:Georgia,'Times New Roman',serif; font-weight:700; font-size:1.7rem; line-height:1.15; color:#F7F1E3; letter-spacing:.01em;}
   .logo-link img{width:84px; height:84px; object-fit:cover; border-radius:12px; display:block; box-shadow:0 0 0 2px rgba(247,241,227,0.35);}
   .logo-link:focus-visible{outline:3px solid #F7F1E3; outline-offset:3px; border-radius:14px;}
   .contact-lines{order:2; display:flex; align-items:center; flex-wrap:wrap; gap:14px 36px; min-width:0;}
@@ -92,6 +94,8 @@
   }
 
   @media (max-width:560px){
+    .site-name{font-size:1.05rem; line-height:1.15;}
+    .logo-link{gap:10px;}
     .logo-link img{width:62px; height:62px; border-radius:10px;}
     .bar-right{order:2;}
     .contact-lines{order:3; flex-basis:100%; flex-direction:column; align-items:flex-start; gap:12px;}
@@ -918,6 +922,7 @@ function skbsMobileVariants(d){
   <div class="topbar-inner">
     <a class="logo-link" href="#top" aria-label="Shri Krishna Bhakta Sabha, back to top">
       <img src="images/logo.jpg" width="84" height="84" fetchpriority="high" alt="Shri Krishna Bhakta Sabha logo">
+      <span class="site-name" aria-hidden="true">Shri Krishna<br>Bhakta Sabha</span>
     </a>
     <div class="bar-right">
       <div class="contact-wrap">
@@ -3622,6 +3627,7 @@ const FIREBASE_CONFIG = {
       var ds = base + o * 86400000, wd = new Date(ds + 330 * 60000).getUTCDay();
       if(!meetsOn(c.day, wd)) continue;
       if(gita && ds < gStart) continue;
+      if(c.notice && new Date(ds + 330 * 60000).toISOString().slice(0, 10) === c.notice.date) continue;      /* no class on that day */
       var st = ds + tt[0] * 60000, en = ds + (tt.length > 1 && tt[1] > tt[0] ? tt[1] : tt[0] + 60) * 60000;
       if(en > now) return { start: st, end: en, off: o };
     }
@@ -3770,6 +3776,13 @@ const FIREBASE_CONFIG = {
       var when = [c.day, c.time].filter(Boolean).join(' · ');
       if(when){ var w = document.createElement('div'); w.className = 'class-when'; w.textContent = when; card.appendChild(w); }
       if(c.teacher){ var t = document.createElement('div'); t.className = 'class-teacher'; t.textContent = 'with ' + c.teacher; card.appendChild(t); }
+      if(c.notice){
+        var nd = c.notice.date.split('-'), NM = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        var nb = document.createElement('div'); nb.className = 'class-notice'; nb.setAttribute('role', 'status');
+        nb.textContent = (c.notice.today ? 'No class today' : 'No class on ' + (+nd[2]) + ' ' + NM[+nd[1] - 1] + ' ' + nd[0]) + (c.notice.message ? '. ' + c.notice.message : '.');
+        card.appendChild(nb);
+        if(c.notice.today){ c.link = ''; c.mid = ''; c.pwd = ''; }
+      }
       if(!c.locked){ try{ addCal(card, c); }catch(e){} }
       if(c.locked){
         /* STEP 1 only: the devotee may see that the class exists, but not its Zoom details */
@@ -3895,6 +3908,7 @@ const FIREBASE_CONFIG = {
       active: d.active !== false,
       course: String(d.course || '').trim(),
       label: String(d.label || ''),
+      notice: (d.notice && /^\d{4}-\d\d-\d\d$/.test(String(d.notice.date))) ? { date: String(d.notice.date), message: String(d.notice.message || '').slice(0, 300), today: !!d.notice.today } : null,
       locked: !!d.locked,
       status: String(d.status || ''),
       whatsapp: /^https:\/\//i.test(String(d.whatsapp || '')) ? String(d.whatsapp) : '',
@@ -3917,7 +3931,7 @@ const FIREBASE_CONFIG = {
     return (j.classes || []).map(function(c, i){
       return { name: c.name, day: c.day, time: c.time, teacher: c.teacher, name_in_zoom: c.fmt, zoom_link: c.link,
                meeting_id: c.mid, password: c.pwd, note: c.note, order: i + 1, active: true,
-               course: c.course, label: c.label, locked: c.locked, status: c.status, whatsapp: c.whatsapp, practice: c.practice, oneone: c.oneone, reg: c.reg };
+               course: c.course, label: c.label, locked: c.locked, status: c.status, whatsapp: c.whatsapp, practice: c.practice, oneone: c.oneone, reg: c.reg, notice: c.notice };
     });
   }
 
@@ -5982,6 +5996,12 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
         }
         r.appendChild(g); c.appendChild(r);
       });
+      if(s.why && (s.why.length || (s.notTicked && s.notTicked.length))){
+        var dt = document.createElement('details'); var sm = document.createElement('summary'); sm.textContent = 'Why these names? Reason for each devotee'; dt.appendChild(sm);
+        s.why.forEach(function(x){ var li = h('p', 'ah-small', ''); var bb = h('b', '', x.name + ' (' + x.rounds + ' rounds): ' + x.result + '. '); li.appendChild(bb); li.appendChild(document.createTextNode(x.why)); dt.appendChild(li); });
+        if(s.notTicked && s.notTicked.length) dt.appendChild(h('p', 'ah-small', 'Did not tick this Sunday: ' + s.notTicked.join(', ') + '.'));
+        c.appendChild(dt);
+      }
       s.planned.forEach(function(x){ c.appendChild(h('p', 'ah-small', 'Planned: ' + x.name)); });
       if(!s.rows.length && !s.planned.length) c.appendChild(h('p', 'ah-small', 'No one yet. ' + s.avail.length + ' devotee(s) are free.'));
       if(!s.past && s.avail.length){
