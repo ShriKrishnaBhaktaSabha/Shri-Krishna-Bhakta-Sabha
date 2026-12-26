@@ -77,6 +77,7 @@
 
 
   /* ---------- Logo in the top-left corner ---------- */
+  .today-cancel{display:inline-block;padding:8px 12px;border-radius:10px;background:#FBE9E7;border:1px solid #B3261E;color:#7A1710;font-weight:700;white-space:nowrap}
   .class-notice{margin:8px 0;padding:10px 12px;border-radius:10px;background:#FBE9E7;border:1px solid #B3261E;color:#7A1710;font-weight:700;line-height:1.35}
   .logo-link{display:flex; align-items:center; gap:14px; flex-shrink:0; order:1; line-height:0; text-decoration:none;}
   .site-name{font-family:Georgia,'Times New Roman',serif; font-weight:700; font-size:1.7rem; line-height:1.15; color:#F7F1E3; letter-spacing:.01em;}
@@ -3603,10 +3604,12 @@ const FIREBASE_CONFIG = {
       var when = document.createElement('span');
       when.textContent = [/^\d/.test(c.time) ? c.time + ' IST' : c.time, c.teacher === '-' ? '' : c.teacher].filter(Boolean).join(' \u00B7 ');
       info.appendChild(when); row.appendChild(info);
-      var go = document.createElement('a'); go.className = 'today-join';
-      if(c.link){ go.href = c.link; go.target = '_blank'; go.rel = 'noopener'; go.textContent = 'Join'; try{ window.skbsZoomAsk(go, c); }catch(e){} }
+      var cancelled = !!(c.notice && c.notice.today);
+      var go = document.createElement(cancelled ? 'span' : 'a'); go.className = cancelled ? 'today-cancel' : 'today-join';
+      if(cancelled){ go.textContent = 'No class today'; go.setAttribute('role', 'status'); }
+      else if(c.link){ go.href = c.link; go.target = '_blank'; go.rel = 'noopener'; go.textContent = 'Join'; try{ window.skbsZoomAsk(go, c); }catch(e){} }
       else { go.href = '#classes'; go.textContent = 'Details'; }
-      go.setAttribute('aria-label', go.textContent + ' ' + c.name);
+      if(!cancelled) go.setAttribute('aria-label', go.textContent + ' ' + c.name);
       row.appendChild(go); list.appendChild(row);
     });
     if(!mine.length){
@@ -3894,6 +3897,7 @@ const FIREBASE_CONFIG = {
   function normalise(d){
     var link = String(d.zoom_link || '').trim();
     if(link && !/^https:\/\//i.test(link)) link = '';
+    if(d.notice && d.notice.today) link = '';        /* no class today: no Join button anywhere */
     return {
       name: String(d.name || '').trim(),
       day: String(d.day || '').trim(),
@@ -6249,7 +6253,8 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var r = h('div', 'ah-row');
       var bs = sel(A.batches.map(function(b){ return [b.batch, 'Batch ' + b.batch]; }), A.batches[0] ? A.batches[0].batch : '', 'Batch for ' + p.name);
       var rs = sel([], '', 'Round completed by ' + p.name);
-      function fill(){ var b = A.batches.filter(function(x){ return x.batch === bs.value; })[0]; rs.innerHTML = ''; (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = x.round === 0 ? 'New (no round yet)' : 'Round ' + x.round + ' done: ' + x.shlokas + ' shlokas'; rs.appendChild(o); }); }
+      function fill(){ var b = A.batches.filter(function(x){ return x.batch === bs.value; })[0]; rs.innerHTML = ''; (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = x.round === 0 ? 'New (no round yet)' : 'Round ' + x.round + ' done: ' + x.shlokas + ' shlokas'; rs.appendChild(o); });
+        var oi = document.createElement('option'); oi.value = 'ip'; oi.textContent = 'Completed all 180 shlokas (Individual Parayanam done)'; rs.appendChild(oi); }
       bs.onchange = fill; fill();
       r.appendChild(bs); r.appendChild(rs);
       r.appendChild(btn('go', 'Approve', function(){ doAdm({ sub: 'approve', id: p.id, batch: bs.value, round: rs.value, date: adate }, p.name + ' is approved.'); }));
