@@ -6258,7 +6258,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     var mineList = (S.tuesdays || []).filter(function(s){ return s.slots.some(function(x){ return x.mine; }); });
     mineList.forEach(function(s){
       var mine = s.slots.filter(function(x){ return x.mine; })[0];
-      var c2 = h('div', 'ah-card'); c2.appendChild(h('h3', '', s.final ? 'Your turn: ' + pretty(s.date) : 'Planned for you: ' + pretty(s.date)));
+      var c2 = h('div', 'ah-card'); c2.appendChild(h('h3', '', s.final ? 'Your turn: ' + pretty(s.date) + (s.time ? ', ' + s.time : '') : 'Planned for you: ' + pretty(s.date) + (s.time ? ', ' + s.time : '')));
       if(!s.final){ c2.appendChild(h('p', 'ah-small', 'This is not final yet. It becomes final on ' + s.finalAt.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST. You can still change the Tuesdays you are free below.')); }
       else if(mine.status === 'Confirmed'){ c2.appendChild(h('p', '', 'You have confirmed. Thank you!')); }
       if(s.final){
@@ -6428,7 +6428,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.appendChild(h('h3', '', 'Tuesdays'));
     if(!A.tuesdays.length) body.appendChild(h('p', 'ah-small', 'No Tuesdays to show.'));
     A.tuesdays.forEach(function(s){
-      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.final ? '  (final)' : '  (not final)')));
+      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.time ? ', ' + s.time : '') + (s.final ? '  (final)' : '  (not final)')));
+      var tr = h('div', 'ah-row'); tr.appendChild(h('span', 'ah-small', 'Time for this date' + (s.custom ? '' : ' (usual time)') + ': '));
+      var ti = document.createElement('input'); ti.type = 'text'; ti.maxLength = 30; ti.value = s.time || ''; ti.placeholder = 'For example 7:00 PM'; ti.setAttribute('aria-label', 'Time on ' + s.date);
+      tr.appendChild(ti); tr.appendChild(btn('go', 'Save time', function(){ doAdm({ sub: 'datetime', date: s.date, time: ti.value }, 'Time saved for ' + s.date + '.'); }));
+      if(s.custom) tr.appendChild(btn('', 'Use the usual time', function(){ doAdm({ sub: 'datetime', date: s.date, time: '' }, 'Back to the usual time.'); }));
+      c.appendChild(tr);
+      if(s.group && s.group.length){ c.appendChild(h('p', 'ah-small', 'Group rounds on this date (' + s.group.length + '): ' + s.group.map(function(g){ return g.name + ' (' + (g.batch === 'New' ? 'new' : 'batch ' + g.batch) + ', round ' + g.round + (g.note ? ', ' + g.note : '') + ')'; }).join('; '))); }
       s.rows.forEach(function(x){
         var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + ' \u2013 ' + x.status)); var g = h('span', '');
         if(x.status === 'Allotted' || x.status === 'Confirmed'){
@@ -6440,7 +6446,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
         r.appendChild(g); c.appendChild(r);
       });
       s.planned.forEach(function(x){ c.appendChild(h('p', 'ah-small', x.name + ' \u2013 planned')); });
-      if(!s.rows.length && !s.planned.length) c.appendChild(h('p', 'ah-small', 'No one yet.'));
+      if(!s.rows.length && !s.planned.length && !(s.group && s.group.length)) c.appendChild(h('p', 'ah-small', 'No one yet.'));
       body.appendChild(c);
     });
     /* queue */
@@ -6683,7 +6689,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     var mineList = (S.tuesdays || []).filter(function(s){ return s.slots.some(function(x){ return x.mine; }); });
     mineList.forEach(function(s){
       var mine = s.slots.filter(function(x){ return x.mine; })[0];
-      var c2 = h('div', 'ah-card'); c2.appendChild(h('h3', '', s.final ? 'Your turn: ' + pretty(s.date) : 'Planned for you: ' + pretty(s.date)));
+      var c2 = h('div', 'ah-card'); c2.appendChild(h('h3', '', s.final ? 'Your turn: ' + pretty(s.date) + (s.time ? ', ' + s.time : '') : 'Planned for you: ' + pretty(s.date) + (s.time ? ', ' + s.time : '')));
       if(!s.final){ c2.appendChild(h('p', 'ah-small', 'This is not final yet. It becomes final on ' + s.finalAt.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST. You can still change the Fridays you are free below.')); }
       else if(mine.status === 'Confirmed'){ c2.appendChild(h('p', '', 'You have confirmed. Thank you!')); }
       if(s.final){
@@ -6853,7 +6859,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.appendChild(h('h3', '', 'Fridays'));
     if(!A.tuesdays.length) body.appendChild(h('p', 'ah-small', 'No Fridays to show.'));
     A.tuesdays.forEach(function(s){
-      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.final ? '  (final)' : '  (not final)')));
+      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.time ? ', ' + s.time : '') + (s.final ? '  (final)' : '  (not final)')));
+      var tr = h('div', 'ah-row'); tr.appendChild(h('span', 'ah-small', 'Time for this date' + (s.custom ? '' : ' (usual time)') + ': '));
+      var ti = document.createElement('input'); ti.type = 'text'; ti.maxLength = 30; ti.value = s.time || ''; ti.placeholder = 'For example 7:00 PM'; ti.setAttribute('aria-label', 'Time on ' + s.date);
+      tr.appendChild(ti); tr.appendChild(btn('go', 'Save time', function(){ doAdm({ sub: 'datetime', date: s.date, time: ti.value }, 'Time saved for ' + s.date + '.'); }));
+      if(s.custom) tr.appendChild(btn('', 'Use the usual time', function(){ doAdm({ sub: 'datetime', date: s.date, time: '' }, 'Back to the usual time.'); }));
+      c.appendChild(tr);
+      if(s.group && s.group.length){ c.appendChild(h('p', 'ah-small', 'Group rounds on this date (' + s.group.length + '): ' + s.group.map(function(g){ return g.name + ' (' + (g.batch === 'New' ? 'new' : 'batch ' + g.batch) + ', round ' + g.round + (g.note ? ', ' + g.note : '') + ')'; }).join('; '))); }
       s.rows.forEach(function(x){
         var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + ' \u2013 ' + x.status)); var g = h('span', '');
         if(x.status === 'Allotted' || x.status === 'Confirmed'){
@@ -6865,7 +6877,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
         r.appendChild(g); c.appendChild(r);
       });
       s.planned.forEach(function(x){ c.appendChild(h('p', 'ah-small', x.name + ' \u2013 planned')); });
-      if(!s.rows.length && !s.planned.length) c.appendChild(h('p', 'ah-small', 'No one yet.'));
+      if(!s.rows.length && !s.planned.length && !(s.group && s.group.length)) c.appendChild(h('p', 'ah-small', 'No one yet.'));
       body.appendChild(c);
     });
     /* queue */
