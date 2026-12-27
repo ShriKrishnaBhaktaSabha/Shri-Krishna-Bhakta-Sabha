@@ -6184,6 +6184,8 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
+        if(me.review && me.review.teacher){ c2.appendChild(h('p', '', 'Your review is with ' + me.review.teacher + (me.review.on ? '. ' + me.review.on : '') + '.')); }
+        else { c2.appendChild(h('p', '', 'Your sevak will tell you which senior teacher will take your review, and when.')); if(S.teachers && S.teachers.length) c2.appendChild(h('p', 'ah-small', 'Senior teachers: ' + S.teachers.join(', '))); }
         if(S.mentor) c2.appendChild(h('p', '', 'Your mentor: ' + S.mentor));
       } else {
         var c3 = card('Approved by your senior teacher', 'May Sri Lalita Devi bless you. In return, please guide ' + S.need + ' more devotees. You have guided ' + me.guided + ' of ' + S.need + '.');
@@ -6317,9 +6319,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var c = h('div', 'ah-card'); var r = h('div', 'ah-row');
       var left = h('span', ''); left.appendChild(h('b', '', p.name)); left.appendChild(h('span', 'ah-small', '  ' + (p.batch === 'New' ? 'New devotee' : 'Batch ' + p.batch) + ', since ' + (p.last || '')));
       if(p.mentor) left.appendChild(h('span', 'ah-tag', 'mentor: ' + p.mentor));
+      if(p.mine) left.appendChild(h('span', 'ah-tag', 'for you'));
       r.appendChild(left);
       if(A.teacher) r.appendChild(btn('go', 'Senior teacher approves', function(){ doAdm({ sub: 'teacher', id: p.id, date: adate }, p.name + ' is approved by the senior teacher.'); }));
       c.appendChild(r);
+      c.appendChild(h('p', 'ah-small', p.reviewTeacher ? 'Review: ' + p.reviewTeacher + (p.reviewOn ? ', ' + p.reviewOn : '') : 'Review teacher not chosen yet.'));
+      if(A.teachersList && A.teachersList.length){
+        var rv = h('div', 'ah-row'); var ts = sel([['', 'Choose teacher']].concat(A.teachersList.map(function(x){ return [x.key, x.name]; })), p.reviewKey || '', 'Review teacher for ' + p.name);
+        var wl = document.createElement('input'); wl.type = 'text'; wl.maxLength = 120; wl.value = p.reviewOn || ''; wl.placeholder = 'Day and time, for example Friday 2 Jan, 6 PM'; wl.setAttribute('aria-label', 'Review day and time for ' + p.name);
+        rv.appendChild(ts); rv.appendChild(wl); rv.appendChild(btn('go', 'Save review', function(){ doAdm({ sub: 'review', id: p.id, teacher: ts.value, when: wl.value }, 'Review saved.'); }));
+        c.appendChild(rv);
+      }
       if(p.mentor){ c.appendChild(btn('', 'Remove mentor', function(){ doAdm({ sub: 'unassign', id: p.id }, 'Mentor removed.'); })); }
       else if(A.mentors.length){
         var mr = h('div', 'ah-row'); var ms = sel(A.mentors.map(function(m){ return [m.id, m.name + ' (can take ' + m.cap + ')']; }), '', 'Mentor for ' + p.name);
@@ -6490,6 +6500,8 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
+        if(me.review && me.review.teacher){ c2.appendChild(h('p', '', 'Your review is with ' + me.review.teacher + (me.review.on ? '. ' + me.review.on : '') + '.')); }
+        else { c2.appendChild(h('p', '', 'Your sevak will tell you which senior teacher will take your review, and when.')); if(S.teachers && S.teachers.length) c2.appendChild(h('p', 'ah-small', 'Senior teachers: ' + S.teachers.join(', '))); }
         if(S.mentor) c2.appendChild(h('p', '', 'Your mentor: ' + S.mentor));
       } else {
         var c3 = card('Approved by your senior teacher', 'May Sri Devi bless you. In return, please guide ' + S.need + ' more devotees. You have guided ' + me.guided + ' of ' + S.need + '.');
@@ -6623,9 +6635,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var c = h('div', 'ah-card'); var r = h('div', 'ah-row');
       var left = h('span', ''); left.appendChild(h('b', '', p.name)); left.appendChild(h('span', 'ah-small', '  ' + (p.batch === 'New' ? 'New devotee' : 'Batch ' + p.batch) + ', since ' + (p.last || '')));
       if(p.mentor) left.appendChild(h('span', 'ah-tag', 'mentor: ' + p.mentor));
+      if(p.mine) left.appendChild(h('span', 'ah-tag', 'for you'));
       r.appendChild(left);
       if(A.teacher) r.appendChild(btn('go', 'Senior teacher approves', function(){ doAdm({ sub: 'teacher', id: p.id, date: adate }, p.name + ' is approved by the senior teacher.'); }));
       c.appendChild(r);
+      c.appendChild(h('p', 'ah-small', p.reviewTeacher ? 'Review: ' + p.reviewTeacher + (p.reviewOn ? ', ' + p.reviewOn : '') : 'Review teacher not chosen yet.'));
+      if(A.teachersList && A.teachersList.length){
+        var rv = h('div', 'ah-row'); var ts = sel([['', 'Choose teacher']].concat(A.teachersList.map(function(x){ return [x.key, x.name]; })), p.reviewKey || '', 'Review teacher for ' + p.name);
+        var wl = document.createElement('input'); wl.type = 'text'; wl.maxLength = 120; wl.value = p.reviewOn || ''; wl.placeholder = 'Day and time, for example Friday 2 Jan, 6 PM'; wl.setAttribute('aria-label', 'Review day and time for ' + p.name);
+        rv.appendChild(ts); rv.appendChild(wl); rv.appendChild(btn('go', 'Save review', function(){ doAdm({ sub: 'review', id: p.id, teacher: ts.value, when: wl.value }, 'Review saved.'); }));
+        c.appendChild(rv);
+      }
       if(p.mentor){ c.appendChild(btn('', 'Remove mentor', function(){ doAdm({ sub: 'unassign', id: p.id }, 'Mentor removed.'); })); }
       else if(A.mentors.length){
         var mr = h('div', 'ah-row'); var ms = sel(A.mentors.map(function(m){ return [m.id, m.name + ' (can take ' + m.cap + ')']; }), '', 'Mentor for ' + p.name);
