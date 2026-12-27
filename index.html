@@ -5869,7 +5869,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, person = '';
-  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1 };
+  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, pracchoose: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var DAY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
@@ -5943,6 +5943,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     }
     famPick();
     body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status');
+    if(S.pteach && !person) teacherCard();
     if(!me){
       var c = h('div', 'ah-card'); c.appendChild(h('h3', '', 'Would you like to take part?')); c.appendChild(h('p', '', 'The Adityahridayam is found in Sarga 105 of the Yuddha Kanda of the Valmiki Ramayana, where Sage Agastya teaches it to Sri Rama before the battle with Ravana. Its 31 shlokas hail Surya Bhagavan by many of his powerful names. Devotees chant it for good health, success and achievement in life. Join our Sunday parayanam, take your turn, and receive the blessings of Surya Bhagavan'));
       c.appendChild(h('p', '', 'Tap Join to offer your recitation of the Adityahridayam at the feet of Surya Bhagavan. A sevak will lovingly guide you and welcome you into the parayanam. Then tick the Sundays you are free, and the Sabha will give you your turn.'));
@@ -5951,6 +5952,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       c.appendChild(j); body.appendChild(c); return;
     }
     if(me.status === 'Pending'){ var p = h('div', 'ah-card'); p.appendChild(h('h3', '', 'Your name is in the list.')); p.appendChild(h('p', '', 'A sevak will guide you and welcome you soon. Please come back shortly.')); body.appendChild(p); return; }
+    if(me.status === 'Learning'){ learningCard(); return; }
     if(me.status !== 'Active'){ var pa = h('div', 'ah-card'); pa.appendChild(h('h3', '', me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list')); pa.appendChild(h('p', '', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.')); body.appendChild(pa); return; }
     var top = h('div', 'ah-card'); top.appendChild(h('h3', '', 'Welcome to the parayanam of Adityahridayam'));
     top.appendChild(h('p', '', 'May Surya Bhagavan bless you. Tick the Sundays you are free.' + ' The parayanam is every Sunday after sunrise.' + (me.missed >= 1 ? ' You could not come last time, so you are back in the queue.' : '')));
@@ -5996,6 +5998,44 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.appendChild(sv);
   }
 
+  function teacherCard(){
+    var c = h('div', 'ah-card'); c.id = 'ahTeach'; c.appendChild(h('h3', '', 'Your practice sessions for the Adityahridayam'));
+    var L = S.pteach.learners || [];
+    if(!L.length){ c.appendChild(h('p', 'ah-small', 'No devotee has chosen your practice session yet.')); body.appendChild(c); return; }
+    c.appendChild(h('p', 'ah-small', 'These devotees chose your practice session. When you are happy with a devotee\u2019s practice, tap the button. She then moves to Round 1 and can tick her Sundays.'));
+    L.forEach(function(x){
+      var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + (x.days ? ' \u2013 ' + x.days + ', ' + x.time : '')));
+      var b = h('button', 'go', 'Practice completed: move to Round 1'); b.type = 'button'; b.setAttribute('aria-label', 'Practice completed for ' + x.name + ': move to Round 1');
+      b.onclick = function(){ if(!confirm('Move ' + x.name + ' to Round 1? She will then be able to tick Sundays.')) return; act({ sub: 'pracdone', id: x.id }, function(r2){ S = r2; renderMe(); msg(x.name + ' is moved to Round 1.'); }); };
+      r.appendChild(b); c.appendChild(r);
+    });
+    body.appendChild(c);
+  }
+  function learningCard(){
+    var P = S.me && S.practice || { chosen: null, sessions: [] }, c = h('div', 'ah-card'); c.id = 'ahLearn';
+    c.appendChild(h('h3', '', 'Welcome. You are learning the Adityahridayam'));
+    c.appendChild(h('p', '', 'First you attend one practice session with a practice session teacher. When the teacher is happy with your practice, she moves you forward, and then you can tick the Sundays you are free for your parayanam.'));
+    body.appendChild(c);
+    if(P.chosen){
+      var k = h('div', 'ah-card'); k.appendChild(h('h3', '', 'Your practice session'));
+      k.appendChild(h('p', '', P.chosen.teacher + (P.chosen.days ? ' \u2013 ' + P.chosen.days + ', ' + P.chosen.time : '')));
+      if(P.chosen.link){ var a = h('a', 'ah-btn go', 'Open the practice session'); a.href = P.chosen.link; a.target = '_blank'; a.rel = 'noopener'; k.appendChild(a);
+        if(P.chosen.mid || P.chosen.pass) k.appendChild(h('p', 'ah-small', (P.chosen.platform || 'Meeting') + (P.chosen.mid ? '  ID: ' + P.chosen.mid : '') + (P.chosen.pass ? '   Passcode: ' + P.chosen.pass : ''))); }
+      k.appendChild(h('p', 'ah-small', 'To change your practice session, please write to the Sabha on WhatsApp 9841811210, and a sevak will unlock your choice.'));
+      body.appendChild(k); return;
+    }
+    body.appendChild(h('h3', '', 'Choose your practice session'));
+    body.appendChild(h('p', 'ah-small', 'Please choose one. You can change it later only by asking the Sabha on WhatsApp 9841811210.'));
+    if(!P.sessions.length){ body.appendChild(h('p', '', 'No practice session is open just now. Please come back soon, or write to the Sabha on WhatsApp 9841811210.')); return; }
+    P.sessions.forEach(function(x){
+      var k = h('div', 'ah-card'); k.appendChild(h('h3', '', x.teacher)); k.appendChild(h('p', '', x.days + ', ' + x.time));
+      var bits = []; if(x.langs) bits.push('Languages: ' + x.langs); if(x.qual) bits.push(x.qual); bits.push(x.left > 0 ? x.left + ' place(s) left' : 'Full for now');
+      k.appendChild(h('p', 'ah-small', bits.join('. ') + '.'));
+      var b = h('button', 'go', x.left > 0 ? 'Choose this practice session' : 'Full'); b.type = 'button'; b.disabled = x.left <= 0; b.setAttribute('aria-label', (x.left > 0 ? 'Choose the practice session of ' : 'Full: ') + x.teacher + ', ' + x.days + ' ' + x.time);
+      b.onclick = function(){ if(!confirm('Choose the practice session of ' + x.teacher + ' (' + x.days + ', ' + x.time + ')? You can change it only through the Sabha.')) return; act({ sub: 'pracchoose', sid: x.sid }, function(r){ S = r; renderMe(); msg('Your practice session is chosen.'); }); };
+      k.appendChild(b); body.appendChild(k);
+    });
+  }
   function num(v, id, label){ var i = document.createElement('input'); i.type = 'number'; i.className = 'ah-in'; i.min = 0; i.max = 50; i.value = v; i.id = id; i.setAttribute('aria-label', label); return i; }
   function loadAdmin(){
     body.innerHTML = ''; body.appendChild(h('p', '', 'Loading\u2026'));
@@ -6022,7 +6062,19 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var r = h('div', 'ah-row'); var lab = h('label', 'ah-small', 'Rounds already completed (0 for a new devotee) '); var inp = num(0, 'pr' + p.id, 'Rounds completed by ' + p.name); lab.appendChild(inp); r.appendChild(lab);
       var ok = h('button', 'go', 'Approve'); ok.type = 'button'; ok.onclick = function(){ doAdm({ sub: 'approve', id: p.id, rounds: inp.value }, p.name + ' is approved.'); };
       var no = h('button', 'no', 'Not now'); no.type = 'button'; no.onclick = function(){ doAdm({ sub: 'status', id: p.id, status: 'Removed' }, 'Removed from the waiting list.'); };
-      r.appendChild(ok); r.appendChild(no); c.appendChild(r); body.appendChild(c);
+      var ln = h('button', 'go', 'Approve as a new learner (Round 0)'); ln.type = 'button'; ln.setAttribute('aria-label', 'Approve ' + p.name + ' as a new learner, Round 0'); ln.onclick = function(){ doAdm({ sub: 'learner', id: p.id }, p.name + ' is approved as a new learner (Round 0). She can now choose a practice session.'); };
+      c.appendChild(h('p', 'ah-small', 'New devotee who has not learned yet: use the Round 0 button. Devotee who has already recited: type her rounds and tap Approve.'));
+      r.appendChild(ln); r.appendChild(ok); r.appendChild(no); c.appendChild(r); body.appendChild(c);
+    });
+    body.appendChild(h('h3', '', 'Learning, Round 0 (' + (A.learners || []).length + ')'));
+    if(!(A.learners || []).length) body.appendChild(h('p', 'ah-small', 'No one is in Round 0 now.'));
+    (A.learners || []).forEach(function(p){
+      var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + ', since ' + p.since));
+      c.appendChild(h('p', 'ah-small', p.teacher ? 'Practice session: ' + p.teacher + ' (chosen ' + p.chosen + ')' : 'No practice session chosen yet.'));
+      var r = h('div', 'ah-row');
+      if(p.teacher){ var ul = h('button', '', 'Unlock her choice'); ul.type = 'button'; ul.setAttribute('aria-label', 'Unlock the practice session choice of ' + p.name); ul.onclick = function(){ doAdm({ sub: 'pracunlock', id: p.id }, p.name + ' can choose a practice session again.'); }; r.appendChild(ul); }
+      var mv = h('button', 'go', 'Move to Round 1'); mv.type = 'button'; mv.setAttribute('aria-label', 'Move ' + p.name + ' to Round 1'); mv.onclick = function(){ if(!confirm('Move ' + p.name + ' to Round 1?')) return; doAdm({ sub: 'toround1', id: p.id }, p.name + ' is in Round 1 now.'); };
+      r.appendChild(mv); c.appendChild(r); body.appendChild(c);
     });
     body.appendChild(h('h3', '', 'Sundays'));
     A.sundays.forEach(function(s){
@@ -6047,7 +6099,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       });
       if(s.why && (s.why.length || (s.notTicked && s.notTicked.length))){
         var dt = document.createElement('details'); var sm = document.createElement('summary'); sm.textContent = 'Why these names? Reason for each devotee'; dt.appendChild(sm);
-        s.why.forEach(function(x){ var li = h('p', 'ah-small', ''); var bb = h('b', '', x.name + ' (' + x.rounds + ' rounds): ' + x.result + '. '); li.appendChild(bb); li.appendChild(document.createTextNode(x.why)); dt.appendChild(li); });
+        s.why.forEach(function(x){ var li = h('p', 'ah-small', ''); var bb = h('b', '', x.name + ' (Round ' + (x.rounds + 1) + '): ' + x.result + '. '); li.appendChild(bb); li.appendChild(document.createTextNode(x.why)); dt.appendChild(li); });
         if(s.notTicked && s.notTicked.length) dt.appendChild(h('p', 'ah-small', 'Did not tick this Sunday: ' + s.notTicked.join(', ') + '.'));
         c.appendChild(dt);
       }
@@ -6056,17 +6108,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       if(!s.past && s.avail.length){
         var sel = document.createElement('select'); sel.setAttribute('aria-label', 'Add a devotee to ' + pretty(s.date)); sel.className = 'ah-in'; sel.style.width = 'auto';
         var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Add a devotee\u2026'; sel.appendChild(o0);
-        s.avail.forEach(function(x){ var o = document.createElement('option'); o.value = x.id; o.textContent = x.name + ' (round ' + x.rounds + ')'; sel.appendChild(o); });
+        s.avail.forEach(function(x){ var o = document.createElement('option'); o.value = x.id; o.textContent = x.name + ' (Round ' + (x.rounds + 1) + ')'; sel.appendChild(o); });
         sel.onchange = function(){ if(sel.value) doAdm({ sub: 'assign', date: s.date, id: sel.value }, 'Added.'); };
         c.appendChild(sel);
       }
       body.appendChild(c);
     });
     body.appendChild(h('h3', '', 'The waiting line (' + A.queue.length + ')'));
-    body.appendChild(h('p', 'ah-small', 'In this order: the number in the Order box first (lowest first), then fewer rounds, then whoever has waited longest. Leave Order empty for the automatic order.'));
+    body.appendChild(h('p', 'ah-small', 'In this order: the number in the Order box first (lowest first); then new devotees (Round 1); then practice session teachers; then the others. Inside each group, fewer rounds first, then whoever has waited longest. Round = parayanams done + 1. Leave Order empty for the automatic order.'));
     var tb = document.createElement('table'); tb.className = 'ah-q'; tb.innerHTML = '<thead><tr><th>Name</th><th>Rounds</th><th>Order</th><th></th></tr></thead>'; var tbd = document.createElement('tbody'); tb.appendChild(tbd);
     A.queue.forEach(function(p){
-      var tr = document.createElement('tr'); var td1 = document.createElement('td'); td1.textContent = p.name + (p.status === 'Paused' ? ' (paused)' : '') + (p.flag ? ' \u2013 ' + p.flag : ''); tr.appendChild(td1);
+      var tr = document.createElement('tr'); var td1 = document.createElement('td'); td1.textContent = p.name + ' \u2013 Round ' + (p.rounds + 1) + (p.status === 'Paused' ? ' (paused)' : '') + (p.flag ? ' \u2013 ' + p.flag : ''); tr.appendChild(td1);
       var td2 = document.createElement('td'); var ri = num(p.rounds, 'r' + p.id, 'Rounds completed by ' + p.name); ri.onchange = function(){ doAdm({ sub: 'rounds', id: p.id, rounds: ri.value }, 'Rounds saved.'); }; td2.appendChild(ri); tr.appendChild(td2);
       var td3 = document.createElement('td'); var oi = num(p.order, 'o' + p.id, 'Order for ' + p.name); oi.min = 1; oi.onchange = function(){ doAdm({ sub: 'order', id: p.id, order: oi.value }, 'Order saved.'); }; td3.appendChild(oi); tr.appendChild(td3);
       var td4 = document.createElement('td'); var pb = h('button', '', p.status === 'Paused' ? 'Resume' : 'Pause'); pb.type = 'button'; pb.onclick = function(){ doAdm({ sub: 'status', id: p.id, status: p.status === 'Paused' ? 'Active' : 'Paused' }, 'Saved.'); }; td4.appendChild(pb); tr.appendChild(td4);
