@@ -6143,6 +6143,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       c2.appendChild(b);
     }
   }
+  function roundCard(){
+    var rd = S.me.roundDate;
+    if(rd && rd.date) card('Your date for the next parayanam', (function(d){ var q = d.split('-'), W = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']; return W[new Date(Date.UTC(+q[0], +q[1] - 1, +q[2])).getUTCDay()] + ' ' + (+q[2]) + ' ' + MON[+q[1] - 1].slice(0, 3) + ' ' + q[0]; })(rd.date) + (rd.note ? ', ' + rd.note : ''));
+    else card('Your date for the next parayanam', 'Your sevak will tell you the date for your next parayanam.');
+  }
   function claimCard(){
     var me = S.me;
     if(me.claim && me.claim.state === 'Yes'){
@@ -6220,7 +6225,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(me.status === 'Pending'){ card('Your name is in the list.', 'A sevak will guide you and welcome you soon. Please come back shortly.'); claimCard(); return; }
     if(me.status !== 'Active'){ card(me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.'); return; }
     if(me.layer === 1){
-      card('Welcome to the Lalita Sahasranamam Parayanam', 'May Sri Lalita Devi bless you. Your sevak will guide you through the group parayanam on Tuesdays.'); claimCard();
+      card('Welcome to the Lalita Sahasranamam Parayanam', 'May Sri Lalita Devi bless you. Your sevak will guide you through the group parayanam on Tuesdays.'); roundCard(); claimCard();
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
@@ -6339,13 +6344,32 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.appendChild(h('h3', '', 'Group rounds (' + A.layer1.length + ')'));
     if(A.stalledCount) body.appendChild(h('p', 'ah-small', A.stalledCount + ' devotee(s) have had no progress for ' + A.stallDays + ' days or more. They are marked "reminder".'));
     if(!A.layer1.length) body.appendChild(h('p', 'ah-small', 'No one is in the group rounds.'));
+    if(A.layer1.length){
+      var gcombo = {}; A.layer1.forEach(function(p){ gcombo[p.batch + '|' + p.round] = (gcombo[p.batch + '|' + p.round] || 0) + 1; });
+      var gc = h('div', 'ah-card'); gc.appendChild(h('b', '', 'Give one date to a whole group'));
+      var gsel = document.createElement('select'); gsel.setAttribute('aria-label', 'Devotees in this batch and round');
+      Object.keys(gcombo).forEach(function(k){ var q = k.split('|'); var o = document.createElement('option'); o.value = k; o.textContent = (q[0] === 'New' ? 'New devotees' : 'Batch ' + q[0] + ', ' + (q[1] === '0' ? (q[0] === '2' ? 'learning' : 'no round yet') : 'completed round ' + q[1])) + ' (' + gcombo[k] + ')'; gsel.appendChild(o); });
+      var gdt = document.createElement('input'); gdt.type = 'date'; gdt.min = A.today; gdt.setAttribute('aria-label', 'Date for the group');
+      var gnt = document.createElement('input'); gnt.type = 'text'; gnt.maxLength = 120; gnt.placeholder = 'Time, for example 6 PM'; gnt.setAttribute('aria-label', 'Time for the group');
+      var grow = h('div', 'ah-row'); grow.appendChild(gsel); grow.appendChild(gdt); grow.appendChild(gnt);
+      grow.appendChild(btn('go', 'Give this date to all of them', function(){ var q = gsel.value.split('|'); if(!gdt.value){ msg('Please choose the date.'); return; } doAdm({ sub: 'rounddategroup', batch: q[0] === 'New' ? 'New' : q[0], round: q[1], date: gdt.value, note: gnt.value }, 'Date saved for the group.'); }));
+      gc.appendChild(grow); body.appendChild(gc);
+    }
     A.layer1.forEach(function(p){
       var c = h('div', 'ah-card'); var r = h('div', 'ah-row');
       var left = h('span', '', ''); left.appendChild(h('b', '', p.name)); left.appendChild(h('span', 'ah-small', '  ' + (p.batch === 'New' ? 'New devotee' : 'Batch ' + p.batch) + '. Completed so far: ' + (p.round ? 'round ' + p.round + ' (' + p.shlokas + ' shlokas)' : 'nothing yet') + '. Last recorded: ' + (p.last || 'not recorded')));
       if(p.stalled) left.appendChild(h('span', 'ah-tag', 'reminder: ' + p.days + ' days'));
+      if(p.rdate && !p.rpast) left.appendChild(h('span', 'ah-tag', 'date: ' + p.rdate + (p.rnote ? ' ' + p.rnote : '')));
       r.appendChild(left);
       if(p.next) r.appendChild(btn('go', 'Next: mark round ' + p.nextRound + ' as completed (' + p.next + ' shlokas)', function(){ doAdm({ sub: 'round', id: p.id, date: adate }, p.name + ': round ' + p.nextRound + ' saved.'); }));
       c.appendChild(r);
+      var dr = h('div', 'ah-row'); dr.appendChild(h('span', 'ah-small', 'Date for the next round: '));
+      var di = document.createElement('input'); di.type = 'date'; di.min = A.today; di.value = p.rpast ? '' : (p.rdate || ''); di.setAttribute('aria-label', 'Date for ' + p.name);
+      var ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 120; ni.value = p.rnote || ''; ni.placeholder = 'Time, for example 6 PM'; ni.setAttribute('aria-label', 'Time for ' + p.name);
+      dr.appendChild(di); dr.appendChild(ni);
+      dr.appendChild(btn('go', 'Save date', function(){ doAdm({ sub: 'rounddate', id: p.id, date: di.value, note: ni.value }, p.name + ': date saved.'); }));
+      if(p.rdate) dr.appendChild(btn('', 'Clear', function(){ doAdm({ sub: 'rounddate', id: p.id, date: '', note: '' }, 'Date cleared.'); }));
+      c.appendChild(dr);
       var fix = h('div', 'ah-row'); var bs2 = sel(A.batches.map(function(b){ return [b.batch, 'Batch ' + b.batch]; }), p.batch, 'Batch of ' + p.name); var rs2 = sel([], '', 'Correct round of ' + p.name);
       function fill2(){ var b = A.batches.filter(function(x){ return x.batch === bs2.value; })[0]; rs2.innerHTML = ''; (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = x.round === 0 ? 'Nothing completed yet' : 'Round ' + x.round + ' completed (' + x.shlokas + ' shlokas)'; if(x.round === p.round && bs2.value === p.batch) o.selected = true; rs2.appendChild(o); }); }
       bs2.onchange = fill2; fill2();
@@ -6527,6 +6551,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       c2.appendChild(b);
     }
   }
+  function roundCard(){
+    var rd = S.me.roundDate;
+    if(rd && rd.date) card('Your date for the next parayanam', (function(d){ var q = d.split('-'), W = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']; return W[new Date(Date.UTC(+q[0], +q[1] - 1, +q[2])).getUTCDay()] + ' ' + (+q[2]) + ' ' + MON[+q[1] - 1].slice(0, 3) + ' ' + q[0]; })(rd.date) + (rd.note ? ', ' + rd.note : ''));
+    else card('Your date for the next parayanam', 'Your sevak will tell you the date for your next parayanam.');
+  }
   function claimCard(){
     var me = S.me;
     if(me.claim && me.claim.state === 'Yes'){
@@ -6604,9 +6633,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(me.status === 'Pending'){ card('Your name is in the list.', 'A sevak will guide you and welcome you soon. Please come back shortly.'); claimCard(); return; }
     if(me.status !== 'Active'){ card(me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.'); return; }
     if(me.layer === 1 && me.learning){
-      card('You are learning with the Sabha', 'May Sri Devi bless you. Please keep joining the practice sessions with your group. Your sevak will move you to the first round when you are ready.'); claimCard();
+      card('You are learning with the Sabha', 'May Sri Devi bless you. Please keep joining the practice sessions with your group. Your sevak will move you to the first round when you are ready.'); roundCard(); claimCard();
     } else if(me.layer === 1){
-      card('Welcome to the Soundarya Lahari Parayanam', 'May Sri Devi bless you. Your sevak will guide you through the group parayanam on Fridays.'); claimCard();
+      card('Welcome to the Soundarya Lahari Parayanam', 'May Sri Devi bless you. Your sevak will guide you through the group parayanam on Fridays.'); roundCard(); claimCard();
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
@@ -6725,13 +6754,32 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.appendChild(h('h3', '', 'Group rounds (' + A.layer1.length + ')'));
     if(A.stalledCount) body.appendChild(h('p', 'ah-small', A.stalledCount + ' devotee(s) have had no progress for ' + A.stallDays + ' days or more. They are marked "reminder".'));
     if(!A.layer1.length) body.appendChild(h('p', 'ah-small', 'No one is in the group rounds.'));
+    if(A.layer1.length){
+      var gcombo = {}; A.layer1.forEach(function(p){ gcombo[p.batch + '|' + p.round] = (gcombo[p.batch + '|' + p.round] || 0) + 1; });
+      var gc = h('div', 'ah-card'); gc.appendChild(h('b', '', 'Give one date to a whole group'));
+      var gsel = document.createElement('select'); gsel.setAttribute('aria-label', 'Devotees in this batch and round');
+      Object.keys(gcombo).forEach(function(k){ var q = k.split('|'); var o = document.createElement('option'); o.value = k; o.textContent = (q[0] === 'New' ? 'New devotees' : 'Batch ' + q[0] + ', ' + (q[1] === '0' ? (q[0] === '2' ? 'learning' : 'no round yet') : 'completed round ' + q[1])) + ' (' + gcombo[k] + ')'; gsel.appendChild(o); });
+      var gdt = document.createElement('input'); gdt.type = 'date'; gdt.min = A.today; gdt.setAttribute('aria-label', 'Date for the group');
+      var gnt = document.createElement('input'); gnt.type = 'text'; gnt.maxLength = 120; gnt.placeholder = 'Time, for example 6 PM'; gnt.setAttribute('aria-label', 'Time for the group');
+      var grow = h('div', 'ah-row'); grow.appendChild(gsel); grow.appendChild(gdt); grow.appendChild(gnt);
+      grow.appendChild(btn('go', 'Give this date to all of them', function(){ var q = gsel.value.split('|'); if(!gdt.value){ msg('Please choose the date.'); return; } doAdm({ sub: 'rounddategroup', batch: q[0] === 'New' ? 'New' : q[0], round: q[1], date: gdt.value, note: gnt.value }, 'Date saved for the group.'); }));
+      gc.appendChild(grow); body.appendChild(gc);
+    }
     A.layer1.forEach(function(p){
       var c = h('div', 'ah-card'); var r = h('div', 'ah-row');
       var left = h('span', '', ''); left.appendChild(h('b', '', p.name)); left.appendChild(h('span', 'ah-small', '  ' + (p.batch === 'New' ? 'New devotee' : 'Batch ' + p.batch) + '. Completed so far: ' + (p.round ? 'round ' + p.round + ' (' + p.shlokas + ' shlokas)' : 'nothing yet') + '. Last recorded: ' + (p.last || 'not recorded')));
       if(p.stalled) left.appendChild(h('span', 'ah-tag', 'reminder: ' + p.days + ' days'));
+      if(p.rdate && !p.rpast) left.appendChild(h('span', 'ah-tag', 'date: ' + p.rdate + (p.rnote ? ' ' + p.rnote : '')));
       r.appendChild(left);
       if(p.next) r.appendChild(btn('go', 'Next: mark round ' + p.nextRound + ' as completed (' + p.next + ' shlokas)', function(){ doAdm({ sub: 'round', id: p.id, date: adate }, p.name + ': round ' + p.nextRound + ' saved.'); }));
       c.appendChild(r);
+      var dr = h('div', 'ah-row'); dr.appendChild(h('span', 'ah-small', 'Date for the next round: '));
+      var di = document.createElement('input'); di.type = 'date'; di.min = A.today; di.value = p.rpast ? '' : (p.rdate || ''); di.setAttribute('aria-label', 'Date for ' + p.name);
+      var ni = document.createElement('input'); ni.type = 'text'; ni.maxLength = 120; ni.value = p.rnote || ''; ni.placeholder = 'Time, for example 6 PM'; ni.setAttribute('aria-label', 'Time for ' + p.name);
+      dr.appendChild(di); dr.appendChild(ni);
+      dr.appendChild(btn('go', 'Save date', function(){ doAdm({ sub: 'rounddate', id: p.id, date: di.value, note: ni.value }, p.name + ': date saved.'); }));
+      if(p.rdate) dr.appendChild(btn('', 'Clear', function(){ doAdm({ sub: 'rounddate', id: p.id, date: '', note: '' }, 'Date cleared.'); }));
+      c.appendChild(dr);
       var fix = h('div', 'ah-row'); var bs2 = sel(A.batches.map(function(b){ return [b.batch, 'Batch ' + b.batch]; }), p.batch, 'Batch of ' + p.name); var rs2 = sel([], '', 'Correct round of ' + p.name);
       function fill2(){ var b = A.batches.filter(function(x){ return x.batch === bs2.value; })[0]; rs2.innerHTML = ''; (b ? b.rounds : []).forEach(function(x){ var o = document.createElement('option'); o.value = x.round; o.textContent = x.round === 0 ? 'Nothing completed yet' : 'Round ' + x.round + ' completed (' + x.shlokas + ' shlokas)'; if(x.round === p.round && bs2.value === p.batch) o.selected = true; rs2.appendChild(o); }); }
       bs2.onchange = fill2; fill2();
