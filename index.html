@@ -6116,7 +6116,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!j || !j.ok) throw new Error((j && j.error) || 'busy');
     return j;
   }
-  function msg(text, bad){ var m = body.querySelector('.ah-msg'); if(!m) return; m.textContent = text || ''; m.className = 'ah-msg' + (bad ? ' bad' : ''); }
+  function msg(text, bad){ var m = body.querySelector('.ah-msg'); if(!m) return; m.textContent = text || ''; m.className = 'ah-msg' + (bad ? ' bad' : ''); if(text && m.scrollIntoView) m.scrollIntoView({ block: 'nearest' }); }
   async function act(params, after){
     if(busy) return; busy = true; msg('Please wait\u2026');
     try{ var j = await call(params); busy = false; if(after) after(j); }
@@ -6545,7 +6545,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!j || !j.ok) throw new Error((j && j.error) || 'busy');
     return j;
   }
-  function msg(text, bad){ var m = body.querySelector('.ah-msg'); if(!m) return; m.textContent = text || ''; m.className = 'ah-msg' + (bad ? ' bad' : ''); }
+  function msg(text, bad){ var m = body.querySelector('.ah-msg'); if(!m) return; m.textContent = text || ''; m.className = 'ah-msg' + (bad ? ' bad' : ''); if(text && m.scrollIntoView) m.scrollIntoView({ block: 'nearest' }); }
   async function act(params, after){
     if(busy) return; busy = true; msg('Please wait\u2026');
     try{ var j = await call(params); busy = false; if(after) after(j); }
