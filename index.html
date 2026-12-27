@@ -6004,11 +6004,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     var c = h('div', 'ah-card'); c.id = 'ahTeach'; c.appendChild(h('h3', '', 'Your practice sessions for the Adityahridayam'));
     var L = S.pteach.learners || [];
     if(!L.length){ c.appendChild(h('p', 'ah-small', 'No devotee has chosen your practice session yet.')); body.appendChild(c); return; }
-    c.appendChild(h('p', 'ah-small', 'These devotees chose your practice session. When you are happy with a devotee\u2019s practice, tap the button. She then moves to Round 1 and can tick her Sundays.'));
+    c.appendChild(h('p', 'ah-small', 'These devotees chose your practice session. When you are happy with a devotee\u2019s practice, tap the button. She can then tick her Sundays.'));
     L.forEach(function(x){
       var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + (x.days ? ' \u2013 ' + x.days + ', ' + x.time : '')));
-      var b = h('button', 'go', 'Practice completed: move to Round 1'); b.type = 'button'; b.setAttribute('aria-label', 'Practice completed for ' + x.name + ': move to Round 1');
-      b.onclick = function(){ if(!confirm('Move ' + x.name + ' to Round 1? She will then be able to tick Sundays.')) return; act({ sub: 'pracdone', id: x.id }, function(r2){ S = r2; renderMe(); msg(x.name + ' is moved to Round 1.'); }); };
+      var b = h('button', 'go', 'Practice completed: ready for parayanam'); b.type = 'button'; b.setAttribute('aria-label', 'Practice completed for ' + x.name + ': ready for parayanam');
+      b.onclick = function(){ if(!confirm('Mark the practice of ' + x.name + ' as completed? She will then be able to tick Sundays.')) return; act({ sub: 'pracdone', id: x.id }, function(r2){ S = r2; renderMe(); msg(x.name + ' is ready for parayanam now.'); }); };
       r.appendChild(b); c.appendChild(r);
     });
     body.appendChild(c);
@@ -6061,21 +6061,21 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
       var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + ', joined ' + p.since));
-      var r = h('div', 'ah-row'); var lab = h('label', 'ah-small', 'Rounds already completed (0 for a new devotee) '); var inp = num(0, 'pr' + p.id, 'Rounds completed by ' + p.name); lab.appendChild(inp); r.appendChild(lab);
+      var r = h('div', 'ah-row'); var lab = h('label', 'ah-small', 'Parayanams already completed (0 for a new devotee) '); var inp = num(0, 'pr' + p.id, 'Parayanams completed by ' + p.name); lab.appendChild(inp); r.appendChild(lab);
       var ok = h('button', 'go', 'Approve'); ok.type = 'button'; ok.onclick = function(){ doAdm({ sub: 'approve', id: p.id, rounds: inp.value }, p.name + ' is approved.'); };
       var no = h('button', 'no', 'Not now'); no.type = 'button'; no.onclick = function(){ doAdm({ sub: 'status', id: p.id, status: 'Removed' }, 'Removed from the waiting list.'); };
-      var ln = h('button', 'go', 'Approve as a new learner (Round 0)'); ln.type = 'button'; ln.setAttribute('aria-label', 'Approve ' + p.name + ' as a new learner, Round 0'); ln.onclick = function(){ doAdm({ sub: 'learner', id: p.id }, p.name + ' is approved as a new learner (Round 0). She can now choose a practice session.'); };
-      c.appendChild(h('p', 'ah-small', 'New devotee who has not learned yet: use the Round 0 button. Devotee who has already recited: type her rounds and tap Approve.'));
+      var ln = h('button', 'go', 'Approve as a new learner'); ln.type = 'button'; ln.setAttribute('aria-label', 'Approve ' + p.name + ' as a new learner'); ln.onclick = function(){ doAdm({ sub: 'learner', id: p.id }, p.name + ' is approved as a new learner. She can now choose a practice session.'); };
+      c.appendChild(h('p', 'ah-small', 'New devotee who has not learned yet: use the new learner button. Devotee who has already recited: type the number of parayanams completed and tap Approve.'));
       r.appendChild(ln); r.appendChild(ok); r.appendChild(no); c.appendChild(r); body.appendChild(c);
     });
-    body.appendChild(h('h3', '', 'Learning, Round 0 (' + (A.learners || []).length + ')'));
-    if(!(A.learners || []).length) body.appendChild(h('p', 'ah-small', 'No one is in Round 0 now.'));
+    body.appendChild(h('h3', '', 'Learning, practice session (' + (A.learners || []).length + ')'));
+    if(!(A.learners || []).length) body.appendChild(h('p', 'ah-small', 'No one is learning now.'));
     (A.learners || []).forEach(function(p){
       var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + ', since ' + p.since));
       c.appendChild(h('p', 'ah-small', p.teacher ? 'Practice session: ' + p.teacher + ' (chosen ' + p.chosen + ')' : 'No practice session chosen yet.'));
       var r = h('div', 'ah-row');
       if(p.teacher){ var ul = h('button', '', 'Unlock her choice'); ul.type = 'button'; ul.setAttribute('aria-label', 'Unlock the practice session choice of ' + p.name); ul.onclick = function(){ doAdm({ sub: 'pracunlock', id: p.id }, p.name + ' can choose a practice session again.'); }; r.appendChild(ul); }
-      var mv = h('button', 'go', 'Move to Round 1'); mv.type = 'button'; mv.setAttribute('aria-label', 'Move ' + p.name + ' to Round 1'); mv.onclick = function(){ if(!confirm('Move ' + p.name + ' to Round 1?')) return; doAdm({ sub: 'toround1', id: p.id }, p.name + ' is in Round 1 now.'); };
+      var mv = h('button', 'go', 'Practice completed: ready for parayanam'); mv.type = 'button'; mv.setAttribute('aria-label', 'Practice completed for ' + p.name); mv.onclick = function(){ if(!confirm('Mark the practice of ' + p.name + ' as completed?')) return; doAdm({ sub: 'toround1', id: p.id }, p.name + ' is ready for parayanam now.'); };
       r.appendChild(mv); c.appendChild(r); body.appendChild(c);
     });
     body.appendChild(h('h3', '', 'Sundays'));
@@ -6101,7 +6101,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       });
       if(s.why && (s.why.length || (s.notTicked && s.notTicked.length))){
         var dt = document.createElement('details'); var sm = document.createElement('summary'); sm.textContent = 'Why these names? Reason for each devotee'; dt.appendChild(sm);
-        s.why.forEach(function(x){ var li = h('p', 'ah-small', ''); var bb = h('b', '', x.name + ' (Round ' + (x.rounds + 1) + '): ' + x.result + '. '); li.appendChild(bb); li.appendChild(document.createTextNode(x.why)); dt.appendChild(li); });
+        s.why.forEach(function(x){ var li = h('p', 'ah-small', ''); var bb = h('b', '', x.name + ' (' + x.rounds + ' parayanams completed): ' + x.result + '. '); li.appendChild(bb); li.appendChild(document.createTextNode(x.why)); dt.appendChild(li); });
         if(s.notTicked && s.notTicked.length) dt.appendChild(h('p', 'ah-small', 'Did not tick this Sunday: ' + s.notTicked.join(', ') + '.'));
         c.appendChild(dt);
       }
@@ -6110,18 +6110,18 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       if(!s.past && s.avail.length){
         var sel = document.createElement('select'); sel.setAttribute('aria-label', 'Add a devotee to ' + pretty(s.date)); sel.className = 'ah-in'; sel.style.width = 'auto';
         var o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Add a devotee\u2026'; sel.appendChild(o0);
-        s.avail.forEach(function(x){ var o = document.createElement('option'); o.value = x.id; o.textContent = x.name + ' (Round ' + (x.rounds + 1) + ')'; sel.appendChild(o); });
+        s.avail.forEach(function(x){ var o = document.createElement('option'); o.value = x.id; o.textContent = x.name + ' (' + x.rounds + ' completed)'; sel.appendChild(o); });
         sel.onchange = function(){ if(sel.value) doAdm({ sub: 'assign', date: s.date, id: sel.value }, 'Added.'); };
         c.appendChild(sel);
       }
       body.appendChild(c);
     });
     body.appendChild(h('h3', '', 'The waiting line (' + A.queue.length + ')'));
-    body.appendChild(h('p', 'ah-small', 'In this order: the number in the Order box first (lowest first); then new devotees (Round 1); then practice session teachers; then the others. Inside each group, fewer rounds first, then whoever has waited longest. Round = parayanams done + 1. Leave Order empty for the automatic order.'));
-    var tb = document.createElement('table'); tb.className = 'ah-q'; tb.innerHTML = '<thead><tr><th>Name</th><th>Rounds</th><th>Order</th><th></th></tr></thead>'; var tbd = document.createElement('tbody'); tb.appendChild(tbd);
+    body.appendChild(h('p', 'ah-small', 'In this order: the number in the Order box first (lowest first); then new devotees (none completed yet); then practice session teachers; then the others. Inside each group, fewer rounds first, then whoever has waited longest. Leave Order empty for the automatic order.'));
+    var tb = document.createElement('table'); tb.className = 'ah-q'; tb.innerHTML = '<thead><tr><th>Name</th><th>Parayanams completed</th><th>Order</th><th></th></tr></thead>'; var tbd = document.createElement('tbody'); tb.appendChild(tbd);
     A.queue.forEach(function(p){
-      var tr = document.createElement('tr'); var td1 = document.createElement('td'); td1.textContent = p.name + ' \u2013 Round ' + (p.rounds + 1) + (p.status === 'Paused' ? ' (paused)' : '') + (p.flag ? ' \u2013 ' + p.flag : ''); tr.appendChild(td1);
-      var td2 = document.createElement('td'); var ri = num(p.rounds, 'r' + p.id, 'Rounds completed by ' + p.name); ri.onchange = function(){ doAdm({ sub: 'rounds', id: p.id, rounds: ri.value }, 'Rounds saved.'); }; td2.appendChild(ri); tr.appendChild(td2);
+      var tr = document.createElement('tr'); var td1 = document.createElement('td'); td1.textContent = p.name + ' \u2013 ' + p.rounds + ' completed' + (p.status === 'Paused' ? ' (paused)' : '') + (p.flag ? ' \u2013 ' + p.flag : ''); tr.appendChild(td1);
+      var td2 = document.createElement('td'); var ri = num(p.rounds, 'r' + p.id, 'Parayanams completed by ' + p.name); ri.onchange = function(){ doAdm({ sub: 'rounds', id: p.id, rounds: ri.value }, 'Rounds saved.'); }; td2.appendChild(ri); tr.appendChild(td2);
       var td3 = document.createElement('td'); var oi = num(p.order, 'o' + p.id, 'Order for ' + p.name); oi.min = 1; oi.onchange = function(){ doAdm({ sub: 'order', id: p.id, order: oi.value }, 'Order saved.'); }; td3.appendChild(oi); tr.appendChild(td3);
       var td4 = document.createElement('td'); var pb = h('button', '', p.status === 'Paused' ? 'Resume' : 'Pause'); pb.type = 'button'; pb.onclick = function(){ doAdm({ sub: 'status', id: p.id, status: p.status === 'Paused' ? 'Active' : 'Paused' }, 'Saved.'); }; td4.appendChild(pb); tr.appendChild(td4);
       tbd.appendChild(tr);
