@@ -6135,7 +6135,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var ch = S.teachers || [];
       var sl = document.createElement('select'); sl.setAttribute('aria-label', 'Senior teacher');
       var o0 = document.createElement('option'); o0.value = 'any'; o0.textContent = 'Any senior teacher'; sl.appendChild(o0);
-      ch.forEach(function(x){ var o = document.createElement('option'); o.value = x.name; o.textContent = x.name + (x.full ? ' (full for now)' : ''); if(x.full) o.disabled = true; sl.appendChild(o); });
+      ch.forEach(function(x){ if(typeof x === 'string') x = { name: x, full: false }; if(!x || !x.name) return; var o = document.createElement('option'); o.value = x.name; o.textContent = x.name + (x.full ? ' (full for now)' : ''); if(x.full) o.disabled = true; sl.appendChild(o); });
       c2.appendChild(sl);
       var b = h('button', 'go', 'I have completed my practice. Please guide me'); b.type = 'button';
       b.onclick = function(){ act({ sub: 'reviewreq', teacher: sl.value }, function(r){ S = r; renderMe(); msg('Your request is sent.'); }); };
@@ -6471,7 +6471,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var ch = S.teachers || [];
       var sl = document.createElement('select'); sl.setAttribute('aria-label', 'Senior teacher');
       var o0 = document.createElement('option'); o0.value = 'any'; o0.textContent = 'Any senior teacher'; sl.appendChild(o0);
-      ch.forEach(function(x){ var o = document.createElement('option'); o.value = x.name; o.textContent = x.name + (x.full ? ' (full for now)' : ''); if(x.full) o.disabled = true; sl.appendChild(o); });
+      ch.forEach(function(x){ if(typeof x === 'string') x = { name: x, full: false }; if(!x || !x.name) return; var o = document.createElement('option'); o.value = x.name; o.textContent = x.name + (x.full ? ' (full for now)' : ''); if(x.full) o.disabled = true; sl.appendChild(o); });
       c2.appendChild(sl);
       var b = h('button', 'go', 'I have completed my practice. Please guide me'); b.type = 'button';
       b.onclick = function(){ act({ sub: 'reviewreq', teacher: sl.value }, function(r){ S = r; renderMe(); msg('Your request is sent.'); }); };
