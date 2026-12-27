@@ -6323,6 +6323,12 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
         body.appendChild(c);
       });
     }
+    body.appendChild(h('h3', '', 'YouTube links given by devotees (' + (A.links ? A.links.length : 0) + ')'));
+    if(!A.links || !A.links.length) body.appendChild(h('p', 'ah-small', 'No link has been given yet.'));
+    (A.links || []).forEach(function(p){
+      var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + '. ' + p.state + (p.ready ? '. Ready to guide.' : '. Not ready to guide.') + '  '));
+      var a = h('a', '', 'Open the YouTube link'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a); body.appendChild(c);
+    });
     body.appendChild(h('h3', '', 'Waiting for approval (' + A.pending.length + ')'));
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
@@ -6742,6 +6748,12 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
         body.appendChild(c);
       });
     }
+    body.appendChild(h('h3', '', 'YouTube links given by devotees (' + (A.links ? A.links.length : 0) + ')'));
+    if(!A.links || !A.links.length) body.appendChild(h('p', 'ah-small', 'No link has been given yet.'));
+    (A.links || []).forEach(function(p){
+      var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + '. ' + p.state + (p.ready ? '. Ready to guide.' : '. Not ready to guide.') + '  '));
+      var a = h('a', '', 'Open the YouTube link'); a.href = p.link; a.target = '_blank'; a.rel = 'noopener'; c.appendChild(a); body.appendChild(c);
+    });
     body.appendChild(h('h3', '', 'Waiting for approval (' + A.pending.length + ')'));
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
