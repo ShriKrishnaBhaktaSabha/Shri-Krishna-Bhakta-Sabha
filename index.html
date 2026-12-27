@@ -273,6 +273,8 @@
   .today-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid #E5D9BC;}
   .today-row b{display:block; font-size:1.1rem;}
   .today-row span{display:block; color:#0F5C55;}
+  .today-lead{display:flex; align-items:center; gap:14px; min-width:0;}
+  .today-photo{flex:none; width:56px; height:56px; object-fit:cover; border-radius:50%; border:3px solid #E1A542;}
   .today-join{flex:none; min-width:96px; text-align:center; padding:12px 20px; border-radius:10px; background:#E2A542; color:#141F3D; font-weight:700; font-size:1.1rem; text-decoration:none;}
   .auth-help{display:block; margin-top:14px; text-align:center; font-size:0.95rem; color:#14633A;}
   html{scroll-behavior:smooth;}
@@ -3601,11 +3603,14 @@ const FIREBASE_CONFIG = {
     });
     mine.forEach(function(c){
       var row = document.createElement('div'); row.className = 'today-row';
+      var lead = document.createElement('div'); lead.className = 'today-lead';
+      var ph = teacherPhotoFor(c.teacher);
+      if(ph){ var im = document.createElement('img'); im.className = 'today-photo'; im.src = ph.src; im.alt = 'Photo of ' + ph.alt; im.width = 56; im.height = 56; lead.appendChild(im); }
       var info = document.createElement('div');
       var name = document.createElement('b'); name.textContent = c.name; info.appendChild(name);
       var when = document.createElement('span');
       when.textContent = [/^\d/.test(c.time) ? c.time + ' IST' : c.time, c.teacher === '-' ? '' : c.teacher].filter(Boolean).join(' \u00B7 ');
-      info.appendChild(when); row.appendChild(info);
+      info.appendChild(when); lead.appendChild(info); row.appendChild(lead);
       var cancelled = !!(c.notice && c.notice.today);
       var go = document.createElement(cancelled ? 'span' : 'a'); go.className = cancelled ? 'today-cancel' : 'today-join';
       if(cancelled){ go.textContent = 'No class today'; go.setAttribute('role', 'status'); }
@@ -3619,6 +3624,18 @@ const FIREBASE_CONFIG = {
       var all = document.createElement('a'); all.href = '#classes'; all.textContent = 'See all classes';
       none.appendChild(all); list.appendChild(none);
     }
+  }
+  /* the teacher's round photo from the Teachers section (matched by name, ignoring titles such as Smt. and Sri.) */
+  function teacherPhotoFor(name){
+    var strip = function(x){ return String(x || '').toLowerCase().replace(/\b(smt|sri|shri|kum|dr|mr|mrs|ms)\b\.?/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function(w){ return w.length > 1; }); };
+    var want = strip(name); if(!want.length) return null;
+    var imgs = document.querySelectorAll('img.teach-photo[alt]'), best = null, bestScore = 0;
+    for(var i = 0; i < imgs.length; i++){
+      var have = strip(imgs[i].alt), hit = want.filter(function(w){ return have.indexOf(w) >= 0; }).length;
+      var score = hit / Math.max(want.length, 1);
+      if(hit >= Math.min(2, want.length) && score > bestScore){ best = imgs[i]; bestScore = score; }
+    }
+    return best && best.getAttribute('src') ? { src: best.getAttribute('src'), alt: best.alt } : null;
   }
   window.skbsShowToday = showToday;
 
@@ -6082,7 +6099,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '';
-  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1 };
+  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1, reviewreq: 1, reviewcancel: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   function pretty(d){ var p = d.split('-'); return 'Tuesday ' + (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
@@ -6103,6 +6120,27 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(busy) return; busy = true; msg('Please wait\u2026');
     try{ var j = await call(params); busy = false; if(after) after(j); }
     catch(e){ busy = false; msg(e.message === 'login' ? 'Please log in again.' : (e.message === 'busy' ? 'Something went wrong. Please try again in a moment.' : e.message), true); }
+  }
+  function reviewCard(c2){
+    var rv = S.me.review || {};
+    if(rv.status === 'Approved'){
+      c2.appendChild(h('p', '', 'Your review is fixed with ' + rv.teacher + '.'));
+      c2.appendChild(h('p', '', 'Date and time: ' + (rv.on || '')));
+      if(rv.link){ var a = h('a', 'ah-btn go', 'Join the review'); a.href = rv.link; a.target = '_blank'; a.rel = 'noopener'; c2.appendChild(a); }
+    } else if(rv.status === 'Requested'){
+      c2.appendChild(h('p', '', 'Your request has been sent to ' + rv.teacher + '. The date, time and link will appear here when your teacher approves.'));
+      var w = h('button', '', 'Withdraw my request'); w.type = 'button'; w.onclick = function(){ act({ sub: 'reviewcancel' }, function(r){ S = r; renderMe(); }); }; c2.appendChild(w);
+    } else {
+      c2.appendChild(h('p', '', 'When you have completed your practice, ask a senior teacher to guide you for the review.'));
+      var ch = S.teachers || [];
+      var sl = document.createElement('select'); sl.setAttribute('aria-label', 'Senior teacher');
+      var o0 = document.createElement('option'); o0.value = 'any'; o0.textContent = 'Any senior teacher'; sl.appendChild(o0);
+      ch.forEach(function(x){ var o = document.createElement('option'); o.value = x.name; o.textContent = x.name + (x.full ? ' (full for now)' : ''); if(x.full) o.disabled = true; sl.appendChild(o); });
+      c2.appendChild(sl);
+      var b = h('button', 'go', 'I have completed my practice. Please guide me'); b.type = 'button';
+      b.onclick = function(){ act({ sub: 'reviewreq', teacher: sl.value }, function(r){ S = r; renderMe(); msg('Your request is sent.'); }); };
+      c2.appendChild(b);
+    }
   }
   function claimCard(){
     var me = S.me;
@@ -6184,8 +6222,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
-        if(me.review && me.review.teacher){ c2.appendChild(h('p', '', 'Your review is with ' + me.review.teacher + (me.review.on ? '. ' + me.review.on : '') + '.')); }
-        else { c2.appendChild(h('p', '', 'Your sevak will tell you which senior teacher will take your review, and when.')); if(S.teachers && S.teachers.length) c2.appendChild(h('p', 'ah-small', 'Senior teachers: ' + S.teachers.join(', '))); }
+        reviewCard(c2);
         if(S.mentor) c2.appendChild(h('p', '', 'Your mentor: ' + S.mentor));
       } else {
         var c3 = card('Approved by your senior teacher', 'May Sri Lalita Devi bless you. In return, please guide ' + S.need + ' more devotees. You have guided ' + me.guided + ' of ' + S.need + '.');
@@ -6323,11 +6360,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       r.appendChild(left);
       if(A.teacher) r.appendChild(btn('go', 'Senior teacher approves', function(){ doAdm({ sub: 'teacher', id: p.id, date: adate }, p.name + ' is approved by the senior teacher.'); }));
       c.appendChild(r);
-      c.appendChild(h('p', 'ah-small', p.reviewTeacher ? 'Review: ' + p.reviewTeacher + (p.reviewOn ? ', ' + p.reviewOn : '') : 'Review teacher not chosen yet.'));
-      if(A.teachersList && A.teachersList.length){
-        var rv = h('div', 'ah-row'); var ts = sel([['', 'Choose teacher']].concat(A.teachersList.map(function(x){ return [x.key, x.name]; })), p.reviewKey || '', 'Review teacher for ' + p.name);
-        var wl = document.createElement('input'); wl.type = 'text'; wl.maxLength = 120; wl.value = p.reviewOn || ''; wl.placeholder = 'Day and time, for example Friday 2 Jan, 6 PM'; wl.setAttribute('aria-label', 'Review day and time for ' + p.name);
-        rv.appendChild(ts); rv.appendChild(wl); rv.appendChild(btn('go', 'Save review', function(){ doAdm({ sub: 'review', id: p.id, teacher: ts.value, when: wl.value }, 'Review saved.'); }));
+      c.appendChild(h('p', 'ah-small', p.rst === 'Approved' ? 'Review fixed with ' + p.reviewTeacher + ': ' + (p.reviewOn || '') : p.rst === 'Requested' ? 'Asked ' + p.reviewTeacher + ' for the review (waiting for approval).' : 'Has not asked for a review yet.'));
+      if(p.mine && (p.rst === 'Requested' || p.rst === 'Approved')){
+        var rv = h('div', 'ah-row'); var wl = document.createElement('input'); wl.type = 'text'; wl.maxLength = 120; wl.value = p.reviewOn || ''; wl.placeholder = 'Date and time, for example Friday 2 Jan, 6 PM'; wl.setAttribute('aria-label', 'Review date and time for ' + p.name);
+        var lk = document.createElement('input'); lk.type = 'url'; lk.value = p.reviewLink || ''; lk.placeholder = 'Link to join (https://...)'; lk.setAttribute('aria-label', 'Review link for ' + p.name);
+        rv.appendChild(wl); rv.appendChild(lk);
+        rv.appendChild(btn('go', p.rst === 'Approved' ? 'Update review' : 'Approve request', function(){ doAdm({ sub: 'reviewok', id: p.id, when: wl.value, link: lk.value }, 'Review saved. ' + p.name + ' can see it.'); }));
+        rv.appendChild(btn('no', 'Send back', function(){ doAdm({ sub: 'reviewno', id: p.id }, 'Request sent back.'); }));
         c.appendChild(rv);
       }
       if(p.mentor){ c.appendChild(btn('', 'Remove mentor', function(){ doAdm({ sub: 'unassign', id: p.id }, 'Mentor removed.'); })); }
@@ -6396,7 +6435,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '';
-  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1 };
+  var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1, reviewreq: 1, reviewcancel: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   function pretty(d){ var p = d.split('-'); return 'Friday ' + (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
@@ -6417,6 +6456,27 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(busy) return; busy = true; msg('Please wait\u2026');
     try{ var j = await call(params); busy = false; if(after) after(j); }
     catch(e){ busy = false; msg(e.message === 'login' ? 'Please log in again.' : (e.message === 'busy' ? 'Something went wrong. Please try again in a moment.' : e.message), true); }
+  }
+  function reviewCard(c2){
+    var rv = S.me.review || {};
+    if(rv.status === 'Approved'){
+      c2.appendChild(h('p', '', 'Your review is fixed with ' + rv.teacher + '.'));
+      c2.appendChild(h('p', '', 'Date and time: ' + (rv.on || '')));
+      if(rv.link){ var a = h('a', 'ah-btn go', 'Join the review'); a.href = rv.link; a.target = '_blank'; a.rel = 'noopener'; c2.appendChild(a); }
+    } else if(rv.status === 'Requested'){
+      c2.appendChild(h('p', '', 'Your request has been sent to ' + rv.teacher + '. The date, time and link will appear here when your teacher approves.'));
+      var w = h('button', '', 'Withdraw my request'); w.type = 'button'; w.onclick = function(){ act({ sub: 'reviewcancel' }, function(r){ S = r; renderMe(); }); }; c2.appendChild(w);
+    } else {
+      c2.appendChild(h('p', '', 'When you have completed your practice, ask a senior teacher to guide you for the review.'));
+      var ch = S.teachers || [];
+      var sl = document.createElement('select'); sl.setAttribute('aria-label', 'Senior teacher');
+      var o0 = document.createElement('option'); o0.value = 'any'; o0.textContent = 'Any senior teacher'; sl.appendChild(o0);
+      ch.forEach(function(x){ var o = document.createElement('option'); o.value = x.name; o.textContent = x.name + (x.full ? ' (full for now)' : ''); if(x.full) o.disabled = true; sl.appendChild(o); });
+      c2.appendChild(sl);
+      var b = h('button', 'go', 'I have completed my practice. Please guide me'); b.type = 'button';
+      b.onclick = function(){ act({ sub: 'reviewreq', teacher: sl.value }, function(r){ S = r; renderMe(); msg('Your request is sent.'); }); };
+      c2.appendChild(b);
+    }
   }
   function claimCard(){
     var me = S.me;
@@ -6500,8 +6560,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     } else if(me.layer === 2){
       if(!me.approved){
         var c2 = card('You are with our senior teachers', 'After your senior teacher approves you, you will guide ' + S.need + ' more devotees on their way. Thank you for your patience.');
-        if(me.review && me.review.teacher){ c2.appendChild(h('p', '', 'Your review is with ' + me.review.teacher + (me.review.on ? '. ' + me.review.on : '') + '.')); }
-        else { c2.appendChild(h('p', '', 'Your sevak will tell you which senior teacher will take your review, and when.')); if(S.teachers && S.teachers.length) c2.appendChild(h('p', 'ah-small', 'Senior teachers: ' + S.teachers.join(', '))); }
+        reviewCard(c2);
         if(S.mentor) c2.appendChild(h('p', '', 'Your mentor: ' + S.mentor));
       } else {
         var c3 = card('Approved by your senior teacher', 'May Sri Devi bless you. In return, please guide ' + S.need + ' more devotees. You have guided ' + me.guided + ' of ' + S.need + '.');
@@ -6639,11 +6698,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       r.appendChild(left);
       if(A.teacher) r.appendChild(btn('go', 'Senior teacher approves', function(){ doAdm({ sub: 'teacher', id: p.id, date: adate }, p.name + ' is approved by the senior teacher.'); }));
       c.appendChild(r);
-      c.appendChild(h('p', 'ah-small', p.reviewTeacher ? 'Review: ' + p.reviewTeacher + (p.reviewOn ? ', ' + p.reviewOn : '') : 'Review teacher not chosen yet.'));
-      if(A.teachersList && A.teachersList.length){
-        var rv = h('div', 'ah-row'); var ts = sel([['', 'Choose teacher']].concat(A.teachersList.map(function(x){ return [x.key, x.name]; })), p.reviewKey || '', 'Review teacher for ' + p.name);
-        var wl = document.createElement('input'); wl.type = 'text'; wl.maxLength = 120; wl.value = p.reviewOn || ''; wl.placeholder = 'Day and time, for example Friday 2 Jan, 6 PM'; wl.setAttribute('aria-label', 'Review day and time for ' + p.name);
-        rv.appendChild(ts); rv.appendChild(wl); rv.appendChild(btn('go', 'Save review', function(){ doAdm({ sub: 'review', id: p.id, teacher: ts.value, when: wl.value }, 'Review saved.'); }));
+      c.appendChild(h('p', 'ah-small', p.rst === 'Approved' ? 'Review fixed with ' + p.reviewTeacher + ': ' + (p.reviewOn || '') : p.rst === 'Requested' ? 'Asked ' + p.reviewTeacher + ' for the review (waiting for approval).' : 'Has not asked for a review yet.'));
+      if(p.mine && (p.rst === 'Requested' || p.rst === 'Approved')){
+        var rv = h('div', 'ah-row'); var wl = document.createElement('input'); wl.type = 'text'; wl.maxLength = 120; wl.value = p.reviewOn || ''; wl.placeholder = 'Date and time, for example Friday 2 Jan, 6 PM'; wl.setAttribute('aria-label', 'Review date and time for ' + p.name);
+        var lk = document.createElement('input'); lk.type = 'url'; lk.value = p.reviewLink || ''; lk.placeholder = 'Link to join (https://...)'; lk.setAttribute('aria-label', 'Review link for ' + p.name);
+        rv.appendChild(wl); rv.appendChild(lk);
+        rv.appendChild(btn('go', p.rst === 'Approved' ? 'Update review' : 'Approve request', function(){ doAdm({ sub: 'reviewok', id: p.id, when: wl.value, link: lk.value }, 'Review saved. ' + p.name + ' can see it.'); }));
+        rv.appendChild(btn('no', 'Send back', function(){ doAdm({ sub: 'reviewno', id: p.id }, 'Request sent back.'); }));
         c.appendChild(rv);
       }
       if(p.mentor){ c.appendChild(btn('', 'Remove mentor', function(){ doAdm({ sub: 'unassign', id: p.id }, 'Mentor removed.'); })); }
