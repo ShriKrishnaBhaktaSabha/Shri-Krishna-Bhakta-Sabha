@@ -5874,6 +5874,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   var DAY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   function pretty(d){ var p = d.split('-'); return 'Sunday ' + (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
+  function prettyD(d){ var p = String(d).split('-'); return p.length === 3 ? (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0] : d; }
   function mon(d){ var p = d.split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
   async function call(params){
     var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
@@ -5956,6 +5957,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(me.status !== 'Active'){ var pa = h('div', 'ah-card'); pa.appendChild(h('h3', '', me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list')); pa.appendChild(h('p', '', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.')); body.appendChild(pa); return; }
     var top = h('div', 'ah-card'); top.appendChild(h('h3', '', 'Welcome to the parayanam of Adityahridayam'));
     top.appendChild(h('p', '', 'May Surya Bhagavan bless you. Tick the Sundays you are free.' + ' The parayanam is every Sunday after sunrise.' + (me.missed >= 1 ? ' You could not come last time, so you are back in the queue.' : '')));
+    top.appendChild(h('p', 'ah-small', 'Parayanams completed: ' + (me.rounds || 0) + (me.last ? '. Last parayanam: ' + prettyD(me.last) + '.' : '.')));
     body.appendChild(top);
     var mineList = S.sundays.filter(function(s){ return s.slots.some(function(x){ return x.mine; }); });
     mineList.forEach(function(s){
@@ -6151,10 +6153,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     });
     body.appendChild(h('h3', '', 'The waiting line (' + A.queue.length + ')'));
     body.appendChild(h('p', 'ah-small', 'In this order: the number in the Order box first (lowest first); then new devotees (none completed yet); then practice session teachers; then the others. Inside each group, fewer rounds first, then whoever has waited longest. Leave Order empty for the automatic order.'));
-    var tb = document.createElement('table'); tb.className = 'ah-q'; tb.innerHTML = '<thead><tr><th>Name</th><th>Parayanams completed</th><th>Order</th><th></th></tr></thead>'; var tbd = document.createElement('tbody'); tb.appendChild(tbd);
+    var tb = document.createElement('table'); tb.className = 'ah-q'; tb.innerHTML = '<thead><tr><th>Name</th><th>Parayanams completed</th><th>Last recited</th><th>Order</th><th></th></tr></thead>'; var tbd = document.createElement('tbody'); tb.appendChild(tbd);
     A.queue.forEach(function(p){
       var tr = document.createElement('tr'); var td1 = document.createElement('td'); td1.textContent = p.name + ' \u2013 ' + p.rounds + ' completed' + (p.status === 'Paused' ? ' (paused)' : '') + (p.flag ? ' \u2013 ' + p.flag : ''); tr.appendChild(td1);
       var td2 = document.createElement('td'); var ri = num(p.rounds, 'r' + p.id, 'Parayanams completed by ' + p.name); ri.onchange = function(){ doAdm({ sub: 'rounds', id: p.id, rounds: ri.value }, 'Rounds saved.'); }; td2.appendChild(ri); tr.appendChild(td2);
+      var tdl = document.createElement('td'); tdl.textContent = p.last ? prettyD(p.last) : '\u2013'; tr.appendChild(tdl);
       var td3 = document.createElement('td'); var oi = num(p.order, 'o' + p.id, 'Order for ' + p.name); oi.min = 1; oi.onchange = function(){ doAdm({ sub: 'order', id: p.id, order: oi.value }, 'Order saved.'); }; td3.appendChild(oi); tr.appendChild(td3);
       var td4 = document.createElement('td'); var pb = h('button', '', p.status === 'Paused' ? 'Resume' : 'Pause'); pb.type = 'button'; pb.onclick = function(){ doAdm({ sub: 'status', id: p.id, status: p.status === 'Paused' ? 'Active' : 'Paused' }, 'Saved.'); }; td4.appendChild(pb); tr.appendChild(td4);
       tbd.appendChild(tr);
