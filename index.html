@@ -6346,13 +6346,22 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!A.layer1.length) body.appendChild(h('p', 'ah-small', 'No one is in the group rounds.'));
     if(A.layer1.length){
       var gcombo = {}; A.layer1.forEach(function(p){ gcombo[p.batch + '|' + p.round] = (gcombo[p.batch + '|' + p.round] || 0) + 1; });
-      var gc = h('div', 'ah-card'); gc.appendChild(h('b', '', 'Give one date to a whole group'));
-      var gsel = document.createElement('select'); gsel.setAttribute('aria-label', 'Devotees in this batch and round');
-      Object.keys(gcombo).forEach(function(k){ var q = k.split('|'); var o = document.createElement('option'); o.value = k; o.textContent = (q[0] === 'New' ? 'New devotees' : 'Batch ' + q[0] + ', ' + (q[1] === '0' ? (q[0] === '2' ? 'learning' : 'no round yet') : 'completed round ' + q[1])) + ' (' + gcombo[k] + ')'; gsel.appendChild(o); });
+      var gc = h('div', 'ah-card'); gc.appendChild(h('b', '', 'Give one date to several groups or devotees'));
+      gc.appendChild(h('p', 'ah-small', 'One parayanam can have devotees of different batches and rounds. Tick the groups, and tick any single names you also want, then choose the date.'));
+      var gbox = [], nbox = [];
+      Object.keys(gcombo).forEach(function(k){ var q = k.split('|'); var l = h('label', 'ah-small'); l.style.display = 'block'; var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = k; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + (q[0] === 'New' ? 'New devotees' : 'Batch ' + q[0] + ', ' + (q[1] === '0' ? (q[0] === '2' ? 'learning' : 'no round yet') : 'completed round ' + q[1])) + ' (' + gcombo[k] + ')')); gc.appendChild(l); gbox.push(cb); });
+      var nd = document.createElement('details'); nd.appendChild(h('summary', '', 'Or tick single names'));
+      A.layer1.forEach(function(p){ var l = h('label', 'ah-small'); l.style.display = 'block'; var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = p.id; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + p.name + ' (' + (p.batch === 'New' ? 'new' : 'batch ' + p.batch) + ', round ' + p.round + ')')); nd.appendChild(l); nbox.push(cb); });
+      gc.appendChild(nd);
       var gdt = document.createElement('input'); gdt.type = 'date'; gdt.min = A.today; gdt.setAttribute('aria-label', 'Date for the group');
       var gnt = document.createElement('input'); gnt.type = 'text'; gnt.maxLength = 120; gnt.placeholder = 'Time, for example 6 PM'; gnt.setAttribute('aria-label', 'Time for the group');
-      var grow = h('div', 'ah-row'); grow.appendChild(gsel); grow.appendChild(gdt); grow.appendChild(gnt);
-      grow.appendChild(btn('go', 'Give this date to all of them', function(){ var q = gsel.value.split('|'); if(!gdt.value){ msg('Please choose the date.'); return; } doAdm({ sub: 'rounddategroup', batch: q[0] === 'New' ? 'New' : q[0], round: q[1], date: gdt.value, note: gnt.value }, 'Date saved for the group.'); }));
+      var grow = h('div', 'ah-row'); grow.appendChild(gdt); grow.appendChild(gnt);
+      grow.appendChild(btn('go', 'Give this date to all ticked', function(){
+        var gs = gbox.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }).join(','), ns = nbox.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }).join(',');
+        if(!gs && !ns){ msg('Please tick at least one group or name.'); return; }
+        if(!gdt.value){ msg('Please choose the date.'); return; }
+        doAdm({ sub: 'rounddategroup', groups: gs, ids: ns, date: gdt.value, note: gnt.value }, 'Date saved.');
+      }));
       gc.appendChild(grow); body.appendChild(gc);
     }
     A.layer1.forEach(function(p){
@@ -6756,13 +6765,22 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!A.layer1.length) body.appendChild(h('p', 'ah-small', 'No one is in the group rounds.'));
     if(A.layer1.length){
       var gcombo = {}; A.layer1.forEach(function(p){ gcombo[p.batch + '|' + p.round] = (gcombo[p.batch + '|' + p.round] || 0) + 1; });
-      var gc = h('div', 'ah-card'); gc.appendChild(h('b', '', 'Give one date to a whole group'));
-      var gsel = document.createElement('select'); gsel.setAttribute('aria-label', 'Devotees in this batch and round');
-      Object.keys(gcombo).forEach(function(k){ var q = k.split('|'); var o = document.createElement('option'); o.value = k; o.textContent = (q[0] === 'New' ? 'New devotees' : 'Batch ' + q[0] + ', ' + (q[1] === '0' ? (q[0] === '2' ? 'learning' : 'no round yet') : 'completed round ' + q[1])) + ' (' + gcombo[k] + ')'; gsel.appendChild(o); });
+      var gc = h('div', 'ah-card'); gc.appendChild(h('b', '', 'Give one date to several groups or devotees'));
+      gc.appendChild(h('p', 'ah-small', 'One parayanam can have devotees of different batches and rounds. Tick the groups, and tick any single names you also want, then choose the date.'));
+      var gbox = [], nbox = [];
+      Object.keys(gcombo).forEach(function(k){ var q = k.split('|'); var l = h('label', 'ah-small'); l.style.display = 'block'; var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = k; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + (q[0] === 'New' ? 'New devotees' : 'Batch ' + q[0] + ', ' + (q[1] === '0' ? (q[0] === '2' ? 'learning' : 'no round yet') : 'completed round ' + q[1])) + ' (' + gcombo[k] + ')')); gc.appendChild(l); gbox.push(cb); });
+      var nd = document.createElement('details'); nd.appendChild(h('summary', '', 'Or tick single names'));
+      A.layer1.forEach(function(p){ var l = h('label', 'ah-small'); l.style.display = 'block'; var cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = p.id; l.appendChild(cb); l.appendChild(document.createTextNode(' ' + p.name + ' (' + (p.batch === 'New' ? 'new' : 'batch ' + p.batch) + ', round ' + p.round + ')')); nd.appendChild(l); nbox.push(cb); });
+      gc.appendChild(nd);
       var gdt = document.createElement('input'); gdt.type = 'date'; gdt.min = A.today; gdt.setAttribute('aria-label', 'Date for the group');
       var gnt = document.createElement('input'); gnt.type = 'text'; gnt.maxLength = 120; gnt.placeholder = 'Time, for example 6 PM'; gnt.setAttribute('aria-label', 'Time for the group');
-      var grow = h('div', 'ah-row'); grow.appendChild(gsel); grow.appendChild(gdt); grow.appendChild(gnt);
-      grow.appendChild(btn('go', 'Give this date to all of them', function(){ var q = gsel.value.split('|'); if(!gdt.value){ msg('Please choose the date.'); return; } doAdm({ sub: 'rounddategroup', batch: q[0] === 'New' ? 'New' : q[0], round: q[1], date: gdt.value, note: gnt.value }, 'Date saved for the group.'); }));
+      var grow = h('div', 'ah-row'); grow.appendChild(gdt); grow.appendChild(gnt);
+      grow.appendChild(btn('go', 'Give this date to all ticked', function(){
+        var gs = gbox.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }).join(','), ns = nbox.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }).join(',');
+        if(!gs && !ns){ msg('Please tick at least one group or name.'); return; }
+        if(!gdt.value){ msg('Please choose the date.'); return; }
+        doAdm({ sub: 'rounddategroup', groups: gs, ids: ns, date: gdt.value, note: gnt.value }, 'Date saved.');
+      }));
       gc.appendChild(grow); body.appendChild(gc);
     }
     A.layer1.forEach(function(p){
