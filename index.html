@@ -6051,9 +6051,21 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     b1.onclick = function(){ mode = 'me'; renderMe(); }; b2.onclick = function(){ loadAdmin(); }; tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
     var m = h('p', 'ah-msg'); m.setAttribute('role', 'status'); body.appendChild(m);
   }
+  function timeNorm(t){
+    var m = /^(\d{1,2})\s*[:.]\s*(\d{2})\s*([ap]\.?m\.?)?$/i.exec(String(t || '').trim()); if(!m) return null;
+    var hh = parseInt(m[1], 10), mi = parseInt(m[2], 10), ap = m[3] ? m[3].toLowerCase().charAt(0) : '';
+    if(mi > 59) return null;
+    if(ap){ if(hh < 1 || hh > 12) return null; if(ap === 'p') hh = hh % 12 + 12; else if(hh === 12) hh = 0; } else if(hh > 23) return null;
+    if(hh < 4 || hh > 8) return null;
+    return hh + ':' + (mi < 10 ? '0' : '') + mi + ' AM';
+  }
   function sunriseRow(s){
     var r = h('div', 'ah-row'); var lab = h('label', 'ah-small', 'Sunrise time on this Sunday '); var inp = h('input', ''); inp.type = 'text'; inp.maxLength = 30; inp.value = s.sunrise || ''; inp.className = 'ah-sunrise'; inp.setAttribute('aria-label', 'Sunrise time on ' + pretty(s.date)); inp.placeholder = 'for example 6:05 AM'; lab.appendChild(inp); r.appendChild(lab);
-    var sv = h('button', 'go', 'Save'); sv.type = 'button'; sv.onclick = function(){ doAdm({ sub: 'sunrise', date: s.date, sunrise: inp.value }, 'Sunrise time saved for ' + pretty(s.date) + '.'); };
+    var sv = h('button', 'go', 'Save'); sv.type = 'button'; sv.onclick = function(){
+      var v = inp.value.trim(), n = v ? timeNorm(v) : '';
+      if(v && !n){ msg('Please type the sunrise time like 6:05 AM (a time between 4:00 AM and 8:59 AM).', true); inp.focus(); return; }
+      inp.value = n; doAdm({ sub: 'sunrise', date: s.date, sunrise: n }, 'Sunrise time saved for ' + pretty(s.date) + '.');
+    };
     r.appendChild(sv); return r;
   }
   function ytRow(s){
@@ -6096,7 +6108,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
       var c = h('div', 'ah-card'); c.appendChild(h('b', '', p.name)); c.appendChild(h('span', 'ah-small', '  ' + p.who + ', joined ' + p.since));
-      var r = h('div', 'ah-row'); var lab = h('label', 'ah-small', 'Parayanams already completed (0 for a new devotee) '); var inp = num(0, 'pr' + p.id, 'Parayanams completed by ' + p.name); lab.appendChild(inp); r.appendChild(lab);
+      var r = h('div', 'ah-row'); var lab = h('label', 'ah-small', 'Parayanams already completed (0 for a new devotee) '); var inp = num(p.rounds || 0, 'pr' + p.id, 'Parayanams completed by ' + p.name); lab.appendChild(inp); r.appendChild(lab);
       var ok = h('button', 'go', 'Approve'); ok.type = 'button'; ok.onclick = function(){ doAdm({ sub: 'approve', id: p.id, rounds: inp.value }, p.name + ' is approved.'); };
       var no = h('button', 'no', 'Not now'); no.type = 'button'; no.onclick = function(){ doAdm({ sub: 'status', id: p.id, status: 'Removed' }, 'Removed from the waiting list.'); };
       var ln = h('button', 'go', 'Approve as a new learner'); ln.type = 'button'; ln.setAttribute('aria-label', 'Approve ' + p.name + ' as a new learner'); ln.onclick = function(){ doAdm({ sub: 'learner', id: p.id }, p.name + ' is approved as a new learner. She can now choose a practice session.'); };
