@@ -1713,7 +1713,7 @@ function skbsMobileVariants(d){
     <h3>My profile</h3>
     <p class="auth-sub" id="pfLogin"></p>
     <p class="auth-hint" id="pfSabha" role="status" style="margin:0 0 8px;font-weight:700;"></p>
-    <p style="margin:0 0 10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="myAttOpen" style="width:auto;padding:8px 16px;">My attendance</button> <button type="button" id="myProgOpen" style="width:auto;padding:8px 16px;">My progress</button> <button type="button" id="sevakTodayOpen" hidden style="width:auto;padding:8px 16px;">Sevak today</button> <button type="button" id="installApp" hidden style="width:auto;padding:8px 16px;">Install the Sabha app</button></p>
+    <p style="margin:0 0 10px;display:flex;gap:8px;flex-wrap:wrap;"><button type="button" id="myAttOpen" style="width:auto;padding:8px 16px;">My attendance</button> <button type="button" id="myProgOpen" style="width:auto;padding:8px 16px;">My progress</button> <button type="button" id="teachOpen" style="width:auto;padding:8px 16px;">I would like to teach</button> <button type="button" id="sevakTodayOpen" hidden style="width:auto;padding:8px 16px;">Sevak today</button> <button type="button" id="installApp" hidden style="width:auto;padding:8px 16px;">Install the Sabha app</button></p>
     <form id="profileForm" autocomplete="off">
       <label for="mpName">Full Name</label>
       <input id="mpName" type="text" required>
@@ -6888,6 +6888,32 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!rows || !rows.length){ c.appendChild(h('p', 'cd-small', small || 'Nothing.')); return; }
     var ul = h('ul'); rows.forEach(function(r){ ul.appendChild(h('li', '', r)); }); c.appendChild(ul);
   }
+  function teachForm(){
+    show('I would like to teach'); body.innerHTML = '';
+    if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){ body.appendChild(h('p', '', 'Please log in to tell us.')); return; }
+    body.appendChild(h('p', '', 'If you would like to conduct a class for the Sabha on a stotra or a text, please tell us. Our main administrator will read it and get in touch with you.'));
+    function field(label, el){ var l = h('label', 'cd-small', label); l.style.display = 'block'; l.style.margin = '10px 0 2px'; body.appendChild(l); el.style.width = '100%'; el.style.boxSizing = 'border-box'; body.appendChild(el); return el; }
+    var topic = document.createElement('input'); topic.type = 'text'; topic.maxLength = 120; topic.placeholder = 'For example: Srimad Bhagavatam'; topic.setAttribute('aria-label', 'What would you like to teach');
+    field('What would you like to teach?', topic);
+    var note = document.createElement('textarea'); note.rows = 4; note.maxLength = 600; note.placeholder = 'Where and from whom you learned it, and any teaching you have done'; note.setAttribute('aria-label', 'About your learning and teaching');
+    field('Tell us a little about your learning and teaching', note);
+    var when = document.createElement('input'); when.type = 'text'; when.maxLength = 120; when.placeholder = 'For example: Saturdays, 6 PM'; when.setAttribute('aria-label', 'Days and time that suit you');
+    field('Days and time that suit you', when);
+    var msg = h('p', 'cd-small', ''); msg.setAttribute('role', 'status');
+    var go = h('button', '', 'Send'); go.type = 'button'; go.style.margin = '14px 0 6px';
+    go.onclick = async function(){
+      if(!topic.value.trim()){ msg.textContent = 'Please write what you would like to teach.'; return; }
+      go.disabled = true; msg.textContent = 'Please wait\u2026';
+      try{
+        var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : ''; if(!t) throw new Error('login');
+        var q = '&topic=' + encodeURIComponent(topic.value) + '&note=' + encodeURIComponent(note.value) + '&when=' + encodeURIComponent(when.value);
+        var r = await fetch(API + '?action=teachinterest' + q + '&token=' + encodeURIComponent(t)); var j = await r.json();
+        if(!j || !j.ok) throw new Error((j && j.error) || 'busy');
+        body.innerHTML = ''; body.appendChild(h('p', '', 'Thank you. Your wish to teach has been sent to the main administrator. She will get in touch with you.'));
+      }catch(e){ go.disabled = false; msg.textContent = e.message === 'login' ? 'Please log in again.' : (e.message === 'busy' ? 'Something went wrong. Please try again in a moment.' : e.message); }
+    };
+    body.appendChild(go); body.appendChild(msg);
+  }
   async function today(){
     show('Sevak today');
     try{
@@ -6918,8 +6944,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   window.addEventListener('appinstalled', function(){ var b = document.getElementById('installApp'); if(b) b.hidden = true; });
   if(ios) showInstall();
   document.addEventListener('click', function(ev){
-    var t = ev.target.closest && ev.target.closest('#myProgOpen, #sevakTodayOpen, #installApp'); if(!t) return; ev.preventDefault();
+    var t = ev.target.closest && ev.target.closest('#myProgOpen, #teachOpen, #sevakTodayOpen, #installApp'); if(!t) return; ev.preventDefault();
     if(t.id === 'myProgOpen') progress();
+    else if(t.id === 'teachOpen') teachForm();
     else if(t.id === 'sevakTodayOpen') today();
     else if(deferred){ deferred.prompt(); deferred = null; }
     else alert(ios ? 'To add the Sabha to your phone: tap the Share button in Safari, then "Add to Home Screen".' : 'To add the Sabha to your phone: open the browser menu and choose "Install app" or "Add to Home screen".');
