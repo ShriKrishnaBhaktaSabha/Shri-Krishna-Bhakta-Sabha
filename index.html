@@ -6098,7 +6098,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 /* Lalita Sahasranamam parayanam: join, senior teacher layer, mentoring, Individual Parayanam on Tuesdays. Sevaks and teachers record progress in "Sevak tools". */
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
-  var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '';
+  var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '', preview = false, realS = null;
   var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1, reviewreq: 1, reviewcancel: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
@@ -6106,6 +6106,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   function mon(d){ var p = d.split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
   function todayIst(){ return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); }
   async function call(params){
+    if(preview) throw new Error('This is only a preview, so nothing is saved.');
     var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
     if(!t) throw new Error('login');
     if(person && SELFSUB[params.sub || 'state']) params.person = person;
@@ -6189,8 +6190,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   function tabsBar(on){
     var tabs = h('div', 'ah-tabs'); var b1 = h('button', on === 'me' ? 'on' : '', 'My Parayanam'); var b2 = h('button', on === 'adm' ? 'on' : '', 'Sevak tools');
     b1.type = 'button'; b2.type = 'button';
+    var b3 = h('button', '', 'Preview screens'); b3.type = 'button'; b3.onclick = function(){ pvStart(); };
     b1.onclick = function(){ mode = 'me'; renderMe(); }; b2.onclick = function(){ mode = 'adm'; loadAdmin(); };
-    tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
+    tabs.appendChild(b1); tabs.appendChild(b2); tabs.appendChild(b3); body.appendChild(tabs);
     body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status');
   }
   function card(title, text){ var c = h('div', 'ah-card'); if(title) c.appendChild(h('h3', '', title)); if(text) c.appendChild(h('p', '', text)); body.appendChild(c); return c; }
@@ -6413,9 +6415,54 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.appendChild(tb);
   }
 
+  /* Preview screens (sevaks only): shows how each devotee screen looks, with made-up data. Nothing is saved. */
+  var PV = [
+    ['notjoined', 'Has not joined yet'], ['pending', 'Joined, waiting for approval'], ['pendingclaim', 'Waiting, and says all 180 shlokas are completed (link sent)'],
+    ['learning', 'Approved, learning in a group'], ['noreq', 'With senior teachers, has not asked for a review'], ['requested', 'Asked a senior teacher, waiting'],
+    ['fixed', 'Review fixed: date, time and link shown'], ['guiding', 'Review done, guiding other devotees (1 of 3)'],
+    ['booking', 'Review done and guided 3: ready to book a Tuesday'], ['planned', 'Booked a Tuesday, not final yet'], ['final', 'Booked a Tuesday, final'],
+    ['complete', 'Completed the full parayanam'], ['teacher', 'Completed, and registered as practice session teacher'], ['paused', 'Paused']
+  ];
+  function pvDays(){
+    var out = [], d = new Date(Date.now() + 330 * 60000), n = 0;
+    while(out.length < 3 && n < 40){ d = new Date(d.getTime() + 86400000); n++; if(d.getUTCDay() === 2) out.push(d.toISOString().slice(0, 10)); }
+    return out;
+  }
+  function pvState(k){
+    var days = pvDays(), st = { ok: true, time: '6:00 PM', cap: 1, need: 3, sevak: false, me: null, preview: true };
+    var m = function(o){ return Object.assign({ id: 'PREVIEW', status: 'Active', layer: 1, approved: false, guided: 0, willing: false, done: 0, missed: 0, review: null, claim: null }, o); };
+    var slotsFor = function(i, fin, mine){ return { date: days[i], final: fin, finalAt: days[i] + ' 21:00', slots: mine ? [{ id: 'PREVIEW', name: 'You', status: fin ? 'Allotted' : 'Planned', mine: true }] : [], available: !mine }; };
+    st.zoom = { link: 'https://zoom.us/', id: '000 0000 0000', pass: '0000' };
+    if(k === 'pending') st.me = m({ status: 'Pending' });
+    else if(k === 'pendingclaim') st.me = m({ status: 'Pending', claim: { state: 'Yes', link: 'https://www.youtube.com/', ready: true } });
+    else if(k === 'learning') st.me = m({ layer: 1 });
+    else if(k === 'noreq'){ st.me = m({ layer: 2, review: { status: '', teacher: '' } }); st.teachers = [{ name: 'Teacher One', full: false }, { name: 'Teacher Two', full: true }, { name: 'Teacher Three', full: false }]; }
+    else if(k === 'requested') st.me = m({ layer: 2, review: { status: 'Requested', teacher: 'Teacher One' } });
+    else if(k === 'fixed') st.me = m({ layer: 2, review: { status: 'Approved', teacher: 'Teacher One', on: days[0] + ', 6 PM', link: 'https://zoom.us/' } });
+    else if(k === 'guiding'){ st.me = m({ layer: 2, approved: true, guided: 1 }); st.mentees = ['Devotee A', 'Devotee B']; }
+    else if(k === 'booking'){ st.me = m({ layer: 3, approved: true, guided: 3 }); st.tuesdays = [slotsFor(0, false, false), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'planned'){ st.me = m({ layer: 3, approved: true, guided: 3 }); st.tuesdays = [slotsFor(0, false, true), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'final'){ st.me = m({ layer: 3, approved: true, guided: 3 }); st.tuesdays = [slotsFor(0, true, true), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'complete' || k === 'teacher'){ st.me = m({ layer: 4, approved: true, guided: 3, done: 1, willing: k === 'teacher' }); st.tuesdays = [slotsFor(0, false, false), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'paused') st.me = m({ status: 'Paused' });
+    return st;
+  }
+  function pvBanner(k){
+    var b = h('div', 'ah-card'); b.style.borderLeftColor = '#B3261E';
+    b.appendChild(h('b', '', 'Preview only. Nothing here is saved.'));
+    var sel2 = document.createElement('select'); sel2.setAttribute('aria-label', 'Screen to preview');
+    PV.forEach(function(x){ var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; if(x[0] === k) o.selected = true; sel2.appendChild(o); });
+    sel2.onchange = function(){ pvShow(sel2.value); };
+    var ex = h('button', 'go', 'Back to my own screen'); ex.type = 'button'; ex.onclick = function(){ preview = false; if(realS) S = realS; mode = 'me'; renderMe(); };
+    var row = h('div', 'ah-row'); row.appendChild(sel2); row.appendChild(ex); b.appendChild(row);
+    body.insertBefore(b, body.firstChild);
+  }
+  function pvShow(k){ preview = true; S = pvState(k); mode = 'me'; renderMe(); pvBanner(k); }
+  function pvStart(){ if(!preview) realS = S; pvShow('booking'); }
+
   async function open(){
     if(!dlg) build();
-    mode = 'me'; person = ''; body.innerHTML = '';
+    mode = 'me'; person = ''; preview = false; body.innerHTML = '';
     if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){
       body.appendChild(h('p', '', 'Please log in with your Sabha website login to take part.'));
       var l = h('button', 'go', 'Log in'); l.type = 'button'; l.onclick = function(){ dlg.close(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); }; body.appendChild(l);
@@ -6434,7 +6481,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 /* Soundarya Lahari parayanam: join, learning, senior teacher review, mentoring, Individual Parayanam on Fridays. Sevaks and teachers record progress in "Sevak tools". */
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
-  var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '';
+  var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, adate = '', person = '', preview = false, realS = null;
   var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, claim: 1, reviewreq: 1, reviewcancel: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
@@ -6442,6 +6489,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   function mon(d){ var p = d.split('-'); return MON[+p[1] - 1] + ' ' + p[0]; }
   function todayIst(){ return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10); }
   async function call(params){
+    if(preview) throw new Error('This is only a preview, so nothing is saved.');
     var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
     if(!t) throw new Error('login');
     if(person && SELFSUB[params.sub || 'state']) params.person = person;
@@ -6525,8 +6573,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   function tabsBar(on){
     var tabs = h('div', 'ah-tabs'); var b1 = h('button', on === 'me' ? 'on' : '', 'My Parayanam'); var b2 = h('button', on === 'adm' ? 'on' : '', 'Sevak tools');
     b1.type = 'button'; b2.type = 'button';
+    var b3 = h('button', '', 'Preview screens'); b3.type = 'button'; b3.onclick = function(){ pvStart(); };
     b1.onclick = function(){ mode = 'me'; renderMe(); }; b2.onclick = function(){ mode = 'adm'; loadAdmin(); };
-    tabs.appendChild(b1); tabs.appendChild(b2); body.appendChild(tabs);
+    tabs.appendChild(b1); tabs.appendChild(b2); tabs.appendChild(b3); body.appendChild(tabs);
     body.appendChild(h('p', 'ah-msg')); body.lastChild.setAttribute('role', 'status');
   }
   function card(title, text){ var c = h('div', 'ah-card'); if(title) c.appendChild(h('h3', '', title)); if(text) c.appendChild(h('p', '', text)); body.appendChild(c); return c; }
@@ -6751,9 +6800,54 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     body.appendChild(tb);
   }
 
+  /* Preview screens (sevaks only): shows how each devotee screen looks, with made-up data. Nothing is saved. */
+  var PV = [
+    ['notjoined', 'Has not joined yet'], ['pending', 'Joined, waiting for approval'], ['pendingclaim', 'Waiting, and says all 100 shlokas are completed (link sent)'],
+    ['learning', 'Approved, learning in a group'], ['noreq', 'With senior teachers, has not asked for a review'], ['requested', 'Asked a senior teacher, waiting'],
+    ['fixed', 'Review fixed: date, time and link shown'], ['guiding', 'Review done, guiding other devotees (1 of 3)'],
+    ['booking', 'Review done and guided 3: ready to book a Friday'], ['planned', 'Booked a Friday, not final yet'], ['final', 'Booked a Friday, final'],
+    ['complete', 'Completed the full parayanam'], ['teacher', 'Completed, and registered as practice session teacher'], ['paused', 'Paused']
+  ];
+  function pvDays(){
+    var out = [], d = new Date(Date.now() + 330 * 60000), n = 0;
+    while(out.length < 3 && n < 40){ d = new Date(d.getTime() + 86400000); n++; if(d.getUTCDay() === 5) out.push(d.toISOString().slice(0, 10)); }
+    return out;
+  }
+  function pvState(k){
+    var days = pvDays(), st = { ok: true, time: '6:00 PM', cap: 1, need: 3, sevak: false, me: null, preview: true };
+    var m = function(o){ return Object.assign({ id: 'PREVIEW', status: 'Active', layer: 1, approved: false, guided: 0, willing: false, done: 0, missed: 0, review: null, claim: null }, o); };
+    var slotsFor = function(i, fin, mine){ return { date: days[i], final: fin, finalAt: days[i] + ' 21:00', slots: mine ? [{ id: 'PREVIEW', name: 'You', status: fin ? 'Allotted' : 'Planned', mine: true }] : [], available: !mine }; };
+    st.zoom = { link: 'https://zoom.us/', id: '000 0000 0000', pass: '0000' };
+    if(k === 'pending') st.me = m({ status: 'Pending' });
+    else if(k === 'pendingclaim') st.me = m({ status: 'Pending', claim: { state: 'Yes', link: 'https://www.youtube.com/', ready: true } });
+    else if(k === 'learning') st.me = m({ layer: 1, learning: true });
+    else if(k === 'noreq'){ st.me = m({ layer: 2, review: { status: '', teacher: '' } }); st.teachers = [{ name: 'Teacher One', full: false }, { name: 'Teacher Two', full: true }, { name: 'Teacher Three', full: false }]; }
+    else if(k === 'requested') st.me = m({ layer: 2, review: { status: 'Requested', teacher: 'Teacher One' } });
+    else if(k === 'fixed') st.me = m({ layer: 2, review: { status: 'Approved', teacher: 'Teacher One', on: days[0] + ', 6 PM', link: 'https://zoom.us/' } });
+    else if(k === 'guiding'){ st.me = m({ layer: 2, approved: true, guided: 1 }); st.mentees = ['Devotee A', 'Devotee B']; }
+    else if(k === 'booking'){ st.me = m({ layer: 3, approved: true, guided: 3 }); st.tuesdays = [slotsFor(0, false, false), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'planned'){ st.me = m({ layer: 3, approved: true, guided: 3 }); st.tuesdays = [slotsFor(0, false, true), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'final'){ st.me = m({ layer: 3, approved: true, guided: 3 }); st.tuesdays = [slotsFor(0, true, true), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'complete' || k === 'teacher'){ st.me = m({ layer: 4, approved: true, guided: 3, done: 1, willing: k === 'teacher' }); st.tuesdays = [slotsFor(0, false, false), slotsFor(1, false, false), slotsFor(2, false, false)]; }
+    else if(k === 'paused') st.me = m({ status: 'Paused' });
+    return st;
+  }
+  function pvBanner(k){
+    var b = h('div', 'ah-card'); b.style.borderLeftColor = '#B3261E';
+    b.appendChild(h('b', '', 'Preview only. Nothing here is saved.'));
+    var sel2 = document.createElement('select'); sel2.setAttribute('aria-label', 'Screen to preview');
+    PV.forEach(function(x){ var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; if(x[0] === k) o.selected = true; sel2.appendChild(o); });
+    sel2.onchange = function(){ pvShow(sel2.value); };
+    var ex = h('button', 'go', 'Back to my own screen'); ex.type = 'button'; ex.onclick = function(){ preview = false; if(realS) S = realS; mode = 'me'; renderMe(); };
+    var row = h('div', 'ah-row'); row.appendChild(sel2); row.appendChild(ex); b.appendChild(row);
+    body.insertBefore(b, body.firstChild);
+  }
+  function pvShow(k){ preview = true; S = pvState(k); mode = 'me'; renderMe(); pvBanner(k); }
+  function pvStart(){ if(!preview) realS = S; pvShow('booking'); }
+
   async function open(){
     if(!dlg) build();
-    mode = 'me'; person = ''; body.innerHTML = '';
+    mode = 'me'; person = ''; preview = false; body.innerHTML = '';
     if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){
       body.appendChild(h('p', '', 'Please log in with your Sabha website login to take part.'));
       var l = h('button', 'go', 'Log in'); l.type = 'button'; l.onclick = function(){ dlg.close(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); }; body.appendChild(l);
