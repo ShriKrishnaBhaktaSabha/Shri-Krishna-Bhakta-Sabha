@@ -5906,7 +5906,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       '.ah-mon{margin:16px 0 4px;font-size:1.1rem;color:#6b4e12}.ah-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}' +
       '.ah-who{margin:4px 0 0;padding-left:18px}.ah-who li{margin:2px 0}.ah-who .me{font-weight:800}.ah-chk{display:flex;gap:8px;align-items:center;font-weight:600;margin-top:8px}.ah-chk input{width:22px;height:22px}' +
       '.ah-msg{min-height:1.3em;font-weight:700;margin:8px 0;color:#14532d}.ah-msg.bad{color:#9B1C1C}.ah-small{font-size:.92rem;color:#4a4636}.ah-in{width:4.5em;padding:8px;font:inherit;border:2px solid #141F3D;border-radius:8px}' +
-      '.ah-tabs{display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap}.ah-tabs .on{background:#141F3D;color:#fff}.ah-tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#F3E3B5;font-size:.85rem;font-weight:700;margin-left:6px}' +
+      '.ah-zid{font-size:1.25rem;font-weight:800;color:#9B1C1C;margin:10px 0}.ah-tabs{display:flex;gap:8px;margin:0 0 8px;flex-wrap:wrap}.ah-tabs .on{background:#141F3D;color:#fff}.ah-tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#F3E3B5;font-size:.85rem;font-weight:700;margin-left:6px}' +
       '.ah-q{width:100%;border-collapse:collapse}.ah-q td,.ah-q th{padding:6px 4px;border-bottom:1px solid #E7DCC0;text-align:left;vertical-align:middle;font-size:.95rem}';
     document.head.appendChild(st);
   }
@@ -5976,7 +5976,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(S.zoom && S.zoom.link){
       var z = h('div', 'ah-card'); z.appendChild(h('h3', '', 'Zoom'));
       var a = h('a', 'ah-btn go', 'Open the Adityahridayam Zoom'); a.href = S.zoom.link; a.target = '_blank'; a.rel = 'noopener'; z.appendChild(a);
-      z.appendChild(h('p', 'ah-small', 'Meeting ID: ' + S.zoom.id + (S.zoom.pass ? '   Passcode: ' + S.zoom.pass : '') + '. A volunteer lets in only the devotees whose turn it is, and listeners are welcome.'));
+      z.appendChild(h('p', 'ah-zid', 'Meeting ID: ' + S.zoom.id + (S.zoom.pass ? '   Passcode: ' + S.zoom.pass : '')));
+      z.appendChild(h('p', 'ah-small', 'A volunteer lets in only the devotees whose turn it is.'));
+      z.appendChild(h('p', 'ah-small', 'Those who wish to listen can follow the recitation on YouTube.'));
       body.appendChild(z);
     }
     body.appendChild(h('h3', '', 'Sundays and who recites'));
@@ -6020,7 +6022,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var k = h('div', 'ah-card'); k.appendChild(h('h3', '', 'Your practice session'));
       k.appendChild(h('p', '', P.chosen.teacher + (P.chosen.days ? ' \u2013 ' + P.chosen.days + ', ' + P.chosen.time : '')));
       if(P.chosen.link){ var a = h('a', 'ah-btn go', 'Open the practice session'); a.href = P.chosen.link; a.target = '_blank'; a.rel = 'noopener'; k.appendChild(a);
-        if(P.chosen.mid || P.chosen.pass) k.appendChild(h('p', 'ah-small', (P.chosen.platform || 'Meeting') + (P.chosen.mid ? '  ID: ' + P.chosen.mid : '') + (P.chosen.pass ? '   Passcode: ' + P.chosen.pass : ''))); }
+        if(P.chosen.mid || P.chosen.pass) k.appendChild(h('p', 'ah-zid', (P.chosen.platform || 'Meeting') + (P.chosen.mid ? '  ID: ' + P.chosen.mid : '') + (P.chosen.pass ? '   Passcode: ' + P.chosen.pass : ''))); }
       k.appendChild(h('p', 'ah-small', 'To change your practice session, please write to the Sabha on WhatsApp 9841811210, and a sevak will unlock your choice.'));
       body.appendChild(k); return;
     }
