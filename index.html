@@ -1167,6 +1167,9 @@ function skbsMobileVariants(d){
             <a class="gita-btn" id="memOpen" href="#nitya" role="button">
               <span>Memorized Parayanam</span>
             </a>
+            <a class="gita-btn" id="mpOpen" href="#nitya" role="button">
+              <span>Memorized Parayanam: book here (new)</span>
+            </a>
             </div>
           
             <div class="par-sub">
@@ -5948,6 +5951,266 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       say('Sorry, the page could not be opened right now. Please try again a little later.');
     }catch(e){ say('Sorry, the page could not be reached. Please check your internet and try again.'); }
     finally{ if(w){ try{ w.close(); }catch(e){} } busy = false; }
+  });
+})();
+</script>
+<script>
+/* Memorized Parayanam (Shrimad Bhagavad Gita), built into the website: book a chapter with a buddy, waitlist, handover, joining details, progress, organizer tools. */
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
+  var dlg = null, body = null, S = null, A = null, tab = 'book', date = '', busy = false, F = {}, JOIN = {}, HIST = null, adate = '', REP = null, REC = null, SHARE = '';
+  var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DAY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function pd(d){ var p = String(d).split('-'); if(p.length !== 3) return d; var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); return DAY[dt.getUTCDay()] + ' ' + (+p[2]) + ' ' + MON[+p[1] - 1].slice(0, 3) + ' ' + p[0]; }
+  function lab(i){ return i ? 'Chapter ' + i : 'Dhyana Shloka'; }
+  function pretty(p){ var m = String(p).match(/(\d+)-(\d+)/); return m ? 'Verses ' + m[1] + ' to ' + m[2] : 'Whole chapter'; }
+  function key(s){ return String(s || '').toLowerCase().replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).sort().join(' '); }
+  function mine(n){ return S && key(n) === key(S.me); }
+  async function call(params){
+    var t = (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : '';
+    if(!t) throw new Error('login');
+    var q = Object.keys(params).map(function(k){ return k + '=' + encodeURIComponent(params[k]); }).join('&');
+    var r = await fetch(API + '?action=mp&' + q + '&token=' + encodeURIComponent(t));
+    var j = await r.json();
+    if(!j || !j.ok) throw new Error((j && j.error) || 'busy');
+    return j;
+  }
+  function msg(text, bad){ var m = body && body.querySelector('.mp-msg'); if(!m) return; m.textContent = text || ''; m.className = 'mp-msg' + (bad ? ' bad' : ''); }
+  async function act(params, after){
+    if(busy) return; busy = true; msg('Please wait\u2026');
+    try{ var j = await call(params); busy = false; if(j.me !== undefined && j.sessions) S = j; if(j.perms && j.role) A = j; if(after) after(j); else render(); }
+    catch(e){ busy = false; msg(e.message === 'login' ? 'Please log in again.' : (e.message === 'busy' ? 'Something went wrong. Please try again in a moment.' : e.message), true); }
+  }
+  function css(){
+    var st = document.createElement('style');
+    st.textContent = '.mpdlg{border:2px solid #C99A2E;border-radius:14px;padding:0;width:min(96vw,720px);max-height:92vh;color:#141F3D;background:#FFFDF8}.mpdlg::backdrop{background:rgba(20,31,61,.6)}' +
+      '.mp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E7DCC0;position:sticky;top:0;background:#FFFDF8;z-index:2}.mp-top h2{margin:0;font-size:1.15rem}' +
+      '.mp-body{padding:14px 18px 22px;overflow:auto;max-height:calc(92vh - 70px)}.mpdlg button,.mpdlg a.mp-btn{font:inherit;font-weight:700;border-radius:10px;border:2px solid #141F3D;background:#fff;color:#141F3D;padding:9px 14px;cursor:pointer;margin:4px 6px 4px 0;text-decoration:none;display:inline-block}' +
+      '.mpdlg .go{background:#141F3D;color:#fff}.mpdlg .no{border-color:#9B1C1C;color:#9B1C1C}.mpdlg .on{background:#E1A542}.mpdlg button:focus-visible,.mpdlg input:focus-visible,.mpdlg select:focus-visible,.mpdlg textarea:focus-visible{outline:3px solid #C99A2E;outline-offset:2px}' +
+      '.mp-card{background:#fff;border:1px solid #E1D4B0;border-left:5px solid #C99A2E;border-radius:10px;padding:12px 14px;margin:10px 0}.mp-card h3{margin:0 0 6px;font-size:1.05rem}.mp-card.mine{border-left-color:#14532d;background:#F3FAF4}.mp-card.open{border-left-color:#9aa4b8}' +
+      '.mp-msg{min-height:1.3em;font-weight:700;margin:8px 0;color:#14532d}.mp-msg.bad{color:#9B1C1C}.mp-small{font-size:.92rem;color:#4a4636}.mp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}' +
+      '.mpdlg input,.mpdlg select,.mpdlg textarea{font:inherit;padding:8px;border:2px solid #8a8466;border-radius:8px;max-width:100%;background:#fff;color:#141F3D}.mpdlg textarea{width:100%;min-height:150px}' +
+      '.mp-tag{display:inline-block;background:#FBE7B5;border:1px solid #C99A2E;border-radius:999px;font-size:.8rem;font-weight:700;padding:1px 9px;margin-left:6px}.mp-tag.red{background:#FBE1E1;border-color:#9B1C1C;color:#9B1C1C}' +
+      '.mp-zid{font-size:1.25rem;font-weight:800;color:#9B1C1C;margin:10px 0}.mp-scroll{overflow-x:auto;margin:8px 0}.mp-t{width:100%;border-collapse:collapse;min-width:480px}.mp-t td,.mp-t th{padding:6px 4px;border-bottom:1px solid #E7DCC0;text-align:left;font-size:.93rem;vertical-align:middle}' +
+      '.mp-row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.mp-form{background:#FFF6DD;border-radius:10px;padding:10px 12px;margin-top:8px}.mp-form label{display:block;font-weight:700;margin:6px 0 2px}.mp-h{margin:18px 0 4px;font-size:1.08rem;color:#6b4e12}';
+    document.head.appendChild(st);
+  }
+  function build(){
+    dlg = document.createElement('dialog'); dlg.className = 'mpdlg'; dlg.setAttribute('aria-labelledby', 'mpTitle');
+    dlg.innerHTML = '<div class="mp-top"><h2 id="mpTitle">Memorized Parayanam - Shrimad Bhagavad Gita</h2><button type="button" id="mpClose" aria-label="Close">Close</button></div><div class="mp-body" id="mpBody"></div>';
+    document.body.appendChild(dlg); body = dlg.querySelector('#mpBody');
+    dlg.querySelector('#mpClose').addEventListener('click', function(){ dlg.close(); });
+    body.addEventListener('click', onClick); css();
+  }
+  function curSes(){ return S.sessions.filter(function(s){ return s.date === date; })[0]; }
+  function bsOf(d){ return S.bookings.filter(function(b){ return b.date === d; }); }
+  function freeText(N, parts){
+    var cur = 1, out = [];
+    parts.slice().sort(function(a, b){ return a.a - b.a; }).forEach(function(p){ if(p.a > cur) out.push(cur + ' to ' + (p.a - 1)); cur = Math.max(cur, p.b + 1); });
+    if(cur <= N) out.push(cur + ' to ' + N);
+    return out.join(', ');
+  }
+  function nameOpts(skip, ph){
+    return '<option value="">' + esc(ph) + '</option>' + S.names.filter(function(n){ return !mine(n) && (!skip || key(n) !== key(skip)); }).map(function(n){ return '<option>' + esc(n) + '</option>'; }).join('');
+  }
+  function shell(){
+    var h = '<div class="mp-tabs" role="tablist">' + [['book', 'Book a chapter'], ['my', 'My bookings'], ['prog', 'Progress']].concat(S.role ? [['org', 'Organizer']] : []).map(function(x){
+      return '<button type="button" role="tab" aria-selected="' + (tab === x[0]) + '" class="' + (tab === x[0] ? 'on' : '') + '" data-a="tab" data-k="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><p class="mp-msg" role="status"></p>';
+    return h;
+  }
+  function render(){
+    if(!S) return;
+    if(!date || !S.sessions.some(function(s){ return s.date === date; })) date = S.sessions.length ? S.sessions[0].date : '';
+    var h = shell();
+    if(tab === 'book') h += renderBook(); else if(tab === 'my') h += renderMy(); else if(tab === 'prog') h += renderProg(); else h += renderOrg();
+    body.innerHTML = h;
+  }
+  function dateSelect(id){
+    return '<label for="' + id + '"><b>Parayanam date</b></label><br><select id="' + id + '" data-a="date">' + S.sessions.map(function(s){ return '<option value="' + s.date + '"' + (s.date === date ? ' selected' : '') + '>' + esc(pd(s.date) + ', ' + s.time + (s.note ? ' - ' + s.note : '')) + '</option>'; }).join('') + '</select>';
+  }
+  function renderBook(){
+    if(!S.sessions.length) return '<p>No parayanam date is open for booking just now. Please check again later.</p>';
+    var ses = curSes(), bs = bsOf(date), h = '<p class="mp-small">Hello, <b>' + esc(S.me) + '</b>. Recite from memory, without the book. Every booking needs a buddy, who confirms it.</p>' + dateSelect('mpDate');
+    if(S.noShows >= 2) h += '<p class="mp-small"><b>Note:</b> your new bookings need the organizer\u2019s approval, because of earlier no-shows.</p>';
+    if(ses.closed) h += '<p class="mp-msg bad">Bookings are closed for this parayanam. Please contact the organizer (WhatsApp ' + esc(S.contact) + ').</p>';
+    var cov = []; for(var i = 1; i <= 18; i++) cov.push({ ch: i, n: S.devotees.filter(function(d){ return d.c[i] > 0; }).length });
+    var low = {}; cov.slice().sort(function(a, b){ return a.n - b.n || a.ch - b.ch; }).slice(0, S.needsBottom).forEach(function(x){ low[x.ch] = 1; });
+    var done = {}; S.devotees.filter(function(d){ return mine(d.name); }).forEach(function(d){ for(var c = 0; c < 19; c++) if(d.c[c] > 0) done[c] = 1; });
+    for(var c = 0; c <= 18; c++){
+      var hs = bs.filter(function(b){ return b.ch === c; }), full = hs.some(function(b){ return b.entire; }), my = hs.filter(function(b){ return mine(b.name); })[0];
+      var onWait = S.wait.some(function(w){ return w.date === date && w.ch === c && mine(w.name); }), waiting = S.wait.filter(function(w){ return w.date === date && w.ch === c; }).length;
+      h += '<div class="mp-card ' + (my ? 'mine' : hs.length ? '' : 'open') + '"><h3>' + lab(c) + (low[c] && !hs.length ? '<span class="mp-tag">Needs reciters</span>' : '') + (done[c] ? '<span class="mp-tag">You have recited this</span>' : '') + '</h3>';
+      if(!hs.length) h += '<p class="mp-small" style="margin:0">Free (' + (c ? '' : '') + S.verses[c] + ' verses)</p>';
+      hs.sort(function(a, b){ return a.a - b.a; }).forEach(function(b){
+        h += '<p style="margin:2px 0">' + (b.entire ? '' : '<b>Verses ' + b.a + ' to ' + b.b + ':</b> ') + '<b>' + esc(b.name) + (mine(b.name) ? ' (you)' : '') + '</b>, buddy ' + esc(b.buddy) + (b.buddyOk ? ' (confirmed)' : ' (not yet confirmed)') + (b.status === 'Pending' ? ' <span class="mp-tag red">waiting for approval</span>' : '') + '</p>';
+      });
+      if(hs.length && !full) h += '<p class="mp-small" style="margin:2px 0">Still free: verses ' + freeText(S.verses[c], hs) + '</p>';
+      if(waiting) h += '<p class="mp-small" style="margin:2px 0">' + waiting + ' on the waitlist</p>';
+      if(!ses.closed){
+        var f = F[c], btn = '';
+        if(!full) btn += '<button type="button" class="go" data-a="bform" data-c="' + c + '">' + (hs.length ? 'Book the free verses' : 'Book this') + '</button>';
+        if(full && !my && !onWait) btn += '<button type="button" data-a="wform" data-c="' + c + '">Join the waitlist</button>';
+        if(onWait) btn += '<button type="button" class="no" data-a="unwait" data-c="' + c + '">Leave the waitlist</button>';
+        if(my && !ses.cancelLocked) btn += '<button type="button" class="no" data-a="cancel" data-c="' + c + '" data-p="' + esc(my.portion) + '">Cancel my booking</button>';
+        if(my) btn += '<button type="button" data-a="hform" data-c="' + c + '" data-p="' + esc(my.portion) + '">Hand over to another devotee</button>';
+        h += '<div>' + btn + '</div>';
+        if(f && f.kind === 'b'){
+          h += '<div class="mp-form"><label><input type="radio" name="mpm' + c + '" value="entire"' + (f.mode !== 'part' ? ' checked' : '') + (hs.length ? ' disabled' : '') + ' data-a="mode" data-c="' + c + '"> Whole chapter</label><label><input type="radio" name="mpm' + c + '" value="part"' + (f.mode === 'part' || hs.length ? ' checked' : '') + ' data-a="mode" data-c="' + c + '"> Some verses only</label>' +
+            (f.mode === 'part' || hs.length ? '<div class="mp-row"><div><label for="mpa' + c + '">From verse</label><input id="mpa' + c + '" type="number" min="1" max="' + S.verses[c] + '" style="width:5.5em"></div><div><label for="mpb' + c + '">To verse</label><input id="mpb' + c + '" type="number" min="1" max="' + S.verses[c] + '" style="width:5.5em"></div></div>' : '') +
+            '<label for="mpbd' + c + '">Your buddy</label><select id="mpbd' + c + '">' + nameOpts('', 'Choose your buddy') + '</select><div><button type="button" class="go" data-a="book" data-c="' + c + '">Confirm booking</button><button type="button" data-a="fclose" data-c="' + c + '">Close</button></div></div>';
+        }
+        if(f && f.kind === 'w') h += '<div class="mp-form"><p class="mp-small">If the chapter becomes free, it is given to the first devotee on the waitlist.</p><label for="mpbd' + c + '">Your buddy</label><select id="mpbd' + c + '">' + nameOpts('', 'Choose your buddy') + '</select><div><button type="button" class="go" data-a="wait" data-c="' + c + '">Join the waitlist</button><button type="button" data-a="fclose" data-c="' + c + '">Close</button></div></div>';
+        if(f && f.kind === 'h') h += '<div class="mp-form"><label for="mph' + c + '">Hand over to</label><select id="mph' + c + '">' + nameOpts('', 'Choose a devotee') + '</select><p class="mp-small">The devotee must accept in their own My bookings page.</p><div><button type="button" class="go" data-a="hand" data-c="' + c + '" data-p="' + esc(f.p) + '">Offer the handover</button><button type="button" data-a="fclose" data-c="' + c + '">Close</button></div></div>';
+      }
+      h += '</div>';
+    }
+    return h;
+  }
+  function renderMy(){
+    var h = '', today = S.today, mineB = S.bookings.filter(function(b){ return mine(b.name) && b.date >= today; }).sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : a.ch - b.ch; });
+    var askB = S.bookings.filter(function(b){ return mine(b.buddy) && !b.buddyOk && b.date >= today; });
+    var hand = S.bookings.filter(function(b){ return b.handTo && mine(b.handTo) && b.date >= today; });
+    if(askB.length){ h += '<h3 class="mp-h">Please answer: you were named as a buddy</h3>'; askB.forEach(function(b){ h += '<div class="mp-card"><b>' + esc(b.name) + '</b> named you as buddy for <b>' + lab(b.ch) + ' (' + pretty(b.portion) + ')</b> on ' + esc(pd(b.date)) + '.<br><button type="button" class="go" data-a="bud" data-y="1" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">Yes, I will be the buddy</button><button type="button" class="no" data-a="bud" data-y="0" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">No, I cannot</button></div>'; }); }
+    if(hand.length){ h += '<h3 class="mp-h">Please answer: a handover offer</h3>'; hand.forEach(function(b){ h += '<div class="mp-card"><b>' + esc(b.name) + '</b> offers you <b>' + lab(b.ch) + ' (' + pretty(b.portion) + ')</b> on ' + esc(pd(b.date)) + '.<br><button type="button" class="go" data-a="hans" data-y="1" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">Accept</button><button type="button" class="no" data-a="hans" data-y="0" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">Decline</button></div>'; }); }
+    h += '<h3 class="mp-h">My upcoming recitations</h3>';
+    var asBuddy = S.bookings.filter(function(b){ return mine(b.buddy) && b.buddyOk && b.date >= today; });
+    if(!mineB.length && !asBuddy.length) h += '<p>You have no booking yet. Open "Book a chapter".</p>';
+    mineB.forEach(function(b){
+      var ses = S.sessions.filter(function(s){ return s.date === b.date; })[0] || { time: '' };
+      h += '<div class="mp-card mine"><b>' + lab(b.ch) + ' (' + pretty(b.portion) + ')</b><br>' + esc(pd(b.date)) + ', ' + esc(ses.time) + '<br>Buddy: <b>' + esc(b.buddy) + '</b> ' + (b.buddyOk ? '(confirmed)' : '(not yet confirmed)') + (b.status === 'Pending' ? '<br><span class="mp-tag red">waiting for the organizer\u2019s approval</span>' : '') + (b.handTo ? '<br>Handover offered to ' + esc(b.handTo) : '') +
+        '<br><button type="button" data-a="tell" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '" data-b="' + esc(b.buddy) + '">Tell my buddy on WhatsApp</button>' +
+        (ses.cancelLocked === false ? '<button type="button" class="no" data-a="cancel" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">Cancel</button>' : '') + '</div>';
+    });
+    asBuddy.forEach(function(b){ h += '<div class="mp-card"><b>You are the buddy</b> for ' + esc(b.name) + ': ' + lab(b.ch) + ' (' + pretty(b.portion) + '), ' + esc(pd(b.date)) + '</div>'; });
+    var dates = {}; mineB.concat(S.bookings.filter(function(b){ return mine(b.buddy) && b.date >= today; })).forEach(function(b){ dates[b.date] = 1; });
+    Object.keys(dates).sort().forEach(function(d){
+      h += '<button type="button" class="go" data-a="join" data-d="' + d + '">Joining details for ' + esc(pd(d)) + '</button>';
+      var j = JOIN[d]; if(j){
+        h += '<div class="mp-card"><b>' + esc(pd(d)) + ' at ' + esc(j.time) + '</b>' + (j.note ? '<br>' + esc(j.note) : '') + (j.join ? '<br>' + esc(j.join) : '');
+        if(j.zoom && (j.zoom.id || j.zoom.link)){
+          h += '<div class="mp-zid">Meeting ID: ' + esc(j.zoom.id) + '</div><div class="mp-zid">Passcode: ' + esc(j.zoom.pass) + '</div>';
+          if(j.zoom.link) h += '<a class="mp-btn go" href="' + esc(j.zoom.link) + '" target="_blank" rel="noopener">Join Zoom</a>';
+          h += '<p class="mp-small">If the button does not open, open the Zoom app and type the Meeting ID and Passcode.</p>';
+        }
+        h += '</div>';
+      }
+    });
+    var mc = S.cancelled.filter(function(c){ return mine(c.name) || mine(c.buddy); });
+    if(mc.length){ h += '<h3 class="mp-h">Cancelled bookings</h3>'; mc.forEach(function(c){ h += '<p class="mp-small">' + lab(c.ch) + ' (' + pretty(c.portion) + '), ' + esc(pd(c.date)) + ': ' + esc(c.why === 'self' ? 'cancelled by ' + c.name : c.why === 'buddy-declined' ? 'the buddy declined' : c.why === 'organizer' ? 'cancelled by the organizer' + (c.note ? ' (' + c.note + ')' : '') : 'cancelled') + '</p>'; }); }
+    h += '<h3 class="mp-h">My recitation dates</h3><button type="button" data-a="hist">Show the dates I recited each chapter</button>';
+    if(HIST){ h += HIST.length ? '<div class="mp-scroll"><table class="mp-t"><thead><tr><th>Chapter</th><th>Portion</th><th>Date</th></tr></thead><tbody>' + HIST.map(function(r){ return '<tr><td>' + lab(r.ch) + '</td><td>' + esc(pretty(r.portion)) + '</td><td>' + esc(pd(r.date)) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="mp-small">No dated recitations yet.</p>'; }
+    return h;
+  }
+  function renderProg(){
+    var me = S.devotees.filter(function(d){ return mine(d.name); })[0] || { c: new Array(19).fill(0), p: new Array(19).fill(0) };
+    var k = 0, todo = []; for(var i = 1; i <= 18; i++){ if(me.c[i] > 0) k++; else todo.push(i); }
+    var h = '<p><b>' + k + ' of 18 chapters</b> recited by you' + (me.c[0] > 0 ? ', and the Dhyana Shloka' : '') + '.</p><p class="mp-small">Still to recite: ' + (todo.length ? todo.join(', ') : 'none. Namaste!') + '</p>';
+    h += '<h3 class="mp-h">All devotees: how many have recited each chapter</h3><div class="mp-scroll"><table class="mp-t"><thead><tr><th>Chapter</th><th>Devotees who recited it</th><th>You</th></tr></thead><tbody>';
+    for(var c = 0; c <= 18; c++){ var n = S.devotees.filter(function(d){ return d.c[c] > 0; }).length; h += '<tr><td>' + lab(c) + '</td><td>' + n + '</td><td>' + (me.c[c] > 0 ? 'Yes' : '') + '</td></tr>'; }
+    return h + '</tbody></table></div><p class="mp-small">' + S.devotees.length + ' devotees in the list.</p>';
+  }
+  function canA(p){ return A && A.perms.indexOf(p) >= 0; }
+  function renderOrg(){
+    if(!A) return '<p>Loading\u2026</p>';
+    var h = '<p class="mp-small">Signed in as ' + (A.role === 'super' ? 'Super Admin' : 'Coordinator') + '.</p>';
+    var dates = {}; A.checkin.forEach(function(b){ dates[b.date] = 1; }); var dl = Object.keys(dates).sort();
+    if(!adate || dl.indexOf(adate) < 0) adate = dl.filter(function(d){ return d >= S.today; })[0] || dl[dl.length - 1] || '';
+    if(canA('checkin')){
+      h += '<h3 class="mp-h">Day-of check-in</h3>' + (dl.length ? '<select id="mpAd" data-a="adate">' + dl.map(function(d){ return '<option value="' + d + '"' + (d === adate ? ' selected' : '') + '>' + esc(pd(d)) + '</option>'; }).join('') + '</select>' : '<p>No bookings yet.</p>');
+      var rows = A.checkin.filter(function(b){ return b.date === adate; }).sort(function(a, b){ return a.ch - b.ch || a.a - b.a; });
+      if(rows.length){
+        h += '<div class="mp-scroll"><table class="mp-t"><thead><tr><th>Chapter</th><th>Name</th><th>Buddy</th><th>Status</th><th></th></tr></thead><tbody>' + rows.map(function(b){
+          var it = esc(JSON.stringify([{ row: b.row, ts: b.ts, name: b.name }]));
+          return '<tr><td>' + lab(b.ch) + (b.entire ? '' : '<br>v' + b.a + '-' + b.b) + '</td><td>' + esc(b.name) + (b.ns ? ' <span class="mp-tag red">' + b.ns + ' no-show</span>' : '') + '</td><td>' + esc(b.buddy) + (b.buddyOk ? '' : ' (not confirmed)') + '</td><td>' + esc(b.status) + '</td><td>' +
+            (b.status === 'Pending' && canA('approve') ? '<button type="button" class="go" data-a="aapp" data-i="' + it + '">Approve</button>' : '') +
+            (b.status === 'Booked' || b.status === 'Pending' ? '<button type="button" class="go" data-a="achk" data-s="Completed" data-i="' + it + '">Recited</button><button type="button" class="no" data-a="achk" data-s="No-show" data-i="' + it + '">Did not come</button>' + (canA('cancelBookings') ? '<button type="button" class="no" data-a="acan" data-i="' + it + '">Cancel</button>' : '') : '<button type="button" data-a="achk" data-s="Booked" data-i="' + it + '">Undo</button>') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+          '<label for="mpNote">Reason to show devotees when you cancel (optional)</label><br><input id="mpNote" maxlength="120" style="width:100%">';
+      }
+    }
+    if(canA('share')){
+      h += '<h3 class="mp-h">Share the allotment on WhatsApp</h3><button type="button" data-a="ashare">Make the message for the date above</button>';
+      if(SHARE) h += '<textarea id="mpShare" readonly>' + esc(SHARE) + '</textarea><a class="mp-btn go" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(SHARE) + '">Send on WhatsApp</a>';
+    }
+    if(canA('addSessions')){
+      h += '<h3 class="mp-h">Parayanam dates</h3><div class="mp-row"><div><label for="mpsd">Date</label><br><input type="date" id="mpsd"></div><div><label for="mpst">Start time</label><br><input type="time" id="mpst" value="06:00"></div></div><label for="mpsn">Note (optional)</label><br><input id="mpsn" maxlength="200" style="width:100%"><label for="mpsj">Joining note for devotees (optional)</label><br><input id="mpsj" maxlength="300" style="width:100%"><br><button type="button" class="go" data-a="asess">Add or update this date</button>';
+      h += '<div class="mp-scroll"><table class="mp-t"><tbody>' + A.sessions.slice(-12).map(function(s){ return '<tr><td>' + esc(pd(s.date)) + '</td><td>' + esc(s.time || '06:00') + '</td><td>' + (s.open ? 'Open' : 'Closed') + '</td><td>' + (canA('manageSessions') ? '<button type="button" data-a="aopen" data-d="' + s.date + '" data-y="' + (s.open ? 0 : 1) + '">' + (s.open ? 'Close' : 'Reopen') + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    if(canA('report')){
+      h += '<h3 class="mp-h">Monthly report</h3><input type="month" id="mprm" value="' + S.today.slice(0, 7) + '"> <button type="button" data-a="arep">Show</button>';
+      if(REP) h += '<p>' + esc(REP.ym) + ': <b>' + REP.entries + '</b> recitations by <b>' + REP.devotees + '</b> devotees on ' + REP.sessions + ' dates. New devotees: ' + REP.newDevotees + '. No-shows: ' + REP.noShows + (REP.rate != null ? ' (' + REP.rate + '% came)' : '') + '.</p>' + (REP.top.length ? '<p class="mp-small">Most recitations: ' + REP.top.map(function(x){ return esc(x.name) + ' (' + x.n + ')'; }).join(', ') + '</p>' : '');
+      h += '<h3 class="mp-h">Who recited, and when</h3><div class="mp-row"><div><label for="mpf">From</label><br><input type="date" id="mpf"></div><div><label for="mpt">To</label><br><input type="date" id="mpt"></div></div><button type="button" data-a="arec">Show the list</button>';
+      if(REC) h += '<p class="mp-small">' + REC.total + ' recitations' + (REC.total > REC.rows.length ? ' (the first ' + REC.rows.length + ' are shown)' : '') + '</p><div class="mp-scroll"><table class="mp-t"><thead><tr><th>Date</th><th>Chapter</th><th>Name</th></tr></thead><tbody>' + REC.rows.map(function(r){ return '<tr><td>' + esc(r.date) + '</td><td>' + lab(r.ch) + (/\d+-\d+/.test(r.portion) ? ' (' + esc(r.portion) + ')' : '') + '</td><td>' + esc(r.name) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    if(A.zoom){ h += '<h3 class="mp-h">Zoom details shown to devotees</h3><label for="mpzl">Zoom link</label><br><input id="mpzl" style="width:100%" value="' + esc(A.zoom.link) + '"><div class="mp-row"><div><label for="mpzi">Meeting ID</label><br><input id="mpzi" value="' + esc(A.zoom.id) + '"></div><div><label for="mpzp">Passcode</label><br><input id="mpzp" value="' + esc(A.zoom.pass) + '" style="width:8em"></div></div><button type="button" class="go" data-a="azoom">Save the Zoom details</button>'; }
+    if(canA('link') && A.people.length){
+      h += '<h3 class="mp-h">Website logins and names</h3><p class="mp-small">Each login is matched to a devotee name automatically. If someone was matched to the wrong name, change it here. Mobile numbers are not shown.</p><div class="mp-scroll"><table class="mp-t"><tbody>' + A.people.map(function(p, i){ return '<tr><td>' + esc(p.who) + '</td><td><select id="mpl' + i + '">' + A.names.map(function(n){ return '<option' + (n === p.name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></td><td><button type="button" data-a="alink" data-k="' + esc(p.key) + '" data-n="mpl' + i + '">Save</button></td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    return h;
+  }
+  async function loadOrg(){ try{ A = await call({ sub: 'a_state' }); render(); }catch(e){ msg('Could not load the organizer tools.', true); } }
+  function fv(id){ var e = body.querySelector('#' + id); return e ? e.value : ''; }
+  function onClick(ev){
+    var t = ev.target.closest('[data-a]'); if(!t || busy) return;
+    var a = t.getAttribute('data-a'), c = t.getAttribute('data-c'), d = t.getAttribute('data-d') || date;
+    if(a === 'tab'){ tab = t.getAttribute('data-k'); render(); if(tab === 'org' && !A) loadOrg(); return; }
+    if(a === 'date'){ return; }
+    if(a === 'bform'){ F[c] = { kind: 'b', mode: 'entire' }; render(); return; }
+    if(a === 'wform'){ F[c] = { kind: 'w' }; render(); return; }
+    if(a === 'hform'){ F[c] = { kind: 'h', p: t.getAttribute('data-p') }; render(); return; }
+    if(a === 'fclose'){ delete F[c]; render(); return; }
+    if(a === 'mode'){ F[c].mode = t.value; render(); return; }
+    if(a === 'book'){
+      var f = F[c] || {}, portion = 'Entire', part = body.querySelector('#mpa' + c);
+      if(part){ var x = fv('mpa' + c), y = fv('mpb' + c); if(!x || !y){ msg('Please type the first and the last verse.', true); return; } portion = 'Verses ' + x + '-' + y; }
+      var bd = fv('mpbd' + c); if(!bd){ msg('Please choose your buddy. A chapter cannot be booked without one.', true); return; }
+      act({ sub: 'book', date: date, ch: c, portion: portion, buddy: bd }, function(){ delete F[c]; render(); msg('Booked. Please ask your buddy to confirm.'); }); return;
+    }
+    if(a === 'wait'){ var wb = fv('mpbd' + c); if(!wb){ msg('Please choose your buddy.', true); return; } act({ sub: 'wait', date: date, ch: c, buddy: wb }, function(){ delete F[c]; render(); msg('You are on the waitlist.'); }); return; }
+    if(a === 'unwait'){ act({ sub: 'unwait', date: date, ch: c }, function(){ render(); msg('Removed from the waitlist.'); }); return; }
+    if(a === 'cancel'){ if(!confirm('Cancel this booking?')) return; act({ sub: 'cancel', date: d, ch: c, portion: t.getAttribute('data-p') }, function(){ render(); msg('Your booking was cancelled.'); }); return; }
+    if(a === 'hand'){ var to = fv('mph' + c); if(!to){ msg('Please choose a devotee.', true); return; } act({ sub: 'hand', date: date, ch: c, portion: t.getAttribute('data-p'), to: to }, function(){ delete F[c]; render(); msg('Offer sent. The devotee must accept it.'); }); return; }
+    if(a === 'bud'){ act({ sub: 'buddy', date: d, ch: c, portion: t.getAttribute('data-p'), accept: t.getAttribute('data-y') }, function(){ render(); msg('Thank you.'); }); return; }
+    if(a === 'hans'){ act({ sub: 'handans', date: d, ch: c, portion: t.getAttribute('data-p'), accept: t.getAttribute('data-y') }, function(){ render(); msg('Thank you.'); }); return; }
+    if(a === 'tell'){
+      var txt = 'Namaste ' + t.getAttribute('data-b') + ', I have booked ' + lab(+c) + ' (' + pretty(t.getAttribute('data-p')) + ') for the Memorized Gita Parayanam on ' + pd(d) + ' and named you as my buddy. Please open the Sabha website, go to Parayanams > Memorized Parayanam > My bookings and tap "Yes, I will be the buddy". Thank you.';
+      window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); return;
+    }
+    if(a === 'join'){ act({ sub: 'join', date: d }, function(j){ JOIN[d] = j.join; render(); }); return; }
+    if(a === 'hist'){ act({ sub: 'history' }, function(j){ HIST = j.rows; render(); }); return; }
+    // organizer
+    if(a === 'achk'){ act({ sub: 'a_checkin', items: t.getAttribute('data-i'), status: t.getAttribute('data-s') }, function(){ render(); msg('Saved.'); }); return; }
+    if(a === 'aapp'){ act({ sub: 'a_approve', items: t.getAttribute('data-i') }, function(){ render(); msg('Approved.'); }); return; }
+    if(a === 'acan'){ if(!confirm('Cancel this booking? A public record is kept.')) return; act({ sub: 'a_cancel', items: t.getAttribute('data-i'), note: fv('mpNote') }, function(){ render(); msg('Cancelled.'); }); return; }
+    if(a === 'ashare'){ act({ sub: 'a_share', date: adate }, function(j){ SHARE = j.text; render(); }); return; }
+    if(a === 'asess'){ if(!fv('mpsd')){ msg('Please choose the date.', true); return; } act({ sub: 'a_addsession', date: fv('mpsd'), time: fv('mpst'), note: fv('mpsn'), join: fv('mpsj') }, function(){ render(); msg('Saved. Devotees can book this date now.'); }); return; }
+    if(a === 'aopen'){ act({ sub: 'a_sessopen', date: d, open: t.getAttribute('data-y') }, function(){ render(); msg('Saved.'); }); return; }
+    if(a === 'arep'){ act({ sub: 'a_report', ym: fv('mprm') }, function(j){ REP = j; render(); }); return; }
+    if(a === 'arec'){ act({ sub: 'a_recits', from: fv('mpf'), to: fv('mpt') }, function(j){ REC = j; render(); }); return; }
+    if(a === 'azoom'){ act({ sub: 'a_zoom', link: fv('mpzl'), id: fv('mpzi'), pass: fv('mpzp') }, function(){ render(); msg('Saved.'); }); return; }
+    if(a === 'alink'){ act({ sub: 'a_link', key: t.getAttribute('data-k'), name: fv(t.getAttribute('data-n')) }, function(){ render(); msg('Saved.'); }); return; }
+  }
+  document.addEventListener('change', function(ev){
+    if(!dlg || !dlg.contains(ev.target)) return;
+    if(ev.target.id === 'mpDate'){ date = ev.target.value; render(); }
+    if(ev.target.id === 'mpAd'){ adate = ev.target.value; SHARE = ''; render(); }
+    if(ev.target.getAttribute && ev.target.getAttribute('data-a') === 'mode'){ var c = ev.target.getAttribute('data-c'); F[c].mode = ev.target.value; render(); }
+  });
+  async function open(){
+    if(!dlg) build();
+    tab = 'book'; A = null; HIST = null; JOIN = {}; F = {}; SHARE = ''; body.innerHTML = '';
+    if(window.skbsAuth && window.skbsAuth.signedIn && !window.skbsAuth.signedIn()){
+      var p = document.createElement('p'); p.textContent = 'Please log in with your Sabha website login to take part.'; body.appendChild(p);
+      var l = document.createElement('button'); l.type = 'button'; l.className = 'go'; l.textContent = 'Log in'; l.onclick = function(){ dlg.close(); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); }; body.appendChild(l);
+      dlg.showModal(); return;
+    }
+    body.innerHTML = '<p>Loading\u2026</p>'; dlg.showModal();
+    try{ S = await call({ sub: 'state' }); render(); }
+    catch(e){ body.innerHTML = '<p class="mp-msg bad">' + (e.message === 'login' ? 'Please log in again.' : esc(e.message === 'busy' ? 'We could not open this page just now. Please try again in a moment.' : e.message)) + '</p>'; }
+  }
+  document.addEventListener('click', function(ev){
+    var a = ev.target.closest && ev.target.closest('#mpOpen'); if(!a) return;
+    ev.preventDefault(); open();
   });
 })();
 </script>
