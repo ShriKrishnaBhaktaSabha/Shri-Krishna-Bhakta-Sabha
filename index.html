@@ -1164,11 +1164,8 @@ function skbsMobileVariants(d){
             <a class="gita-btn" id="ekGitaOpen" href="#nitya" role="button">
               <span>Ekadashi Parayanam</span>
             </a>
-            <a class="gita-btn" id="memOpen" href="#nitya" role="button">
-              <span>Memorized Parayanam</span>
-            </a>
             <a class="gita-btn" id="mpOpen" href="#nitya" role="button">
-              <span>Memorized Parayanam: book here (new)</span>
+              <span>Memorized Parayanam</span>
             </a>
             </div>
           
@@ -4227,7 +4224,6 @@ const FIREBASE_CONFIG = {
       }
     });
   }
-  wire('memOpen', 'https://script.google.com/macros/s/AKfycbw9frGMpVCUP3RNX3x1jY4p2awDYgfvmzqpgVuHcu3gzdTVRR2xvPpTaWKCIxWWfAR5vQ/exec', 'the Memorized Parayanam page');
   wire('nityaOpen', 'https://script.google.com/macros/s/AKfycbwXxlGIq6YvYdUAUUnjfQ1p_YjPZ08fGAeaCmKfIGHf9mdom2wOKwDLlcgQpfLqhQv7Mw/exec', 'the Nitya Parayanam page');
   wire('ekNarOpen', 'https://script.google.com/macros/s/AKfycbz-ILOFfFUX1lwjytcihcDwaaf-ZwK-rBDJVN7YJBDksC18s2cR2ocPyzqT76SWFIVV/exec', 'the Ekadashi Parayanam page');
   wire('ekGitaOpen', 'https://script.google.com/macros/s/AKfycbyf_MSKn-G6mxuZS-FTBGpjuJjm5OibwrbkAB6Vl9FlTxif_nTI6GOkj9J0V8tIJw8M/exec', 'the Gita Ekadashi Parayanam page');
@@ -4975,7 +4971,6 @@ const FIREBASE_CONFIG = {
   /* ---- My Sabha ---- */
   var APPS = [
     { id:'gitaOpen',   title:'Sampoorna Gita Parayanam',                   url:'https://script.google.com/macros/s/AKfycbwNsYHTE--RjsULMQcRLIuinZfV6hSkuOk_zh9NmiFvXhZPS26lQrpiJzOYrntTc4rw/exec' },
-    { id:'memOpen',    title:'Memorized Parayanam (Bhagavad Gita)',        url:'https://script.google.com/macros/s/AKfycbw9frGMpVCUP3RNX3x1jY4p2awDYgfvmzqpgVuHcu3gzdTVRR2xvPpTaWKCIxWWfAR5vQ/exec' },
     { id:'nityaOpen',  title:'Nitya Parayanam (Sriman Narayaneeyam)',      url:'https://script.google.com/macros/s/AKfycbwXxlGIq6YvYdUAUUnjfQ1p_YjPZ08fGAeaCmKfIGHf9mdom2wOKwDLlcgQpfLqhQv7Mw/exec' },
     { id:'ekNarOpen',  title:'Ekadashi Parayanam (Sriman Narayaneeyam)',   url:'https://script.google.com/macros/s/AKfycbz-ILOFfFUX1lwjytcihcDwaaf-ZwK-rBDJVN7YJBDksC18s2cR2ocPyzqT76SWFIVV/exec' },
     { id:'ekGitaOpen', title:'Ekadashi Parayanam (Bhagavad Gita)',         url:'https://script.google.com/macros/s/AKfycbyf_MSKn-G6mxuZS-FTBGpjuJjm5OibwrbkAB6Vl9FlTxif_nTI6GOkj9J0V8tIJw8M/exec' },
