@@ -1218,6 +1218,14 @@ function skbsMobileVariants(d){
             <span class="gita-btn par-off" role="note"><span>Saptahika Parayanam</span><em>Coming soon</em></span>
             </div>
           </details>
+          <details class="par-grp" id="oneOnOne"><summary>One on One Session</summary>
+            <div class="gita-actions">
+            <a class="gita-btn" id="ooOpen" href="#oneOnOne" role="button">
+              <span>One on One Session</span>
+            </a>
+            </div>
+            <p class="gita-note" id="ooNote" role="status" style="font-weight:700;"></p>
+          </details>
           </div>
           <p class="gita-note">Each page opens in a new tab.</p>
           <p class="gita-note" id="memNote" role="status" style="font-weight:700;"></p>
@@ -4968,6 +4976,7 @@ const FIREBASE_CONFIG = {
     { id:'nityaOpen',  title:'Nitya Parayanam (Sriman Narayaneeyam)',      url:'https://script.google.com/macros/s/AKfycbwXxlGIq6YvYdUAUUnjfQ1p_YjPZ08fGAeaCmKfIGHf9mdom2wOKwDLlcgQpfLqhQv7Mw/exec' },
     { id:'ekNarOpen',  title:'Ekadashi Parayanam (Sriman Narayaneeyam)',   url:'https://script.google.com/macros/s/AKfycbz-ILOFfFUX1lwjytcihcDwaaf-ZwK-rBDJVN7YJBDksC18s2cR2ocPyzqT76SWFIVV/exec' },
     { id:'ekGitaOpen', title:'Ekadashi Parayanam (Bhagavad Gita)',         url:'https://script.google.com/macros/s/AKfycbyf_MSKn-G6mxuZS-FTBGpjuJjm5OibwrbkAB6Vl9FlTxif_nTI6GOkj9J0V8tIJw8M/exec' },
+    { id:'ooOpen',     title:'One on One Session',                         url:'https://script.google.com/macros/s/AKfycbz8V6ehBJkwTXLtDIBFlxBJJGVPJAf7Cc4yKgbkG7L0Sf7kpx5f0OiPqg_RoewpNrj9/exec' },
     { id:'jnEntryOpen',title:'Journey to Narayaneeyam Day: daily entry',   url:'https://script.google.com/macros/s/AKfycbxT0RNhM9FFJrSDqO_dDQFBLPKKga56K8HrYuri5ALqejK4PT2w-NsJQ7rM8GkM4wYNaA/exec', open:true }
   ];
   var band = document.getElementById('mine'), list = document.getElementById('mineList'), note = document.getElementById('mineNote');
@@ -5863,6 +5872,84 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 <script>
 (function(){ function openG(){ if(location.hash === '#gita'){ var g = document.getElementById('gita'); if(g && g.tagName === 'DETAILS'){ g.open = true; try{ g.scrollIntoView(); }catch(e){} } } }
   window.addEventListener('hashchange', openG); window.addEventListener('load', openG); })();
+</script>
+<script>
+/* One on One Session: opens with the website login. The first time, the person is linked once (teachers and volunteers with their app PIN, devotees with their roll number). */
+(function(){
+  var API = 'https://script.google.com/macros/s/AKfycbz8V6ehBJkwTXLtDIBFlxBJJGVPJAf7Cc4yKgbkG7L0Sf7kpx5f0OiPqg_RoewpNrj9/exec', PAGE = 'one-on-one.html';
+  var btn = document.getElementById('ooOpen'), note = document.getElementById('ooNote');
+  if(!btn) return;
+  var loggedIn = false, busy = false, dlg = null;
+  (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){ loggedIn = !!l; if(!l) note.textContent = ''; });
+  function say(x){ note.textContent = x; var d = document.getElementById('oneOnOne'); if(d && x) d.open = true; }
+  function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  async function token(){ return (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : ''; }
+  async function ask(action, t){
+    var r = await fetch(API + '?action=' + action + '&token=' + encodeURIComponent(t));
+    if(!r.ok) throw new Error('bad');
+    return r.json();
+  }
+  function go(ticket, w){
+    var url = PAGE + '#t=' + encodeURIComponent(ticket);
+    if(w){ try{ w.location.href = url; return; }catch(e){} }
+    window.location.href = url;
+  }
+  function linkBox(needs, t){
+    if(!dlg){
+      dlg = document.createElement('dialog'); dlg.id = 'ooDlg'; dlg.setAttribute('aria-labelledby', 'ooDlgT');
+      dlg.style.cssText = 'border:2px solid #C99A2E;border-radius:14px;padding:18px;width:min(94vw,420px);color:#141F3D;background:#fffdf7;font-size:1.05rem';
+      document.body.appendChild(dlg);
+    }
+    dlg.innerHTML = '';
+    var t1 = h('h3', '', 'One on One Session'); t1.id = 'ooDlgT'; dlg.appendChild(t1);
+    var pin = needs === 'pin';
+    dlg.appendChild(h('p', '', pin ? 'Please type the 4-digit PIN that you use in the One on One Session app. You do this only once. After that, the button opens the page directly.' : 'Please type your roll number (for example SN0198). You do this only once. A coordinator will approve it, and then the button opens the page directly.'));
+    var lab = h('label', '', pin ? 'Your PIN' : 'Your roll number'); lab.htmlFor = 'ooIn'; lab.style.display = 'block';
+    var inp = h('input'); inp.id = 'ooIn'; inp.type = pin ? 'password' : 'text'; inp.autocomplete = 'off'; inp.maxLength = pin ? 4 : 15; if(pin) inp.inputMode = 'numeric';
+    inp.style.cssText = 'width:100%;font-size:1.1rem;padding:10px;margin:6px 0;border:1.5px solid #8A94A8;border-radius:8px;box-sizing:border-box';
+    var msg = h('p', '', ''); msg.setAttribute('role', 'status'); msg.style.cssText = 'color:#9B1C1C;font-weight:700;min-height:1.2em;margin:6px 0';
+    var ok = h('button', '', 'Continue'); ok.type = 'button'; ok.style.cssText = 'padding:12px 18px;font-size:1.05rem;border-radius:10px;border:0;background:#1B2E4F;color:#fff;font-weight:700;min-height:44px;margin-right:8px';
+    var no = h('button', '', 'Cancel'); no.type = 'button'; no.style.cssText = 'padding:12px 18px;font-size:1.05rem;border-radius:10px;border:1.5px solid #1B2E4F;background:#fff;color:#1B2E4F;min-height:44px';
+    no.onclick = function(){ dlg.close(); };
+    ok.onclick = async function(){
+      var v = inp.value.trim(); msg.textContent = '';
+      if(!v){ msg.textContent = pin ? 'Please type your PIN.' : 'Please type your roll number.'; inp.focus(); return; }
+      ok.disabled = true;
+      try{
+        var body = { gate: 'link', token: await token() }; if(pin) body.pin = v; else body.roll = v;
+        var r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+        var j = await r.json();
+        if(j && j.ok && j.status === 'approved' && j.ticket){ dlg.close(); go(j.ticket, null); return; }
+        if(j && j.ok && j.status === 'pending'){ dlg.close(); say('Thank you. Your roll number is sent for approval. Please tap the button again after some time.'); return; }
+        msg.textContent = (j && j.error && j.error !== 'login') ? j.error : 'Please log out and log in again, then try once more.';
+      }catch(e){ msg.textContent = 'Sorry, it could not be reached. Please check your internet and try again.'; }
+      ok.disabled = false;
+    };
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ok.click(); } });
+    dlg.appendChild(lab); dlg.appendChild(inp); dlg.appendChild(msg); dlg.appendChild(ok); dlg.appendChild(no);
+    dlg.showModal(); inp.focus();
+  }
+  btn.addEventListener('click', async function(ev){
+    ev.preventDefault();
+    if(busy) return;
+    if(!loggedIn){ say('Please log in with your Sabha website login to open One on One Session.'); if(window.skbsOpenAuth) window.skbsOpenAuth('login'); return; }
+    busy = true; var w = null;
+    try{ w = window.open('', '_blank'); if(window.skbsSplash) window.skbsSplash(w, 'One on One Session'); }catch(e){}
+    try{
+      say('Checking\u2026');
+      var t = await token(); if(!t){ say('Please log out and log in again, then try once more.'); return; }
+      var s = await ask('status&ticket=1', t);
+      if(s && s.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); return; }
+      if(s && s.error === 'login'){ say('Please log out and log in again, then try once more.'); return; }
+      if(s && s.ok && s.status === 'approved' && s.ticket){ say('The page is opening.'); go(s.ticket, w); w = null; return; }
+      if(s && s.ok && s.status === 'none'){ say(''); linkBox(s.needs === 'pin' ? 'pin' : 'roll', t); return; }
+      if(s && s.ok && s.status === 'pending'){ say('Your roll number is waiting for approval by the coordinator. Please tap the button again after some time.'); return; }
+      if(s && s.ok && s.status === 'declined'){ say('Sorry, this login is not approved for One on One Session. Please WhatsApp the Sabha for help.'); return; }
+      say('Sorry, the page could not be opened right now. Please try again a little later.');
+    }catch(e){ say('Sorry, the page could not be reached. Please check your internet and try again.'); }
+    finally{ if(w){ try{ w.close(); }catch(e){} } busy = false; }
+  });
+})();
 </script>
 <script>
 /* Adityahridayam: the weekly (Saptahika) Parayanam. Devotees join, tick their free Sundays and see who is allotted; helpers approve and mark. */
