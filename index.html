@@ -5875,6 +5875,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 /* One on One Session: opens with the website login. The first time, the person is linked once (teachers and volunteers with their app PIN, devotees with their roll number). */
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbz8V6ehBJkwTXLtDIBFlxBJJGVPJAf7Cc4yKgbkG7L0Sf7kpx5f0OiPqg_RoewpNrj9/exec', PAGE = 'one-on-one.html';
+  var MAIN = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
   var btn = document.getElementById('ooOpen'), note = document.getElementById('ooNote');
   if(!btn) return;
   var loggedIn = false, busy = false, dlg = null;
@@ -5936,6 +5937,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     try{
       say('Checking\u2026');
       var t = await token(); if(!t){ say('Please log out and log in again, then try once more.'); return; }
+      // the new One on One (built into the Sabha script) is used once the sheet switch "Website uses this app" is Yes
+      try{
+        var nr = await fetch(MAIN + '?action=ooticket&token=' + encodeURIComponent(t)); var nj = await nr.json();
+        if(nj && nj.ok && nj.on && nj.ticket){ say('The page is opening.'); window.skbsNewOO = 1; var u2 = 'one-on-one-app.html#t=' + encodeURIComponent(nj.ticket); if(w){ try{ w.location.href = u2; w = null; return; }catch(e){} } window.location.href = u2; return; }
+        if(nj && nj.ok === false && nj.error && nj.error !== 'login' && nj.error !== 'nomobile'){ say(nj.error); return; }
+        if(nj && nj.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); return; }
+      }catch(e5){}
       var s = await ask('status&ticket=1', t);
       if(s && s.error === 'nomobile'){ say('Please add your mobile number in "My profile" (at the top of this page), then try again.'); return; }
       if(s && s.error === 'login'){ say('Please log out and log in again, then try once more.'); return; }
