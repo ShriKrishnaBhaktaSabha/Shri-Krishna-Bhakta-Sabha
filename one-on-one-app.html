@@ -664,7 +664,7 @@ function copyTimes(id) {
 
 function vRequest() {
   $('v').innerHTML = `<div class="card" oninput="prevS()"><h3>Create a session</h3>
-  <p class="mut">Type the start time and the minutes for each devotee. The end time is worked out for you. Every devotee of the course gets a slot. The first session is in roll number order. After that, devotees with the fewest mistakes come first. To split one dashakam into parts, fill the number of devotees for this part; the next part takes the rest.</p>
+  <p class="mut">Type the start time and the minutes for each devotee. The end time is worked out for you. Every devotee of the course gets a slot. The first session follows the order of the devotee list. After that, devotees with the fewest mistakes come first. A devotee who has a remark in her earlier session goes to the end. To split one dashakam into parts, fill the number of devotees for this part; the next part takes the rest.</p>
   <label>Course</label><select id="rc" onchange="courseRules();prevS()">${S.courses.filter(c => c.active).map(c => `<option>${esc(c.name)}</option>`).join('')}</select>
   <label>Session type</label><select id="rtype">${(S.types || ['One on one session']).map(x => `<option>${esc(x)}</option>`).join('')}</select>
   <label id="rlab">Dashakam or chapter number</label><input id="rles" type="number" inputmode="numeric" min="1" step="1">
@@ -907,7 +907,7 @@ function vLinks() {
     <button onclick="call('setLinks',{types:$('stp').value.trim()}).then(ok=>ok&&msg('Saved'))">Save session types</button>
     <p class="mut">The first one is chosen by default. Each kind of session can have its own session for the same dashakam, with every devotee again.</p></div>
   <div class="card"><h3>Starting order of devotees</h3>
-    <p class="mut">Optional. Normally the order follows the mistakes of the earlier session. Use this only for a special case: type the roll numbers in the order you want for one dashakam and one session type, separated by spaces, commas or new lines. They come first in this order; all the other devotees follow by roll number. ${isSa() ? 'Only you, as Super Admin, can delete a saved order.' : 'Only the Super Admin can delete a saved order.'}</p>
+    <p class="mut">Optional. Normally the order follows the mistakes of the earlier session. Use this only for a special case: type the roll numbers in the order you want for one dashakam and one session type, separated by spaces, commas or new lines. They come first in this order; all the other devotees follow in the order of the devotee list (devotees with a remark in the earlier session last). ${isSa() ? 'Only you, as Super Admin, can delete a saved order.' : 'Only the Super Admin can delete a saved order.'}</p>
     <label>Course</label><select id="oc" onchange="ordFill()">${S.courses.filter(c => c.active).map(c => `<option>${esc(c.name)}</option>`).join('')}</select>
     <label>Session type</label><select id="ot" onchange="ordFill()">${(S.types || ['One on one session']).map(x => `<option value="${esc(x)}">${esc(typeLabel(x))}</option>`).join('')}</select>
     <label>Dashakam or chapter number</label><input id="on" type="number" inputmode="numeric" min="1" oninput="ordFill()">
