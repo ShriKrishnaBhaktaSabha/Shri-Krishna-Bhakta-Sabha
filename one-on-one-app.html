@@ -60,7 +60,7 @@ a{color:var(--pri);font-weight:600}
 <script>
 // The page talks to the Sabha main script (One on One is built into it). The ticket comes from the One on One button of the Sabha website.
 function ooPost(b) {
-  const o = JSON.parse(b);
+  const o = JSON.parse(b); if (!o.cv) o.cv = APP_VERSION;
   return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'oo', ticket: o.ticket, d: o }) });
 }
 const API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
@@ -522,6 +522,11 @@ function copyReport(id) {
   navigator.clipboard.writeText(t).then(() => msg('Copied. You can paste it in Excel or WhatsApp.'), () => msg('Could not copy. Please try again.', 1));
 }
 const slotTable = (list, ro) => `<div style="overflow-x:auto"><table class="tb sm"><tr><th>Roll No</th><th>Name</th><th>Time</th><th>Status</th>${isSa() && !(list[0] && list[0].ip) ? '<th>Initial</th><th>Final</th><th>PST</th><th>1-1</th><th>Remark</th>' : ''}<th>Action</th></tr>${list.map(l => slotRow(l, ro)).join('')}</table></div>`;
+async function sessionStart(id) {
+  const v = pt($('ss_' + id).value, '', '');
+  if (!v) { msg('Please type the start time like 8:50 AM.', 1); return; }
+  await call('sessionStart', { id, time: v });
+}
 function cons(s) {
   const sl = s.slots || [];
   if (!['Confirmed', 'In Progress'].includes(s.status)) {
@@ -529,7 +534,12 @@ function cons(s) {
     return sl.length && (isAc() || s.status === 'Completed') ? `<details><summary>All devotees</summary>${slotTable(sl, ['Cancelled', 'Awaiting Confirmation'].includes(s.status))}</details>` : '';
   }
   const nw = sl.find(x => x.status === 'Now'), nx = sl.filter(x => x.status === 'Scheduled').slice(0, 10);
-  return `<h3 style="margin-top:14px">Now</h3>${nw ? slotTable([nw]) : '<p class="mut">No devotee is on right now.</p>'}
+  const notStarted = s.status === 'Confirmed' && !sl.some(x => ['Now', 'Done', 'Missed'].includes(x.status));
+  const stBox = notStarted && (isAd() || S.user.role === 'Zoom Volunteer') && (isAd() || s.date === S.today) ? `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px"><b>Real start time of the session</b>
+    <div class="mut">Planned start: ${esc(t12(s.start))}. If the session starts early or late, type the real start time. The expected time of every waiting devotee changes with it.</div>
+    <label>Start time</label>${tin('ss_' + s.id, s.start, '', '')}
+    <button class="ok" onclick="sessionStart('${s.id}')">Change the start time</button></div>` : '';
+  return stBox + `<h3 style="margin-top:14px">Now</h3>${nw ? slotTable([nw]) : '<p class="mut">No devotee is on right now.</p>'}
     <h3 style="margin-top:14px">Next 10</h3>${nx.length ? slotTable(nx) : '<p class="mut">' + (isAd() ? 'No more devotees waiting.' : 'No more devotees waiting in your confirmed time.') + '</p>'}
     <details><summary>All devotees</summary>${slotTable(sl)}</details>`;
 }
@@ -664,7 +674,7 @@ function copyTimes(id) {
 
 function vRequest() {
   $('v').innerHTML = `<div class="card" oninput="prevS()"><h3>Create a session</h3>
-  <p class="mut">Type the start time and the minutes for each devotee. The end time is worked out for you. Every devotee of the course gets a slot. The first session follows the order of the devotee list. After that, devotees with the fewest mistakes come first. A devotee who has a remark in her earlier session goes to the end. To split one dashakam into parts, fill the number of devotees for this part; the next part takes the rest.</p>
+  <p class="mut">Type the start time and the minutes for each devotee. The end time is worked out for you. Every devotee of the course gets a slot. The devotees are placed by their mistakes (0, 1, 2, 3 ...). A devotee with the volunteer's remark in her earlier session goes to the end. A devotee with no mistakes record is not placed automatically: add her later with Add devotee, and she goes to the end. For the very first session, when nobody has a record, everybody follows the order of the devotee list. To split one dashakam into parts, fill the number of devotees for this part; the next part takes the rest.</p>
   <label>Course</label><select id="rc" onchange="courseRules();prevS()">${S.courses.filter(c => c.active).map(c => `<option>${esc(c.name)}</option>`).join('')}</select>
   <label>Session type</label><select id="rtype">${(S.types || ['One on one session']).map(x => `<option>${esc(x)}</option>`).join('')}</select>
   <label id="rlab">Dashakam or chapter number</label><input id="rles" type="number" inputmode="numeric" min="1" step="1">
@@ -790,6 +800,35 @@ async function whoNot(id) {
     msg(l.length ? 'Devotees without a slot in this session (' + l.length + '):\n' + l.map(x => x.roll + ' ' + x.name + ': ' + x.why).join('\n') : 'Every devotee of the course has a slot in this session.');
   } catch (e) { msg(e.message || 'Network problem. Please try again.', 1); }
 }
+async function attShow() {
+  const c = $('atc').value;
+  try {
+    const r = await ooPost(JSON.stringify(Object.assign({ action: 'attReport', course: c }, cred)));
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    const a = j.att, bad = a.rows.filter(x => !x.ok), okc = a.rows.length - bad.length;
+    window.attLast = a;
+    $('attOut').innerHTML = `<p class="mut">Rule is <b>${a.on ? 'ON' : 'OFF'}</b>. Minimum ${a.min}%, last ${a.days} days.${a.held ? '' : ' No class was held in this time, so nobody is blocked.'} ${okc} would get a slot, ${bad.length} would not.</p>
+      <div style="overflow-x:auto"><table class="tb sm"><tr><th>Devotee</th><th>Attendance</th><th>Reason</th>${j.canAllow ? '<th></th>' : ''}</tr>${a.rows.map((x, i) => `<tr><td><b>${esc(x.roll)}</b> ${esc(x.name)}</td><td>${x.pct == null ? '-' : x.pct + '%'}<br><span class="mut">class ${x.cp}/${x.cs}${x.ps ? ', practice ' + x.pp + '/' + x.ps : ''}</span></td><td>${x.ok ? '<span class="mut">' + esc(x.text) + '</span>' : esc(x.text)}</td>${j.canAllow ? `<td>${x.exception ? `<button class="ghost" onclick="attRevoke(${i})">Remove permission</button>` : !x.ok ? `<button onclick="attAllow(${i})">Allow</button>` : ''}</td>` : ''}</tr>`).join('')}</table></div>`;
+  } catch (e) { msg(e.message || 'Network problem. Please try again.', 1); }
+}
+async function attAllow(i) {
+  const x = window.attLast.rows[i], reason = await ask('Why is ' + x.roll + ' ' + x.name + ' allowed in spite of the attendance? (this is saved with your name)', { input: true, max: 200, ok: 'Allow' });
+  if (!reason || reason.trim().length < 3) return;
+  try {
+    const r = await ooPost(JSON.stringify(Object.assign({ action: 'attAllow', roll: x.roll, course: window.attLast.course, reason: reason.trim() }, cred)));
+    const j = await r.json(); if (!j.ok) throw new Error(j.error);
+    msg(x.roll + ' is allowed. She can be added to a session now.'); attShow();
+  } catch (e) { msg(e.message || 'Network problem. Please try again.', 1); }
+}
+async function attRevoke(i) {
+  const x = window.attLast.rows[i];
+  try {
+    const r = await ooPost(JSON.stringify(Object.assign({ action: 'attRevoke', roll: x.roll, course: window.attLast.course }, cred)));
+    const j = await r.json(); if (!j.ok) throw new Error(j.error);
+    msg('The permission of ' + x.roll + ' is removed.'); attShow();
+  } catch (e) { msg(e.message || 'Network problem. Please try again.', 1); }
+}
 async function whyOrder(id) {
   try {
     const r = await ooPost(JSON.stringify(Object.assign({ action: 'orderWhy', id }, cred)));
@@ -829,7 +868,8 @@ function devProg(s) {
 function vDevotee() {
   const today = S.today;
   const list = S.sessions.filter(s => s.my).sort((x, y) => ((x.status === 'Completed') - (y.status === 'Completed')) || byDate(x, y));
-  $('v').innerHTML = list.length ? list.map(s => {
+  const attBox = (S.att || []).filter(a => !a.ok).map(a => `<div class="card" style="border-left:5px solid #b3261e"><h3>${esc(a.course)}: attendance</h3><p>You are not given a 1-1 or IP slot at the moment.</p><p class="mut">${esc(a.text)}.</p><p class="mut">Please attend the classes. A slot can be given again when your attendance in the last ${a.days} days is ${a.min}% or more. If you think this is a mistake, please WhatsApp the Sabha: 9841811210.</p></div>`).join('');
+  $('v').innerHTML = attBox + (list.length ? list.map(s => {
     const m = s.my, done = s.status === 'Completed', future = s.date > today;
     const mst = future && m.status === 'Now' ? 'Scheduled' : m.status;
     const turn = future ? 'Not started yet' : done ? 'This session is completed' : s.now ? `<b>${esc(s.now)}</b>` : (s.status === 'In Progress' ? 'Waiting for the next devotee' : 'Not started yet');
@@ -843,7 +883,7 @@ function vDevotee() {
       ${mst === 'Scheduled' && !s.started && !done ? `<button class="bad" onclick="devNo('${s.id}')">Not Available</button>` : ''}
       ${mst === 'Not Available' && !s.started && !done ? `<button class="ok" onclick="devYes('${s.id}')">I am available</button>` : ''}
       ${s.started && !done && (mst === 'Scheduled' || mst === 'Not Available') ? '<p class="mut">The session has started, so your availability can no longer be changed.</p>' : ''}${swapBlock(s)}</div>`;
-  }).join('') : '<div class="card">No session is scheduled for you right now. Please check again later.</div>';
+  }).join('') : '<div class="card">No session is scheduled for you right now. Please check again later.</div>');
 }
 
 // the roles of one person are ticked here; each role has its own courses (for example Teacher for the Gita, Volunteer for Narayaneeyam)
@@ -896,7 +936,8 @@ async function chPin() {
 
 function vLinks() {
   const yt0 = S.yt || { channel: '', key: false };
-  $('v').innerHTML = `<div class="card"><h3>YouTube (same for all sessions)</h3>
+  $('v').innerHTML = `<div class="card"><h3>Attendance check (75% rule)</h3><p class="mut">Shows who would be given a slot, with the attendance of the last days. The rule, the minimum % and the number of days for each course are set in the Google Sheet tab OO Attendance Rules.</p><label>Course</label><select id="atc">${S.courses.filter(c => c.active).map(c => `<option>${esc(c.name)}</option>`).join('')}</select><button onclick="attShow()">Show the list</button><div id="attOut"></div></div>
+  `+`<div class="card"><h3>YouTube (same for all sessions)</h3>
     <label>YouTube channel link</label><input id="ytc" value="${esc(yt0.channel)}" placeholder="https://www.youtube.com/channel/UC...">
     <button onclick="call('setLinks',{ytChannel:$('ytc').value.trim()}).then(ok=>ok&&msg('YouTube channel saved'))">Save channel</button>
     <table class="kv"><tr><th>Finding the video by title</th><td>${yt0.key ? 'Ready' : 'Not set up yet'}</td></tr></table>
@@ -907,7 +948,7 @@ function vLinks() {
     <button onclick="call('setLinks',{types:$('stp').value.trim()}).then(ok=>ok&&msg('Saved'))">Save session types</button>
     <p class="mut">The first one is chosen by default. Each kind of session can have its own session for the same dashakam, with every devotee again.</p></div>
   <div class="card"><h3>Starting order of devotees</h3>
-    <p class="mut">Optional. Normally the order follows the mistakes of the earlier session. Use this only for a special case: type the roll numbers in the order you want for one dashakam and one session type, separated by spaces, commas or new lines. They come first in this order; all the other devotees follow in the order of the devotee list (devotees with a remark in the earlier session last). ${isSa() ? 'Only you, as Super Admin, can delete a saved order.' : 'Only the Super Admin can delete a saved order.'}</p>
+    <p class="mut">Optional. Normally the order follows the mistakes of the earlier session. Use this only for a special case: type the roll numbers in the order you want for one dashakam and one session type, separated by spaces, commas or new lines. They come first in this order; all the other devotees follow in the order of the devotee list (devotees with the volunteer's remark in the earlier session last). ${isSa() ? 'Only you, as Super Admin, can delete a saved order.' : 'Only the Super Admin can delete a saved order.'}</p>
     <label>Course</label><select id="oc" onchange="ordFill()">${S.courses.filter(c => c.active).map(c => `<option>${esc(c.name)}</option>`).join('')}</select>
     <label>Session type</label><select id="ot" onchange="ordFill()">${(S.types || ['One on one session']).map(x => `<option value="${esc(x)}">${esc(typeLabel(x))}</option>`).join('')}</select>
     <label>Dashakam or chapter number</label><input id="on" type="number" inputmode="numeric" min="1" oninput="ordFill()">
