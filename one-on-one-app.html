@@ -527,11 +527,29 @@ async function sessionStart(id) {
   if (!v) { msg('Please type the start time like 8:50 AM.', 1); return; }
   await call('sessionStart', { id, time: v });
 }
+// the Admin or Super Admin can enter the mistakes for the teacher (One on One sessions only)
+function adMarks(s) {
+  if (!isAd() || s.type === 'IP') return '';
+  const rowsE = (s.slots || []).filter(z => ['Now', 'Done'].includes(z.status) && (isSa() || !z.isMarked));
+  if (!rowsE.length) return '';
+  const left = rowsE.filter(z => !z.isMarked).length;
+  return `<details style="margin-top:12px"><summary><b>Enter the mistakes for the teacher</b>${left ? ` <span class="badge No">${left} not marked</span>` : ''}</summary>
+    <p class="mut">Use this only when the teacher cannot enter the marks. Type both the initial and the final number of mistakes. The entry is saved as "entered for the teacher".${isSa() ? '' : ' Devotees already marked are not shown.'}</p>
+    <div style="overflow-x:auto"><table class="tb sm"><tr><th>Devotee</th><th>Initial</th><th>Final</th><th>Eligible</th><th>Remark</th></tr>${rowsE.map(z =>
+      `<tr><td><b>${esc(z.roll)}</b> ${esc(z.name)}<br><span class="mut">${z.isMarked ? 'Marked' : 'Not marked'}</span></td><td><input id="ak_${z.id}" ${NUMATTR} style="width:64px" value="${esc(z.ini || '')}"></td><td><input id="af_${z.id}" ${NUMATTR} style="width:64px" value="${esc(z.mistakes || '')}"></td><td style="white-space:nowrap">${eligBoxes('ap_', 'ao_', { id: z.id, pst: z.pst, one: z.one })}</td><td><input id="ar_${z.id}" maxlength="200" placeholder="optional" style="min-width:120px" value="${esc(z.remark || '')}"></td></tr>`).join('')}</table></div>
+    <button class="ok" onclick="saveAdMarks('${s.id}')">Save</button></details>`;
+}
+function saveAdMarks(sid) {
+  const s = S.sessions.find(x => x.id == sid), x = readRows((s.slots || []).filter(z => ['Now', 'Done'].includes(z.status)), 'ak_', 'af_', 'ar_', 'ap_', 'ao_');
+  if (x.bad) return msg('Please type both the initial and the final number of mistakes (digits only) for ' + x.bad + '. Nothing was saved.', 1);
+  if (!x.items.length) return msg('Please type the initial and final mistakes of at least one devotee', 1);
+  call('markMany', { items: x.items });
+}
 function cons(s) {
   const sl = s.slots || [];
   if (!['Confirmed', 'In Progress'].includes(s.status)) {
     // cancelled or waiting sessions are shown read-only; a completed session can still be corrected
-    return sl.length && (isAc() || s.status === 'Completed') ? `<details><summary>All devotees</summary>${slotTable(sl, ['Cancelled', 'Awaiting Confirmation'].includes(s.status))}</details>` : '';
+    return sl.length && (isAc() || s.status === 'Completed') ? `<details><summary>All devotees</summary>${slotTable(sl, ['Cancelled', 'Awaiting Confirmation'].includes(s.status))}</details>` + (s.status === 'Completed' ? adMarks(s) : '') : '';
   }
   const nw = sl.find(x => x.status === 'Now'), nx = sl.filter(x => x.status === 'Scheduled').slice(0, 10);
   const notStarted = s.status === 'Confirmed' && !sl.some(x => ['Now', 'Done', 'Missed'].includes(x.status));
@@ -541,7 +559,7 @@ function cons(s) {
     <button class="ok" onclick="sessionStart('${s.id}')">Change the start time</button></div>` : '';
   return stBox + `<h3 style="margin-top:14px">Now</h3>${nw ? slotTable([nw]) : '<p class="mut">No devotee is on right now.</p>'}
     <h3 style="margin-top:14px">Next 10</h3>${nx.length ? slotTable(nx) : '<p class="mut">' + (isAd() ? 'No more devotees waiting.' : 'No more devotees waiting in your confirmed time.') + '</p>'}
-    <details><summary>All devotees</summary>${slotTable(sl)}</details>`;
+    <details><summary>All devotees</summary>${slotTable(sl)}</details>` + adMarks(s);
 }
 let slotPending = 0, slotQ = Promise.resolve();
 // the change shows on the screen at once; the Google Sheet is updated in the background, one change after another
