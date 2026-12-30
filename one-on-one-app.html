@@ -265,7 +265,7 @@ const tin = (id, val, lo, hi) => `<input id="${id}" type="text" autocomplete="of
 const lessonWordC = c => /narayaneeyam/i.test(c) ? 'Dashakam' : /gita/i.test(c) ? 'Chapter' : 'Lesson';
 const lessonLabel = (c, n) => !n ? '' : (/narayaneeyam/i.test(c) ? 'Dashakam ' : /gita/i.test(c) ? 'Chapter ' : 'Lesson ') + n;
 const ttl2 = s => s.course + ' | ' + (/narayaneeyam/i.test(s.course) ? 'Dashakam' : /gita/i.test(s.course) ? 'Chapter' : 'Lesson') + ' ' + s.lesson + ' | ' + (!s.type || s.type === 'One on one session' ? 'One-on-One session' : s.type) + ' | ' + String(s.date).slice(0, 4);
-const typeLabel = t => t === 'One on one session' ? 'One-to-One' : t;
+const typeLabel = t => t === 'One on one session' ? 'One-to-One' : t === 'IP' ? 'Individual Parayanam' : t;
 const ttl = s => s.course + (s.lesson ? ' - ' + lessonLabel(s.course, s.lesson) : '') + (s.type ? ' - ' + typeLabel(s.type) : '') + (s.parts > 1 && s.part ? ' - Part ' + s.part : '');
 const SLL = { 'Scheduled': 'Waiting', 'Now': 'Now', 'Done': 'Done', 'Missed': 'Missed the slot', 'Not Available': 'Not available' };
 const stl = s => s.status === 'Awaiting Confirmation' ? (s.type === 'IP' ? (!s.vc ? 'Waiting for Volunteer' : 'Waiting for matching times') : (!s.tc && !s.vc ? 'Waiting for Teacher and Volunteer' : !s.tc ? 'Waiting for Teacher' : !s.vc ? 'Waiting for Volunteer' : 'Waiting for matching times')) : s.status;
@@ -748,7 +748,7 @@ function reqOpenCard() {
 async function reqSlot(id) {
   const q = (S.reqOpen || []).find(x => x.id === id);
   const text = q.type === 'IP' ? 'Why did you miss the one on one session of ' + lessonLabel(q.course, q.lesson) + '? (required)'
-    : q.type === 'One on one session' && q.lesson > 1 ? 'Why did you miss the IP session of ' + lessonLabel(q.course, q.lesson - 1) + '? (required)' : 'Why do you need a slot in this session? (required)';
+    : q.type === 'One on one session' && q.lesson > 1 ? 'Why did you miss the Individual Parayanam session of ' + lessonLabel(q.course, q.lesson - 1) + '? (required)' : 'Why do you need a slot in this session? (required)';
   const r = await ask(text, { input: true, max: 200, ok: 'Send request' });
   if (r === null) return;
   if (r.trim().length < 3) return msg('Please write the reason.', 1);
@@ -841,7 +841,7 @@ async function whyOrder(id) {
 function progressCard() {
   const l = S.progress || [];
   if (!l.length) return '';
-  return `<div class="card"><h3>My progress</h3>${l.map(p => `<div style="margin-top:8px"><b>${esc(p.course)}</b>${p.items.length ? `<div style="overflow-x:auto"><table class="tb sm"><tr><th></th><th>One-to-One</th><th>IP</th></tr>${p.items.map(i => `<tr><td>${esc(i.label)}</td><td>${esc(i.one || '-')}</td><td>${esc(i.ip || '-')}</td></tr>`).join('')}</table></div>` : ''}${p.next ? `<p style="margin:6px 0">${esc(p.next)}</p>` : ''}</div>`).join('')}</div>`;
+  return `<div class="card"><h3>My progress</h3>${l.map(p => `<div style="margin-top:8px"><b>${esc(p.course)}</b>${p.items.length ? `<div style="overflow-x:auto"><table class="tb sm"><tr><th></th><th>One-to-One</th><th>Individual Parayanam</th></tr>${p.items.map(i => `<tr><td>${esc(i.label)}</td><td>${esc(i.one || '-')}</td><td>${esc(i.ip || '-')}</td></tr>`).join('')}</table></div>` : ''}${p.next ? `<p style="margin:6px 0">${esc(p.next)}</p>` : ''}</div>`).join('')}</div>`;
 }
 async function chooseSlot(sid) {
   const s = S.sessions.find(x => x.id == sid), ch = s.my.swap.exc.choices;
@@ -868,7 +868,7 @@ function devProg(s) {
 function vDevotee() {
   const today = S.today;
   const list = S.sessions.filter(s => s.my).sort((x, y) => ((x.status === 'Completed') - (y.status === 'Completed')) || byDate(x, y));
-  const attBox = (S.att || []).filter(a => !a.ok).map(a => `<div class="card" style="border-left:5px solid #b3261e"><h3>${esc(a.course)}: attendance</h3><p>You are not given a 1-1 or IP slot at the moment.</p><p class="mut">${esc(a.text)}.</p><p class="mut">Please attend the classes. A slot can be given again when your attendance in the last ${a.days} days is ${a.min}% or more. If you think this is a mistake, please WhatsApp the Sabha: 9841811210.</p></div>`).join('');
+  const attBox = (S.att || []).filter(a => !a.ok).map(a => `<div class="card" style="border-left:5px solid #b3261e"><h3>${esc(a.course)}: attendance</h3><p>You are not given a 1-1 or Individual Parayanam slot at the moment.</p><p class="mut">${esc(a.text)}.</p><p class="mut">Please attend the classes. A slot can be given again when your attendance in the last ${a.days} days is ${a.min}% or more. If you think this is a mistake, please WhatsApp the Sabha: 9841811210.</p></div>`).join('');
   $('v').innerHTML = attBox + (list.length ? list.map(s => {
     const m = s.my, done = s.status === 'Completed', future = s.date > today;
     const mst = future && m.status === 'Now' ? 'Scheduled' : m.status;
@@ -959,8 +959,8 @@ function vLinks() {
   <div class="card"><h3>Courses: Zoom link and number of ${'dashakams or chapters'}</h3>${S.courses.filter(c => c.active).map(c => `<div style="border-top:1px solid var(--line);margin-top:10px"><b>${esc(c.name)}</b>
     <label>Zoom link</label><input id="zl_${c.id}" value="${esc(c.zoom || '')}" placeholder="https://zoom.us/j/...">
     <label>Meeting details shown with the link (meeting ID, passcode)</label><input id="zi_${c.id}" maxlength="100" value="${esc(c.zoomInfo || '')}" placeholder="Meeting ID: 838 7299 2561 | Passcode: 18">
-    <label>Zoom link for IP sessions (empty = the link above)</label><input id="zp_${c.id}" value="${esc(c.ipZoom || '')}" placeholder="https://zoom.us/j/...">
-    <label>Meeting details for the IP link</label><input id="zq_${c.id}" maxlength="100" value="${esc(c.ipZoomInfo || '')}" placeholder="Meeting ID: ... | Passcode: ...">
+    <label>Zoom link for Individual Parayanam sessions (empty = the link above)</label><input id="zp_${c.id}" value="${esc(c.ipZoom || '')}" placeholder="https://zoom.us/j/...">
+    <label>Meeting details for the Individual Parayanam link</label><input id="zq_${c.id}" maxlength="100" value="${esc(c.ipZoomInfo || '')}" placeholder="Meeting ID: ... | Passcode: ...">
     <label>Highest ${lessonWordC(c.name).toLowerCase()} number (for example 100)</label><input id="ln_${c.id}" type="number" inputmode="numeric" min="1" value="${c.lessons || ''}">
     <button onclick="call('setLinks',{courseId:'${c.id}',zoom:$('zl_${c.id}').value.trim(),zoomInfo:$('zi_${c.id}').value.trim(),ipZoom:$('zp_${c.id}').value.trim(),ipZoomInfo:$('zq_${c.id}').value.trim(),lessons:$('ln_${c.id}').value.trim()}).then(ok=>ok&&msg('Saved'))">Save</button></div>`).join('')}</div>`;
 }
