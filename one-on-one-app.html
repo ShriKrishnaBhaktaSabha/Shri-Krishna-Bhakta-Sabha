@@ -593,8 +593,6 @@ function vAdmin() {
       ${full ? `<p class="mut" style="margin:6px 0">Session status changes by itself. Use these only for special cases.</p>
       ${['Cancelled', 'Completed'].includes(s.status) ? `<button class="ghost" onclick="sact('${s.id}','reopen','Reopen this session?')">Reopen session</button>`
         : `<button class="ghost" onclick="sact('${s.id}','complete','Mark this session as completed?')">Mark as completed</button><button class="ghost" onclick="sact('${s.id}','cancel','Cancel this session?')">Cancel session</button>`}
-      <label>Zoom link for this session only (empty = course link)</label><input id="z_${s.id}" value="${esc(s.zoom)}" placeholder="https://zoom.us/j/...">
-      <button onclick="call('setZoom',{id:'${s.id}',zoom:$('z_${s.id}').value.trim()}).then(ok=>ok&&msg('Zoom link saved'))">Save link</button>
       <label>YouTube link for this session only (optional)</label><input id="y_${s.id}" value="${esc(s.youtube)}" placeholder="https://www.youtube.com/live/...">
       <button onclick="call('setYoutube',{id:'${s.id}',youtube:$('y_${s.id}').value.trim()}).then(ok=>ok&&msg('YouTube link saved'))">Save YouTube link</button>
       <button class="ghost" onclick="call('findYoutube',{id:'${s.id}'})">Find link from YouTube</button>
