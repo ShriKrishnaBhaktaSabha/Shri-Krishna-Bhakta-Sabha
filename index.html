@@ -1218,7 +1218,7 @@ function skbsMobileVariants(d){
             <span class="gita-btn par-off" role="note"><span>Saptahika Parayanam</span><em>Coming soon</em></span>
             </div>
           </details>
-          <details class="par-grp" id="oneOnOne"><summary>One on One Session</summary>
+          <details class="par-grp" id="oneOnOne" hidden style="display:none"><summary>One on One Session</summary>   <!-- no tile here: One on One opens from the class card (1-1 / IP) -->
             <div class="gita-actions">
             <a class="gita-btn" id="ooOpen" href="#oneOnOne" role="button">
               <span>One on One Session</span>
@@ -4972,7 +4972,6 @@ const FIREBASE_CONFIG = {
     { id:'nityaOpen',  title:'Nitya Parayanam (Sriman Narayaneeyam)',      url:'https://script.google.com/macros/s/AKfycbwXxlGIq6YvYdUAUUnjfQ1p_YjPZ08fGAeaCmKfIGHf9mdom2wOKwDLlcgQpfLqhQv7Mw/exec' },
     { id:'ekNarOpen',  title:'Ekadashi Parayanam (Sriman Narayaneeyam)',   url:'https://script.google.com/macros/s/AKfycbz-ILOFfFUX1lwjytcihcDwaaf-ZwK-rBDJVN7YJBDksC18s2cR2ocPyzqT76SWFIVV/exec' },
     { id:'ekGitaOpen', title:'Ekadashi Parayanam (Bhagavad Gita)',         url:'https://script.google.com/macros/s/AKfycbyf_MSKn-G6mxuZS-FTBGpjuJjm5OibwrbkAB6Vl9FlTxif_nTI6GOkj9J0V8tIJw8M/exec' },
-    { id:'ooOpen',     title:'One on One Session',                         url:'https://script.google.com/macros/s/AKfycbz8V6ehBJkwTXLtDIBFlxBJJGVPJAf7Cc4yKgbkG7L0Sf7kpx5f0OiPqg_RoewpNrj9/exec' },
     { id:'jnEntryOpen',title:'Journey to Narayaneeyam Day: daily entry',   url:'https://script.google.com/macros/s/AKfycbxT0RNhM9FFJrSDqO_dDQFBLPKKga56K8HrYuri5ALqejK4PT2w-NsJQ7rM8GkM4wYNaA/exec', open:true }
   ];
   var band = document.getElementById('mine'), list = document.getElementById('mineList'), note = document.getElementById('mineNote');
@@ -5878,7 +5877,15 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   if(!btn) return;
   var loggedIn = false, busy = false, dlg = null;
   (window.skbsAuthSubs = window.skbsAuthSubs || []).push(function(l){ loggedIn = !!l; if(!l) note.textContent = ''; });
-  function say(x){ note.textContent = x; var d = document.getElementById('oneOnOne'); if(d && x) d.open = true; }
+  function say(x){
+    note.textContent = x;
+    if(!x) return;
+    /* the tile is hidden: the message is shown as a small notice at the bottom of the page */
+    var t = document.getElementById('ooToast');
+    if(!t){ t = document.createElement('div'); t.id = 'ooToast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:92vw;background:#1b2e4f;color:#fff;padding:14px 18px;border-radius:10px;font-size:17px;line-height:1.4;z-index:99999;box-shadow:0 6px 24px rgba(0,0,0,.3)'; document.body.appendChild(t); }
+    t.textContent = x; t.style.display = 'block';
+    clearTimeout(t._h); t._h = setTimeout(function(){ t.style.display = 'none'; }, 9000);
+  }
   function h(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
   async function token(){ return (window.skbsAuth && window.skbsAuth.idToken) ? await window.skbsAuth.idToken() : ''; }
   async function ask(action, t){
