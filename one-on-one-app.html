@@ -259,7 +259,7 @@ function render() {
   if (!tabs.some(t => t[0] === tab)) tab = 'sessions';
   a.innerHTML = `<header><span><b>${esc(S.user.name)} (${esc(r)})</b> <span style="font-weight:400;font-size:13px;opacity:.8">v${APP_VERSION}</span> <span id="upd" style="font-weight:400;font-size:12px;opacity:.7">${lastOk ? 'Updated ' + lastOk.toLocaleTimeString('en-IN') : ''}</span></span><span>
     ${r === 'Devotee' ? `<button class="ghost" onclick="togBig()" title="Large text">${big ? 'A-' : 'A+'}</button><button class="ghost" onclick="togLang()">${lang === 'ta' ? 'English' : '\u0ba4\u0bae\u0bbf\u0bb4\u0bcd'}</button>` : ''}<button class="ghost" onclick="call('data')">Refresh</button>${(S.roles || []).length > 1 && cred && (cred.mobile || cred.ticket) ? '<button class="ghost" onclick="switchRole()">Switch role</button>' : ''}${(r === 'Devotee' && !(cred && cred.mobile)) || (cred && cred.ticket) ? '' : '<button class="ghost" onclick="chPin()">Change PIN</button>'}<button class="ghost" onclick="logout()">Back to the Sabha website</button></span></header>
-    <main>${verBanner()}<nav>${tabs.map(t => `<button class="${tab == t[0] ? '' : 'ghost'}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}</nav><div id="v"></div></main>`;
+    <main>${S.viewing ? `<div class="card" style="background:#fff3cd;border:2px solid #c99a2e"><b>You are viewing the screen of ${esc(S.viewing)}.</b> Read only: nothing can be changed here.<br><button onclick="stopView()">Stop viewing</button></div>` : ''}${verBanner()}<nav>${tabs.map(t => `<button class="${tab == t[0] ? '' : 'ghost'}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}</nav><div id="v"></div></main>`;
   ({ sessions: vSessions, progress: vProgress, mine: vMine, request: vRequest, links: vLinks, users: vUsers, courses: vCourses })[tab]();
   // slot requests: devotees see what they can ask for; volunteers and Admin see what waits for a decision
   if (tab === 'sessions' && r === 'Devotee') $('v').insertAdjacentHTML('afterbegin', howCard() + progressCard() + reqOpenCard());
@@ -1030,9 +1030,19 @@ async function togRole(userId, role, el) {
   if (!el.checked && !(await ask('Turn off the ' + role + ' role for ' + u.name + '?', { ok: 'Turn off' }))) return render();
   if (!(await call('setRole', x))) render();
 }
+// the Super Admin looks at the screen of another person (read only)
+function viewAsCard() {
+  if (S.user.role !== 'Super Admin') return '';
+  const us = S.users.filter(x => x.status === 'Active' && x.role !== 'Super Admin').sort((a, b) => String(a.role).localeCompare(b.role) || String(a.name).localeCompare(b.name));
+  return `<div class="card"><h3>View the screen of another person</h3><p class="mut">To understand a problem: you see exactly what that person sees. It is read only, so nothing can be changed.</p>
+    <select id="vaSel">${us.map(x => `<option value="${esc(x.id)}">${esc(x.role)}: ${esc(x.name)}${x.role === 'Devotee' && x.roll ? ' (' + esc(x.roll) + ')' : ''}</option>`).join('')}</select>
+    <button onclick="startView($('vaSel').value)">View this screen</button></div>`;
+}
+function startView(id) { if (!id) return; cred.viewAs = id; tab = 'sessions'; tabSet = false; call('data'); }
+function stopView() { delete cred.viewAs; tab = 'users'; tabSet = true; call('data'); }
 function vUsers() {
   const sa = S.user.role === 'Super Admin', roles = sa ? ['Super Admin', 'Admin'].concat(ROLES) : ROLES;
-  $('v').innerHTML = `<div class="card"><h3>Add a user</h3>
+  $('v').innerHTML = viewAsCard() + `<div class="card"><h3>Add a user</h3>
   <label>Name</label><input id="un"><label>Mobile number (for a Devotee, type the roll number). A mobile number that already exists gets this role added to the same person</label><input id="um" maxlength="15">
   <label>PIN (4 digits, not needed for Devotees)</label><input id="up" inputmode="numeric" maxlength="4">
   <label>Role</label><select id="ur">${roles.map(x => `<option>${x}</option>`).join('')}</select>
