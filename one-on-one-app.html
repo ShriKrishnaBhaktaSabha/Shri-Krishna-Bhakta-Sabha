@@ -49,6 +49,9 @@ nav button{margin:4px 0}
 .tb.sm th,.tb.sm td{padding:8px 8px 8px 0;font-size:16px}
 details{margin-top:10px}summary{cursor:pointer;font-weight:600;color:var(--pri)}
 a{color:var(--pri);font-weight:600}
+body.big main{zoom:1.25}
+body.big header{zoom:1.15}
+.cert{border:6px double #1b2e4f}
 </style>
 </head>
 <body>
@@ -68,6 +71,32 @@ const API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowk
 const SITE = 'https://shrikrishnabhaktasabha.github.io/Shri-Krishna-Bhakta-Sabha/';   // this page opens only from the Sabha website (one login)
 const APP_VERSION = '2026-12-23.3';   // the same number is in Code.gs; a page with another number asks the person to reload
 const ROLES = ['Coordinator', 'Teacher', 'Zoom Volunteer', 'Devotee'];
+const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+let big = lsGet('oo_big') === '1', lang = lsGet('oo_lang') === 'ta' ? 'ta' : 'en';
+function togBig() { big = !big; lsSet('oo_big', big ? '1' : '0'); render(); }
+function togLang() { lang = lang === 'ta' ? 'en' : 'ta'; lsSet('oo_lang', lang); render(); }
+// Tamil for the words a devotee sees (exact phrases; names, dates and numbers are not changed)
+const TA = {
+  'My sessions': 'என் அமர்வுகள்', 'My progress': 'என் முன்னேற்றம்', 'Refresh': 'புதுப்பி', 'Date': 'தேதி', 'Session time': 'அமர்வு நேரம்',
+  'Your approximate time': 'உங்கள் தோராய நேரம்', 'Now participating': 'இப்போது பங்கேற்பவர்', 'Your status': 'உங்கள் நிலை', 'Teacher': 'ஆசிரியர்',
+  'Zoom volunteer': 'ஜூம் தொண்டர்', 'Zoom': 'ஜூம்', 'Open Zoom link': 'ஜூம் இணைப்பைத் திற', 'Not Available': 'வர இயலாது', 'I am available': 'நான் வருகிறேன்',
+  'Waiting for confirmation': 'உறுதிப்படுத்தலுக்காகக் காத்திருக்கிறது', 'Upcoming session': 'வரவிருக்கும் அமர்வு', 'Waiting for your turn': 'உங்கள் முறைக்காகக் காத்திருக்கிறது',
+  'Your turn now. Please join.': 'இப்போது உங்கள் முறை. தயவுசெய்து இணையுங்கள்.', 'Your slot is done': 'உங்கள் நேரம் முடிந்தது', 'You missed your slot': 'உங்கள் நேரத்தைத் தவறவிட்டீர்கள்',
+  'You marked Not Available': 'நீங்கள் வர இயலாது எனக் குறித்துள்ளீர்கள்', 'Not started yet': 'இன்னும் தொடங்கவில்லை', 'This session is completed': 'இந்த அமர்வு முடிந்தது',
+  'Waiting for the next devotee': 'அடுத்த பக்தருக்காகக் காத்திருக்கிறது', 'Progress of the session': 'அமர்வின் முன்னேற்றம்', 'Status': 'நிலை', 'Roll numbers': 'பதிவு எண்கள்',
+  'Now': 'இப்போது', 'Done': 'முடிந்தது', 'Missed the slot': 'நேரம் தவறியது', 'Not available': 'வர இயலாது', 'Waiting': 'காத்திருக்கிறது', 'Confirmed': 'உறுதியானது',
+  'In Progress': 'நடந்து கொண்டிருக்கிறது', 'Completed': 'முடிந்தது', 'Awaiting Confirmation': 'உறுதிக்குக் காத்திருக்கிறது', 'Cancelled': 'ரத்து செய்யப்பட்டது',
+  'Will be shown once a teacher and a volunteer confirm': 'ஆசிரியர் மற்றும் தொண்டர் உறுதிப்படுத்தியதும் காட்டப்படும்', 'Will be shown once a volunteer confirms': 'தொண்டர் உறுதிப்படுத்தியதும் காட்டப்படும்',
+  'No session is scheduled for you right now. Please check again later.': 'இப்போது உங்களுக்கு எந்த அமர்வும் இல்லை. பின்னர் மீண்டும் பாருங்கள்.',
+  'How to join': 'எப்படி இணைவது', 'Watch the recording': 'பதிவைப் பாருங்கள்', 'Certificate': 'சான்றிதழ்', 'Download certificate': 'சான்றிதழைப் பதிவிறக்கு', 'Next dashakam': 'அடுத்த தசகம்'
+};
+function trTa() {
+  if (lang !== 'ta' || !S || S.user.role !== 'Devotee') return;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) { const t = n.nodeValue.trim(); if (t && TA[t]) n.nodeValue = n.nodeValue.replace(t, TA[t]); }
+}
+function applyView() { document.body.classList.toggle('big', big && !!S); trTa(); }
 let lastOk = null, chooseView = null, busy = false, waitT = null, tabSet = false, cred = null, S = null, tab = 'sessions', regView = false, regMsg = '', mineCourse = '';
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -220,6 +249,7 @@ function render() {
   if (!tabSet) { tabSet = true; if (['Teacher', 'Zoom Volunteer'].includes(r)) tab = S.sessions.some(s => (s.mine || []).length) ? 'mine' : 'sessions'; }
   const nrq = (S.reqs || []).length;
   const tabs = [['sessions', (r === 'Devotee' ? 'My sessions' : 'Sessions') + (nrq ? ' (' + nrq + ' requests)' : '')]];
+  if (r === 'Devotee') tabs.push(['progress', 'My progress']);
   if (['Teacher', 'Zoom Volunteer'].includes(r)) tabs.push(['mine', 'My slots']);
   if (ad || r === 'Coordinator') tabs.push(['request', 'Create session']);
   if (ad) tabs.push(['links', 'Links']);
@@ -228,13 +258,15 @@ function render() {
   if (r === 'Super Admin') tabs.push(['courses', 'Courses']);
   if (!tabs.some(t => t[0] === tab)) tab = 'sessions';
   a.innerHTML = `<header><span><b>${esc(S.user.name)} (${esc(r)})</b> <span style="font-weight:400;font-size:13px;opacity:.8">v${APP_VERSION}</span> <span id="upd" style="font-weight:400;font-size:12px;opacity:.7">${lastOk ? 'Updated ' + lastOk.toLocaleTimeString('en-IN') : ''}</span></span><span>
-    <button class="ghost" onclick="call('data')">Refresh</button>${(S.roles || []).length > 1 && cred && (cred.mobile || cred.ticket) ? '<button class="ghost" onclick="switchRole()">Switch role</button>' : ''}${(r === 'Devotee' && !(cred && cred.mobile)) || (cred && cred.ticket) ? '' : '<button class="ghost" onclick="chPin()">Change PIN</button>'}<button class="ghost" onclick="logout()">Back to the Sabha website</button></span></header>
+    ${r === 'Devotee' ? `<button class="ghost" onclick="togBig()" title="Large text">${big ? 'A-' : 'A+'}</button><button class="ghost" onclick="togLang()">${lang === 'ta' ? 'English' : '\u0ba4\u0bae\u0bbf\u0bb4\u0bcd'}</button>` : ''}<button class="ghost" onclick="call('data')">Refresh</button>${(S.roles || []).length > 1 && cred && (cred.mobile || cred.ticket) ? '<button class="ghost" onclick="switchRole()">Switch role</button>' : ''}${(r === 'Devotee' && !(cred && cred.mobile)) || (cred && cred.ticket) ? '' : '<button class="ghost" onclick="chPin()">Change PIN</button>'}<button class="ghost" onclick="logout()">Back to the Sabha website</button></span></header>
     <main>${verBanner()}<nav>${tabs.map(t => `<button class="${tab == t[0] ? '' : 'ghost'}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}</nav><div id="v"></div></main>`;
-  ({ sessions: vSessions, mine: vMine, request: vRequest, links: vLinks, users: vUsers, courses: vCourses })[tab]();
+  ({ sessions: vSessions, progress: vProgress, mine: vMine, request: vRequest, links: vLinks, users: vUsers, courses: vCourses })[tab]();
   // slot requests: devotees see what they can ask for; volunteers and Admin see what waits for a decision
-  if (tab === 'sessions' && r === 'Devotee') $('v').insertAdjacentHTML('afterbegin', progressCard() + reqOpenCard());
+  if (tab === 'sessions' && r === 'Devotee') $('v').insertAdjacentHTML('afterbegin', howCard() + progressCard() + reqOpenCard());
+  if (tab === 'sessions' && ad) loadDash();
   if ((tab === 'sessions' || (tab === 'mine' && r === 'Zoom Volunteer')) && ((S.reqs || []).length || (S.reqApproved || []).length)) $('v').insertAdjacentHTML('afterbegin', reqCard() + reqApprovedCard());
   syncLive();
+  applyView();
 }
 
 const t12 = t => { if (!t) return ''; const p = String(t).split(':'), h = +p[0]; return ((h % 12) || 12) + ':' + p[1] + ' ' + (h < 12 ? 'AM' : 'PM'); };
@@ -888,6 +920,56 @@ async function whyOrder(id) {
   } catch (e) { msg(e.message || 'Network problem. Please try again.', 1); }
 }
 // the devotee's own progress: the last dashakams and what comes next
+// how to join, in the language chosen
+function howCard() {
+  const en = ['Open the Sabha website and login with your mobile number.', 'Open the class card (for example Sriman Narayaneeyam) and tap the button "1-1 / IP".', 'Here you see your session and your approximate time. Please be ready 10 minutes before.', 'At your time, tap "Open Zoom link" and join.', 'Stay in the waiting room. The volunteer will admit you.', 'Only devotees who join through the website are admitted. For help WhatsApp 9841811210.'];
+  const ta = ['\u0b9a\u0baa\u0bbe \u0b87\u0ba3\u0bc8\u0baf\u0ba4\u0bb3\u0ba4\u0bcd\u0ba4\u0bc8\u0ba4\u0bcd \u0ba4\u0bbf\u0bb1\u0ba8\u0bcd\u0ba4\u0bc1, \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0b95\u0bc8\u0baa\u0bc7\u0b9a\u0bbf \u0b8e\u0ba3\u0bcd\u0ba3\u0bc1\u0b9f\u0ba9\u0bcd \u0b89\u0bb3\u0bcd\u0ba8\u0bc1\u0bb4\u0bc8\u0baf\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.', '\u0bb5\u0b95\u0bc1\u0baa\u0bcd\u0baa\u0bc1 \u0b85\u0b9f\u0bcd\u0b9f\u0bc8\u0baf\u0bc8\u0ba4\u0bcd (\u0b8e.\u0b95\u0bbe. \u0bb8\u0bcd\u0bb0\u0bc0\u0bae\u0ba9\u0bcd \u0ba8\u0bbe\u0bb0\u0bbe\u0baf\u0ba3\u0bc0\u0baf\u0bae\u0bcd) \u0ba4\u0bbf\u0bb1\u0ba8\u0bcd\u0ba4\u0bc1 "1-1 / IP" \u0baa\u0bca\u0ba4\u0bcd\u0ba4\u0bbe\u0ba9\u0bc8\u0ba4\u0bcd \u0ba4\u0b9f\u0bcd\u0b9f\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.', '\u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0b85\u0bae\u0bb0\u0bcd\u0bb5\u0bc1\u0bae\u0bcd \u0ba4\u0bcb\u0bb0\u0bbe\u0baf \u0ba8\u0bc7\u0bb0\u0bae\u0bc1\u0bae\u0bcd \u0b87\u0b99\u0bcd\u0b95\u0bc7 \u0ba4\u0bc6\u0bb0\u0bbf\u0baf\u0bc1\u0bae\u0bcd. \u0ba8\u0bc7\u0bb0\u0ba4\u0bcd\u0ba4\u0bbf\u0bb1\u0bcd\u0b95\u0bc1 10 \u0ba8\u0bbf\u0bae\u0bbf\u0b9f\u0bae\u0bcd \u0bae\u0bc1\u0ba9\u0bcd\u0baa\u0bc7 \u0ba4\u0baf\u0bbe\u0bb0\u0bbe\u0b95 \u0b87\u0bb0\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.', '\u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0ba8\u0bc7\u0bb0\u0ba4\u0bcd\u0ba4\u0bbf\u0bb2\u0bcd "\u0b9c\u0bc2\u0bae\u0bcd \u0b87\u0ba3\u0bc8\u0baa\u0bcd\u0baa\u0bc8\u0ba4\u0bcd \u0ba4\u0bbf\u0bb1" \u0b8e\u0ba9\u0bcd\u0baa\u0ba4\u0bc8\u0ba4\u0bcd \u0ba4\u0b9f\u0bcd\u0b9f\u0bbf \u0b87\u0ba3\u0bc8\u0baf\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd.', '\u0b95\u0bbe\u0ba4\u0bcd\u0ba4\u0bbf\u0bb0\u0bc1\u0baa\u0bcd\u0baa\u0bc1 \u0b85\u0bb1\u0bc8\u0baf\u0bbf\u0bb2\u0bcd \u0b87\u0bb0\u0bc1\u0b99\u0bcd\u0b95\u0bb3\u0bcd. \u0ba4\u0bca\u0ba3\u0bcd\u0b9f\u0bb0\u0bcd \u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bc8 \u0b85\u0ba9\u0bc1\u0bae\u0ba4\u0bbf\u0baa\u0bcd\u0baa\u0bbe\u0bb0\u0bcd.', '\u0b87\u0ba3\u0bc8\u0baf\u0ba4\u0bb3\u0bae\u0bcd \u0bb5\u0bb4\u0bbf\u0baf\u0bbe\u0b95 \u0bb5\u0bb0\u0bc1\u0baa\u0bb5\u0bb0\u0bcd\u0b95\u0bb3\u0bcd \u0bae\u0b9f\u0bcd\u0b9f\u0bc1\u0bae\u0bc7 \u0b85\u0ba9\u0bc1\u0bae\u0ba4\u0bbf\u0b95\u0bcd\u0b95\u0baa\u0bcd\u0baa\u0b9f\u0bc1\u0bb5\u0bbe\u0bb0\u0bcd\u0b95\u0bb3\u0bcd. \u0b89\u0ba4\u0bb5\u0bbf\u0b95\u0bcd\u0b95\u0bc1 \u0bb5\u0bbe\u0b9f\u0bcd\u0bb8\u0bcd\u0b85\u0baa\u0bcd 9841811210.'];
+  const L = lang === 'ta' ? ta : en;
+  return `<div class="card"><details><summary><b data-nt>${lang === 'ta' ? '\u0b8e\u0baa\u0bcd\u0baa\u0b9f\u0bbf \u0b87\u0ba3\u0bc8\u0bb5\u0ba4\u0bc1' : 'How to join'}</b></summary><ol>${L.map(x => '<li>' + esc(x) + '</li>').join('')}</ol></details></div>`;
+}
+// the Super Admin's and Admin's counts for today
+async function loadDash() {
+  try {
+    const r = await ooPost(JSON.stringify(Object.assign({ action: 'dash' }, cred))), j = await r.json();
+    if (!j.ok || tab !== 'sessions' || !$('v')) return;
+    const d = j.dash, old = $('dashCard'); if (old) old.remove();
+    const warn = n => n ? ' style="color:#b3261e;font-weight:700"' : '';
+    $('v').insertAdjacentHTML('afterbegin', `<div class="card" id="dashCard"><b>Today</b><div style="overflow-x:auto"><table class="tb sm">
+      <tr><td>Sessions today</td><td><b>${d.today}</b></td><td class="mut">${d.todayList.map(x => esc(x.course + ' ' + x.lesson + ' ' + (x.type === 'IP' ? 'Individual Parayanam' : 'One on One') + ' ' + t12(x.start))).join('; ')}</td></tr>
+      <tr><td>Sessions waiting for teacher or volunteer to confirm</td><td${warn(d.awaiting)}>${d.awaiting}</td><td class="mut">${d.awaitingList.map(x => esc(x.course + ' ' + x.lesson + ' (' + dtf(x.date) + ')')).join('; ')}</td></tr>
+      <tr><td>Slot requests waiting</td><td${warn(d.pending)}>${d.pending}</td><td></td></tr>
+      <tr><td>New users waiting for approval</td><td${warn(d.pendingUsers)}>${d.pendingUsers}</td><td></td></tr>
+      <tr><td>Devotees without a mobile number</td><td${warn(d.noMobile)}>${d.noMobile}</td><td class="mut">${esc((d.noMobileRolls || []).join(', '))}${d.noMobile > 15 ? ' ...' : ''}</td></tr></table></div></div>`);
+  } catch (e) { }
+}
+// My progress page of a devotee: dashakams done, next dashakam, certificates, recordings
+let PG = null;
+async function vProgress() {
+  $('v').innerHTML = '<div class="card">Please wait\u2026</div>';
+  try {
+    const r = await ooPost(JSON.stringify(Object.assign({ action: 'myProgress' }, cred))), j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    PG = j;
+  } catch (e) { $('v').innerHTML = '<div class="card">' + esc(e.message || 'Network problem. Please try again.') + '</div>'; return; }
+  const rng2 = a => { const o = []; let i = 0; while (i < a.length) { let k = i; while (k + 1 < a.length && a[k + 1] === a[k] + 1) k++; o.push(k > i ? a[i] + '-' + a[k] : '' + a[i]); i = k + 1; } return o.join(', ') || '-'; };
+  $('v').innerHTML = PG.prog.map((p, i) => `<div class="card"><h3>${esc(p.course)}</h3>
+    <p><b>One on One</b> (${p.done11.length} ${esc(p.word.toLowerCase())}s): ${esc(rng2(p.done11))}<br><b>Individual Parayanam</b> (${p.doneIP.length}): ${esc(rng2(p.doneIP))}</p>
+    ${p.next ? `<p><b data-nt>${lang === 'ta' ? '\u0b85\u0b9f\u0bc1\u0ba4\u0bcd\u0ba4 \u0ba4\u0b9a\u0b95\u0bae\u0bcd' : 'Next dashakam'}</b>: ${esc(p.word)} ${p.next}</p>` : ''}
+    ${p.marks && p.marks.length ? `<p class="mut">Mistakes (initial to final): ${p.marks.map(m => esc(p.word + ' ' + m.lesson + ': ' + (m.ini === '' ? '' : m.ini + ' to ') + m.fin)).join('; ')}</p>` : ''}
+    ${p.earned.length ? `<p><b>Certificate</b>: ${p.earned.map(n => `<button class="ok" style="margin:2px 6px 2px 0" onclick="certOpen(${i},${n})">${n} ${esc(p.word.toLowerCase())}s</button>`).join('')}</p>` : `<p class="mut">The first certificate is given after ${p.milestones[0] || 25} ${esc(p.word.toLowerCase())}s of One on One.</p>`}
+    ${p.recs.length ? `<details><summary><b>Recordings of my sessions</b></summary>${p.recs.map(x => `<div style="margin-top:6px"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="mut">${dtf(x.date)}${x.exact ? ', opens near your turn' : ''}</span></div>`).join('')}</details>` : ''}</div>`).join('') || '<div class="card">Nothing is recorded for you yet.</div>';
+  applyView();
+}
+// a certificate opens as a page that can be printed or saved as PDF
+function certOpen(i, n) {
+  const p = PG.prog[i], w = window.open('', '_blank'); if (!w) return msg('Please allow pop-ups for this site, then try again.', 1);
+  const today = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }), nm = String(PG.name).replace(/[<>&]/g, '');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Certificate - ${nm}</title><style>body{font-family:Georgia,serif;margin:0;background:#fff;color:#1b2e4f;text-align:center}.c{margin:30px auto;max-width:820px;border:6px double #1b2e4f;padding:50px 40px}h1{font-size:34px;margin:8px 0}.n{font-size:34px;margin:18px 0;border-bottom:1px solid #999;display:inline-block;padding:0 24px}p{font-size:20px;line-height:1.6}.s{margin-top:60px;font-size:16px}@media print{.b{display:none}}</style>
+    <div class="c"><div style="font-size:18px">Shri Krishna Bhakta Sabha</div><h1>Certificate of Achievement</h1><p>This is to certify that</p><div class="n">${nm}</div><p>(Roll No ${String(PG.roll).replace(/[<>&]/g, '')})</p>
+    <p>has completed <b>${n} ${p.word.toLowerCase()}s</b> of <b>${String(p.course).replace(/[<>&]/g, '')}</b><br>in the One on One sessions with the teacher.</p><p>Hari Om</p><div class="s">${today}<br>Shri Krishna Bhakta Sabha</div></div>
+    <p class="b"><button onclick="window.print()" style="font-size:18px;padding:10px 20px">Print or save as PDF</button></p>`);
+  w.document.close();
+}
 function progressCard() {
   const l = S.progress || [];
   if (!l.length) return '';
