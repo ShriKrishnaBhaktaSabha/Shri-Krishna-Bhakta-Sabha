@@ -6051,7 +6051,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       h += '<div class="mp-card ' + (my ? 'mine' : hs.length ? '' : 'open') + '"><h3>' + lab(c) + (low[c] && !hs.length ? '<span class="mp-tag">Needs reciters</span>' : '') + (done[c] ? '<span class="mp-tag">You have recited this</span>' : '') + '</h3>';
       if(!hs.length) h += '<p class="mp-small" style="margin:0">Free (' + (c ? '' : '') + S.verses[c] + ' verses)</p>';
       hs.sort(function(a, b){ return a.a - b.a; }).forEach(function(b){
-        h += '<p style="margin:2px 0">' + (b.entire ? '' : '<b>Verses ' + b.a + ' to ' + b.b + ':</b> ') + '<b>' + esc(b.name) + (mine(b.name) ? ' (you)' : '') + '</b>, buddy ' + esc(b.buddy) + (b.buddyOk ? ' (confirmed)' : ' (not yet confirmed)') + (b.status === 'Pending' ? ' <span class="mp-tag red">waiting for approval</span>' : '') + '</p>';
+        h += '<p style="margin:2px 0">' + (b.entire ? '' : '<b>Verses ' + b.a + ' to ' + b.b + ':</b> ') + '<b>' + esc(b.name) + (mine(b.name) ? ' (you)' : '') + '</b>, buddy ' + (b.buddy ? esc(b.buddy) + (b.buddyOk ? ' (confirmed)' : ' (not yet confirmed)') : '<b>needed</b>') + (b.status === 'Pending' ? ' <span class="mp-tag red">waiting for approval</span>' : '') + '</p>';
       });
       if(hs.length && !full) h += '<p class="mp-small" style="margin:2px 0">Still free: verses ' + freeText(S.verses[c], hs) + '</p>';
       if(waiting) h += '<p class="mp-small" style="margin:2px 0">' + waiting + ' on the waitlist</p>';
@@ -6086,11 +6086,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(!mineB.length && !asBuddy.length) h += '<p>You have no booking yet. Open "Book a chapter".</p>';
     mineB.forEach(function(b){
       var ses = S.sessions.filter(function(s){ return s.date === b.date; })[0] || { time: '' };
-      h += '<div class="mp-card mine"><b>' + lab(b.ch) + ' (' + pretty(b.portion) + ')</b><br>' + esc(pd(b.date)) + ', ' + esc(ses.time) + '<br>Buddy: <b>' + esc(b.buddy) + '</b> ' + (b.buddyOk ? '(confirmed)' : '(not yet confirmed)') + (b.status === 'Pending' ? '<br><span class="mp-tag red">waiting for the organizer\u2019s approval</span>' : '') + (b.handTo ? '<br>Handover offered to ' + esc(b.handTo) : '') +
-        '<br><button type="button" data-a="tell" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '" data-b="' + esc(b.buddy) + '">Tell my buddy on WhatsApp</button>' +
-        (ses.cancelLocked === false ? '<button type="button" class="no" data-a="cancel" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">Cancel</button>' : '') + '</div>';
+      h += '<div class="mp-card mine"><b>' + lab(b.ch) + ' (' + pretty(b.portion) + ')</b><br>' + esc(pd(b.date)) + ', ' + esc(ses.time) + (b.buddy ? '<br>Buddy: <b>' + esc(b.buddy) + '</b> ' + (b.buddyOk ? '(confirmed)' : '(not yet confirmed)') : '<br><span class="mp-tag red">Please choose a buddy. Your earlier buddy cannot join.</span>') + (b.status === 'Pending' ? '<br><span class="mp-tag red">waiting for the organizer\u2019s approval</span>' : '') + (b.handTo ? '<br>Handover offered to ' + esc(b.handTo) : '') +
+        '<br>' + (b.buddy ? '<button type="button" data-a="tell" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '" data-b="' + esc(b.buddy) + '">Tell my buddy on WhatsApp</button>' : '') +
+        (ses.closed ? '' : '<button type="button" data-a="bcform" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">' + (b.buddy ? 'Change my buddy' : 'Choose a buddy') + '</button>') +
+        (ses.cancelLocked === false ? '<button type="button" class="no" data-a="cancel" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">Cancel</button>' : '') +
+        (F['bc' + b.date + '_' + b.ch] ? '<div class="mp-form"><label for="mpbc' + b.date + '_' + b.ch + '">New buddy</label><select id="mpbc' + b.date + '_' + b.ch + '">' + nameOpts(b.buddy, 'Choose your buddy') + '</select><p class="mp-small">The new buddy must confirm in their own My bookings page.</p><div><button type="button" class="go" data-a="bcsave" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">Save the new buddy</button><button type="button" data-a="bcclose" data-d="' + b.date + '" data-c="' + b.ch + '">Close</button></div></div>' : '') + '</div>';
     });
-    asBuddy.forEach(function(b){ h += '<div class="mp-card"><b>You are the buddy</b> for ' + esc(b.name) + ': ' + lab(b.ch) + ' (' + pretty(b.portion) + '), ' + esc(pd(b.date)) + '</div>'; });
+    asBuddy.forEach(function(b){ var bs2 = S.sessions.filter(function(x){ return x.date === b.date; })[0]; h += '<div class="mp-card"><b>You are the buddy</b> for ' + esc(b.name) + ': ' + lab(b.ch) + ' (' + pretty(b.portion) + '), ' + esc(pd(b.date)) + (bs2 && !bs2.closed ? '<br><button type="button" class="no" data-a="bout" data-d="' + b.date + '" data-c="' + b.ch + '" data-p="' + esc(b.portion) + '">I can no longer be the buddy</button>' : '') + '</div>'; });
     var dates = {}; mineB.concat(S.bookings.filter(function(b){ return mine(b.buddy) && b.date >= today; })).forEach(function(b){ dates[b.date] = 1; });
     Object.keys(dates).sort().forEach(function(d){
       h += '<button type="button" class="go" data-a="join" data-d="' + d + '">Joining details for ' + esc(pd(d)) + '</button>';
@@ -6119,6 +6121,22 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     return h + '</tbody></table></div><p class="mp-small">' + S.devotees.length + ' devotees in the list.</p>';
   }
   function canA(p){ return A && A.perms.indexOf(p) >= 0; }
+  function allOpts(sel, ph){ return '<option value="">' + esc(ph) + '</option>' + A.names.map(function(n){ return '<option' + (sel && key(n) === key(sel) ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); }
+  function orgEditForm(b, it){
+    return '<tr><td colspan="5"><div class="mp-form"><b>Change this booking</b> (' + lab(b.ch) + ')' +
+      '<label for="mpe_n' + b.row + '">Devotee</label><select id="mpe_n' + b.row + '">' + allOpts(b.name, 'Choose the devotee') + '</select>' +
+      '<label for="mpe_p' + b.row + '">Portion (type Entire, or Verses 1-10)</label><input id="mpe_p' + b.row + '" value="' + esc(b.entire ? 'Entire' : 'Verses ' + b.a + '-' + b.b) + '" style="width:12em">' +
+      '<label for="mpe_b' + b.row + '">Buddy</label><select id="mpe_b' + b.row + '">' + allOpts(b.buddy, 'No buddy yet') + '</select>' +
+      '<label><input type="checkbox" id="mpe_k' + b.row + '"' + (b.buddyOk ? ' checked' : '') + '> The buddy has confirmed</label>' +
+      '<div><button type="button" class="go" data-a="aesave" data-r="' + b.row + '" data-i="' + it + '">Save the change</button><button type="button" data-a="aeclose" data-r="' + b.row + '">Close</button></div></div></td></tr>';
+  }
+  function orgAssign(){
+    var ds = A.sessions.filter(function(x){ return x.date >= S.today; }), chs = '';
+    for(var c = 0; c <= 18; c++) chs += '<option value="' + c + '">' + lab(c) + '</option>';
+    return '<h3 class="mp-h">Book a chapter for a devotee</h3><p class="mp-small">For a devotee who cannot use the app. The booking is confirmed straight away, with no deadline.</p>' +
+      (ds.length ? '<div class="mp-row"><div><label for="mpad_d">Date</label><br><select id="mpad_d">' + ds.map(function(x){ return '<option value="' + x.date + '">' + esc(pd(x.date)) + '</option>'; }).join('') + '</select></div><div><label for="mpad_c">Chapter</label><br><select id="mpad_c">' + chs + '</select></div><div><label for="mpad_p">Portion</label><br><input id="mpad_p" value="Entire" style="width:9em"></div></div>' +
+      '<label for="mpad_n">Devotee</label><br><select id="mpad_n">' + allOpts('', 'Choose the devotee') + '</select><br><label for="mpad_b">Buddy (can be left empty)</label><br><select id="mpad_b">' + allOpts('', 'No buddy yet') + '</select><br><button type="button" class="go" data-a="aassign">Book it</button>' : '<p>Please add a parayanam date first (see "Parayanam dates" below).</p>');
+  }
   function renderOrg(){
     if(!A) return '<p>Loading\u2026</p>';
     var h = '<p class="mp-small">Signed in as ' + (A.role === 'super' ? 'Super Admin' : 'Coordinator') + '.</p>';
@@ -6132,10 +6150,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
           var it = esc(JSON.stringify([{ row: b.row, ts: b.ts, name: b.name }]));
           return '<tr><td>' + lab(b.ch) + (b.entire ? '' : '<br>v' + b.a + '-' + b.b) + '</td><td>' + esc(b.name) + (b.ns ? ' <span class="mp-tag red">' + b.ns + ' no-show</span>' : '') + '</td><td>' + esc(b.buddy) + (b.buddyOk ? '' : ' (not confirmed)') + '</td><td>' + esc(b.status) + '</td><td>' +
             (b.status === 'Pending' && canA('approve') ? '<button type="button" class="go" data-a="aapp" data-i="' + it + '">Approve</button>' : '') +
-            (b.status === 'Booked' || b.status === 'Pending' ? '<button type="button" class="go" data-a="achk" data-s="Completed" data-i="' + it + '">Recited</button><button type="button" class="no" data-a="achk" data-s="No-show" data-i="' + it + '">Did not come</button>' + (canA('cancelBookings') ? '<button type="button" class="no" data-a="acan" data-i="' + it + '">Cancel</button>' : '') : '<button type="button" data-a="achk" data-s="Booked" data-i="' + it + '">Undo</button>') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+            (b.status === 'Booked' || b.status === 'Pending' ? '<button type="button" class="go" data-a="achk" data-s="Completed" data-i="' + it + '">Recited</button><button type="button" class="no" data-a="achk" data-s="No-show" data-i="' + it + '">Did not come</button>' + (canA('cancelBookings') ? '<button type="button" class="no" data-a="acan" data-i="' + it + '">Cancel</button>' : '') + (canA('editBookings') ? '<button type="button" data-a="aeform" data-r="' + b.row + '">Change</button>' : '') : '<button type="button" data-a="achk" data-s="Booked" data-i="' + it + '">Undo</button>') + '</td></tr>' + (F['e' + b.row] ? orgEditForm(b, it) : ''); }).join('') + '</tbody></table></div>' +
           '<label for="mpNote">Reason to show devotees when you cancel (optional)</label><br><input id="mpNote" maxlength="120" style="width:100%">';
       }
     }
+    if(canA('assign')) h += orgAssign();
     if(canA('share')){
       h += '<h3 class="mp-h">Share the allotment on WhatsApp</h3><button type="button" data-a="ashare">Make the message for the date above</button>';
       if(SHARE) h += '<textarea id="mpShare" readonly>' + esc(SHARE) + '</textarea><a class="mp-btn go" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(SHARE) + '">Send on WhatsApp</a>';
@@ -6178,6 +6197,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(a === 'unwait'){ act({ sub: 'unwait', date: date, ch: c }, function(){ render(); msg('Removed from the waitlist.'); }); return; }
     if(a === 'cancel'){ if(!confirm('Cancel this booking?')) return; act({ sub: 'cancel', date: d, ch: c, portion: t.getAttribute('data-p') }, function(){ render(); msg('Your booking was cancelled.'); }); return; }
     if(a === 'hand'){ var to = fv('mph' + c); if(!to){ msg('Please choose a devotee.', true); return; } act({ sub: 'hand', date: date, ch: c, portion: t.getAttribute('data-p'), to: to }, function(){ delete F[c]; render(); msg('Offer sent. The devotee must accept it.'); }); return; }
+    if(a === 'bcform'){ F['bc' + d + '_' + c] = 1; render(); return; }
+    if(a === 'bcclose'){ delete F['bc' + d + '_' + c]; render(); return; }
+    if(a === 'bcsave'){ var nbv = fv('mpbc' + d + '_' + c); if(!nbv){ msg('Please choose the new buddy.', true); return; } act({ sub: 'buddychg', date: d, ch: c, portion: t.getAttribute('data-p'), buddy: nbv }, function(){ delete F['bc' + d + '_' + c]; render(); msg('Saved. Please tell your new buddy to confirm.'); }); return; }
+    if(a === 'bout'){ if(!confirm('You will no longer be the buddy. The devotee will be asked to choose a new buddy. Continue?')) return; act({ sub: 'buddyout', date: d, ch: c, portion: t.getAttribute('data-p') }, function(){ render(); msg('Thank you. The devotee will choose a new buddy.'); }); return; }
     if(a === 'bud'){ act({ sub: 'buddy', date: d, ch: c, portion: t.getAttribute('data-p'), accept: t.getAttribute('data-y') }, function(){ render(); msg('Thank you.'); }); return; }
     if(a === 'hans'){ act({ sub: 'handans', date: d, ch: c, portion: t.getAttribute('data-p'), accept: t.getAttribute('data-y') }, function(){ render(); msg('Thank you.'); }); return; }
     if(a === 'tell'){
@@ -6190,6 +6213,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(a === 'achk'){ act({ sub: 'a_checkin', items: t.getAttribute('data-i'), status: t.getAttribute('data-s') }, function(){ render(); msg('Saved.'); }); return; }
     if(a === 'aapp'){ act({ sub: 'a_approve', items: t.getAttribute('data-i') }, function(){ render(); msg('Approved.'); }); return; }
     if(a === 'acan'){ if(!confirm('Cancel this booking? A public record is kept.')) return; act({ sub: 'a_cancel', items: t.getAttribute('data-i'), note: fv('mpNote') }, function(){ render(); msg('Cancelled.'); }); return; }
+    if(a === 'aeform'){ F['e' + t.getAttribute('data-r')] = 1; render(); return; }
+    if(a === 'aeclose'){ delete F['e' + t.getAttribute('data-r')]; render(); return; }
+    if(a === 'aesave'){ var rr = t.getAttribute('data-r'), kk = body.querySelector('#mpe_k' + rr); act({ sub: 'a_edit', item: JSON.stringify(JSON.parse(t.getAttribute('data-i'))[0]), name: fv('mpe_n' + rr), portion: fv('mpe_p' + rr) || 'Entire', buddy: fv('mpe_b' + rr), ok: kk && kk.checked ? '1' : '0' }, function(){ delete F['e' + rr]; render(); msg('Saved.'); }); return; }
+    if(a === 'aassign'){ if(!fv('mpad_n')){ msg('Please choose the devotee.', true); return; } act({ sub: 'a_assign', date: fv('mpad_d'), ch: fv('mpad_c'), portion: fv('mpad_p') || 'Entire', name: fv('mpad_n'), buddy: fv('mpad_b') }, function(){ render(); msg('Booked. It is confirmed.'); }); return; }
     if(a === 'ashare'){ act({ sub: 'a_share', date: adate }, function(j){ SHARE = j.text; render(); }); return; }
     if(a === 'asess'){ if(!fv('mpsd')){ msg('Please choose the date.', true); return; } act({ sub: 'a_addsession', date: fv('mpsd'), time: fv('mpst'), note: fv('mpsn'), join: fv('mpsj') }, function(){ render(); msg('Saved. Devotees can book this date now.'); }); return; }
     if(a === 'aopen'){ act({ sub: 'a_sessopen', date: d, open: t.getAttribute('data-y') }, function(){ render(); msg('Saved.'); }); return; }
