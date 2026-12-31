@@ -692,7 +692,7 @@ function vRequest() {
   $('v').innerHTML = `<div class="card" oninput="prevS()"><h3>Create a session</h3>
   <p class="mut">Type the start time and the minutes for each devotee. The end time is worked out for you. Every devotee of the course gets a slot. The devotees are placed by their mistakes (0, 1, 2, 3 ...). A devotee with the volunteer's remark in her earlier session goes to the end. A devotee with no mistakes record is not placed automatically: add her later with Add devotee, and she goes to the end. For the very first session, when nobody has a record, everybody follows the order of the devotee list. To split one dashakam into parts, fill the number of devotees for this part; the next part takes the rest.</p>
   <label>Course</label><select id="rc" onchange="courseRules();prevS()">${S.courses.filter(c => c.active).map(c => `<option>${esc(c.name)}</option>`).join('')}</select>
-  <label>Session type</label><select id="rtype">${(S.types || ['One on one session']).map(x => `<option>${esc(x)}</option>`).join('')}</select>
+  <label>Session type</label><select id="rtype">${(S.types || ['One on one session']).map(x => `<option value="${esc(x)}">${esc(x === 'IP' ? 'Individual Parayanam' : x)}</option>`).join('')}</select>
   <label id="rlab">Dashakam or chapter number</label><input id="rles" type="number" inputmode="numeric" min="1" step="1">
   <label>Date</label><input id="rdt" type="date">
   <label>Start time (IST)</label>${tin('rst', '')}
