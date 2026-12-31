@@ -193,7 +193,7 @@ function render() {
   }
   if (!S) {
     // signed in by the website only: no roll number or PIN here
-    a.innerHTML = `<main><div class="card"><h2>One on One Session</h2><p>${busy || cred ? 'Opening\u2026 please wait.' : 'Please open this page from the Sabha website, with the <b>One on One Session</b> button. It signs you in with your website login, so no roll number or PIN is needed.'}</p><a class="ghost" style="display:inline-block;padding:12px 18px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--pri)" href="${SITE}">Go to the Sabha website</a></div></main>`;
+    a.innerHTML = `<main><div class="card"><h2>One on One Session</h2><p>${busy || cred ? 'Opening\u2026 please wait.' : 'Please open this page from the Sabha website: login, open the class card of your course (for example Sriman Narayaneeyam) and tap the button <b>1-1 / IP</b>. It signs you in with your website login, so no roll number or PIN is needed. If you came here by a saved link or after a long wait, go to the website and tap the button again.'}</p><a class="ghost" style="display:inline-block;padding:12px 18px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--pri)" href="${SITE}">Go to the Sabha website</a></div></main>`;
     return;
   }
   if (!S) {
@@ -522,6 +522,15 @@ function copyReport(id) {
   navigator.clipboard.writeText(t).then(() => msg('Copied. You can paste it in Excel or WhatsApp.'), () => msg('Could not copy. Please try again.', 1));
 }
 const slotTable = (list, ro) => `<div style="overflow-x:auto"><table class="tb sm"><tr><th>Roll No</th><th>Name</th><th>Time</th><th>Status</th>${isSa() && !(list[0] && list[0].ip) ? '<th>Initial</th><th>Final</th><th>PST</th><th>1-1</th><th>Remark</th>' : ''}<th>Action</th></tr>${list.map(l => slotRow(l, ro)).join('')}</table></div>`;
+async function startNow(id) {
+  let s = S.sessions.find(x => x.id == id);
+  const now = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false }).slice(0, 5);
+  if (!(await ask('Start the session now at ' + t12(now) + '? The first devotee becomes Now and the expected times of the others follow the real start time.', { ok: 'Start session' }))) return;
+  if (now !== s.start) { if (!(await call('sessionStart', { id, time: now }))) return; s = S.sessions.find(x => x.id == id) || s; }
+  const first = (s.slots || []).filter(x => x.status === 'Scheduled').sort((a, b) => a.order - b.order)[0];
+  if (!first) return msg('No devotee is waiting in this session.', 1);
+  setSlot(first.id, 'Now');
+}
 async function sessionStart(id) {
   const v = pt($('ss_' + id).value, '', '');
   if (!v) { msg('Please type the start time like 8:50 AM.', 1); return; }
@@ -553,7 +562,7 @@ function cons(s) {
   }
   const nw = sl.find(x => x.status === 'Now'), nx = sl.filter(x => x.status === 'Scheduled').slice(0, 10);
   const notStarted = s.status === 'Confirmed' && !sl.some(x => ['Now', 'Done', 'Missed'].includes(x.status));
-  const stBox = notStarted && (isAd() || S.user.role === 'Zoom Volunteer') && (isAd() || s.date === S.today) ? `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px"><b>Real start time of the session</b>
+  const stBox = notStarted && (isAd() || S.user.role === 'Zoom Volunteer') && (isAd() || s.date === S.today) ? `<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:12px"><button class="ok" onclick="startNow('${s.id}')">Start session now</button><div class="mut">One tap: the real start time is the time now and the first devotee becomes Now.</div><br><b>Real start time of the session</b>
     <div class="mut">Planned start: ${esc(t12(s.start))}. If the session starts early or late, type the real start time. The expected time of every waiting devotee changes with it.</div>
     <label>Start time</label>${tin('ss_' + s.id, s.start, '', '')}
     <button class="ok" onclick="sessionStart('${s.id}')">Change the start time</button></div>` : '';
@@ -628,6 +637,7 @@ function vAdmin() {
       ${s.ruled ? `<button class="ghost" onclick="whoNot('${s.id}')">Devotees without a slot</button>` : ''}
       ${full ? `<button class="ghost" onclick="whyOrder('${s.id}')">Why this order?</button>` : ''}
       <button class="ghost" onclick="copyTimes('${s.id}')">Copy devotee timings</button>
+      <button class="ghost" onclick="copyReminder('${s.id}')">Copy reminder message</button>
       <button class="ghost" onclick="waS('${s.id}')">Share on WhatsApp</button>
       ${full ? `<button class="bad" onclick="delS('${s.id}')">Delete session</button>` : ''}</details>
     ${s.status === 'Cancelled' ? '' : cons(s)}</div>`;
@@ -681,6 +691,16 @@ function waS(id) {
   const s = S.sessions.find(x => x.id == id);
   const t = `Hari Om\nOne on One Session\nCourse: ${ttl(s)}\nDate: ${dtf(s.date)}\nTime: ${rng(s.start, s.end)} IST\nTeachers and Zoom Volunteers, please open the app and confirm the time you are available.`;
   window.open('https://wa.me/?text=' + encodeURIComponent(t));
+}
+// a reminder for the devotees' WhatsApp group: the approximate time of each devotee and how to join (no Zoom link or passcode in it)
+function copyReminder(id) {
+  const s = S.sessions.find(x => x.id == id), ip = s.type === 'IP';
+  const list = (s.slots || []).slice().sort((a, b) => a.order - b.order).filter(l => !['Not Available', 'Cancelled'].includes(l.status));
+  if (!list.length) return msg('There is no devotee in this session yet.', 1);
+  const t = `Hari Om \u{1F64F}\n\nReminder: ${ttl(s)}\n${dtf(s.date)}, ${rng(s.start, s.end)} IST\n\nYour approximate time (please be ready 10 minutes before):\n` +
+    list.map(l => `${l.roll} ${l.name} - ${t12(l.pstart || l.start)}`).join('\n') +
+    `\n\nHow to join:\n1. Open the Sabha website and login with your mobile number.\n2. Open the class card "${s.course}" and tap the button "1-1 / IP".\n3. Tap "Open Zoom link" at your time.\n\nOnly devotees who join through the website will be admitted. For help WhatsApp 9841811210.\n\nShri Krishna Bhakta Sabha`;
+  navigator.clipboard.writeText(t).then(() => msg('Copied. Now paste it in the devotees WhatsApp group.'), () => msg('Could not copy. Please try again.', 1));
 }
 function copyTimes(id) {
   const s = S.sessions.find(x => x.id == id);
@@ -752,6 +772,9 @@ async function reqS() {
   const cr = S.courses.find(c => c.name === x.course);
   if (cr && cr.lessons && (+x.lesson > cr.lessons || +x.lesson < 1)) return msg(lessonWordC(cr.name) + ' number must be between 1 and ' + cr.lessons, 1);
   if (!x.course || !x.lesson || !x.date || !x.start || !x.per) return msg('Please fill the course, dashakam number, date, start time (with AM or PM, for example 9:00 AM) and minutes for each devotee', 1);
+  const gap = Math.round((new Date(x.date + 'T00:00:00') - new Date(S.today + 'T00:00:00')) / 86400000);
+  if (gap > 30 && !(await ask('This date (' + dtf(x.date) + ') is ' + gap + ' days from today. Is the date and the year right?', { ok: 'Yes, create it' }))) return;
+  if (gap < 0 && !(await ask('This date (' + dtf(x.date) + ') is in the past. Create the session anyway?', { ok: 'Yes, create it' }))) return;
   if (await call('createSession', x)) { tab = 'sessions'; render(); }
 }
 
