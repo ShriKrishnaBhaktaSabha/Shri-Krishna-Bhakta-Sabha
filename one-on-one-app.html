@@ -317,7 +317,7 @@ function vSessions() {
 // ---------- small building blocks ----------
 const kv = rows => `<table class="kv">${rows.filter(r => r[1] !== null && r[1] !== '').map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('')}</table>`;
 const byStart = (a, b) => tmn(a.start) - tmn(b.start);
-const timesTable = (l0, cancel) => { const l = l0.slice().sort(byStart), hasN = l.some(c => c.name); return `<div style="overflow-x:auto"><table class="tb sm"><tr><th>From</th><th>To</th>${hasN ? '<th>Name</th>' : ''}${cancel ? '<th>Action</th>' : ''}</tr>${l.map(c => `<tr><td>${t12(c.start)}</td><td>${t12(c.end)}</td>${hasN ? `<td>${esc(c.name || '')}</td>` : ''}${cancel ? `<td>${c.past ? '<span class="mut">Time is over</span>' : `<button class="ghost" style="margin:0;padding:6px 12px" onclick="relC('${c.id}')">Cancel</button>`}</td>` : ''}</tr>`).join('')}</table></div>`; };
+const timesTable = (l0, cancel) => { const l = l0.slice().sort(byStart), hasN = l.some(c => c.name); return `<div style="overflow-x:auto"><table class="tb sm"><tr><th>From</th><th>To</th>${hasN ? '<th>Name</th>' : ''}${cancel ? '<th>Action</th>' : ''}</tr>${l.map(c => `<tr><td>${t12(c.start)}</td><td>${t12(c.end)}</td>${hasN ? `<td>${esc(c.name || '')}</td>` : ''}${cancel ? `<td>${c.past ? '<span class="mut">Time is over</span>' : `<button class="ghost" style="margin:0 6px 0 0;padding:6px 12px" onclick="chgC('${c.id}','${c.start}','${c.end}')">Change my time</button><button class="ghost" style="margin:0;padding:6px 12px" onclick="relC('${c.id}')">Cancel</button>`}</td>` : ''}</tr>`).join('')}</table></div>`; };
 function rollRanges(list) {
   const a = list.slice().sort((x, y) => x.order - y.order), out = [];
   let i = 0;
@@ -369,13 +369,39 @@ function coverIt(id) {
   if (!a || !b) return msg('Please type the start and end time, for example 12:30 PM', 1);
   call('claim', { id, start: a, end: b });
 }
+// the teacher or volunteer changes her own confirmed time (any time before the session is over)
+async function chgC(id, st, en) {
+  const w = await ask('Your confirmed time is ' + t12(st) + ' to ' + t12(en) + '. What do you want to do?', { options: [
+    { v: 'end', t: 'I can stay only until an earlier time' }, { v: 'now', t: 'I cannot continue from now' }, { v: 'both', t: 'Change my start and end time' }], ok: 'Next' });
+  if (!w) return;
+  if (w === 'now') { if (await ask('You will not be available from now on. The Admin will be told that another person is needed. Continue?')) { if (await call('coverChange', { coverId: id, stop: 'now' })) msg('Thank you. The Admin can now see that your time is free.'); } return; }
+  let a = st, b = en;
+  if (w === 'both') { const v = await ask('New start time, for example 1:30 PM', { input: true, value: t12(st) }); if (v === null) return; a = pt(v, '06:00', '23:59'); if (!a) return msg('Please type the time like 1:30 PM', 1); }
+  const v2 = await ask('New end time, for example 2:00 PM', { input: true, value: t12(en) }); if (v2 === null) return;
+  b = pt(v2, '06:00', '23:59'); if (!b) return msg('Please type the time like 2:00 PM', 1);
+  if (await call('coverChange', { coverId: id, start: a, end: b })) msg('Your time is changed to ' + t12(a) + ' to ' + t12(b) + '.');
+}
+// Admin: give a confirmed time (or the part from a chosen time) to another teacher or volunteer
+async function repC(id, st, en) {
+  const f = await ask('Give this time (' + t12(st) + ' to ' + t12(en) + ') from which time? Leave empty for the whole time. For example 2:00 PM', { input: true, value: '', ok: 'Next' });
+  if (f === null) return;
+  let from = '';
+  if (f.trim()) { from = pt(f, '06:00', '23:59'); if (!from) return msg('Please type the time like 2:00 PM', 1); }
+  let j;
+  try { const r = await ooPost(JSON.stringify(Object.assign({ action: 'coverOptions', coverId: id, from }, cred))); j = await r.json(); if (!j.ok) throw new Error(j.error); }
+  catch (e) { return msg(e.message || 'Network problem. Please try again.', 1); }
+  if (!j.opts.length) return msg('There is no other person of this role to choose from.', 1);
+  const w = await ask('Choose the person for ' + t12(j.from) + ' to ' + t12(j.to) + ' (people who are free are listed first):', { options: j.opts.map(o => ({ v: o.id, t: (o.free ? '' : '(not free) ') + o.name + ' - ' + o.state })), ok: 'Give this time' });
+  if (!w) return;
+  if (await call('coverReplace', { coverId: id, toUser: w, from })) msg('Done.');
+}
 async function relC(id) { if (await ask('Cancel this confirmed time?')) { if (await call('release', { coverId: id })) msg('The time is cancelled.'); } }
 
 // ---------- My slots ----------
 function vMine() { return S.user.role === 'Teacher' ? vMineT() : vMineV(); }
 const tTable = list => !list.length ? '' : `<div style="overflow-x:auto"><table class="tb"><tr><th>Date</th><th>Lesson</th><th>Start Time</th><th>End Time</th><th>Action</th></tr>
   ${list.map(x => `<tr><td>${dtf(x.s.date)}</td><td>${esc(lessonLabel(x.s.course, x.s.lesson))}</td><td>${t12(x.c.start)}</td><td>${t12(x.c.end)}</td><td>${['Completed', 'Cancelled'].includes(x.s.status) || x.c.past ? ''
-    : `<button class="bad" style="margin:0;padding:8px 14px" onclick="relC('${x.c.id}')">Cancel</button>`}</td></tr>`).join('')}</table></div>`;
+    : `<button class="ghost" style="margin:0 6px 0 0;padding:8px 14px" onclick="chgC('${x.c.id}','${x.c.start}','${x.c.end}')">Change my time</button><button class="bad" style="margin:0;padding:8px 14px" onclick="relC('${x.c.id}')">Cancel</button>`}</td></tr>`).join('')}</table></div>`;
 function vMineT() {
   const rc = [];
   S.sessions.filter(s => s.course === mineCourse).forEach(s => (s.mine || []).forEach(c => rc.push({ s, c })));
@@ -473,6 +499,7 @@ function saveMarks(sid, scope) {
 function vMineV() {
   const list = S.sessions.filter(s => (s.mine || []).length).sort((x, y) => ((x.status === 'Completed') - (y.status === 'Completed')) || byDate(x, y));
   $('v').innerHTML = list.length ? list.map(s => `<div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px"><span>${esc(ttl(s))}</span>${togBtn(s)}</h3><span class="badge">${esc(stl(s))}</span>${cardOpen(s) ? `
+    ${(s.gaps || []).length ? `<div class="card" style="background:#fde2e2;border-color:#c0392b"><b>Needed: ${s.gaps.map(g => (g.role === 'Teacher' ? 'a teacher' : 'a volunteer') + ' from ' + t12(g.start) + ' to ' + t12(g.end)).join('; ')}.</b> Nobody is confirmed for ${s.gaps.length > 1 ? 'these times' : 'this time'}. Use "Change volunteer" (or "Change teacher") on the list below, or ask the other volunteers to confirm.</div>` : ''}
     ${s.pending ? `<div class="card" style="background:#fff3cd;border-color:var(--gold)"><b>Devotees are not added yet.</b> ${esc(s.pendingWhy || '')} They are added automatically, in the right order, when the earlier session is completed. Devotees cannot see this session until then. Teachers and volunteers can confirm their times now.</div>` : ''}
     ${kv([['Date', dtf(s.date)], ['Session time', rng(s.start, s.end)], ['Each devotee', s.per + ' minutes'], ['Zoom', zoomHtml(s)], ['Live on YouTube', yt(s)]])}
     <b>My confirmed time</b>${timesTable(s.mine, !['Completed', 'Cancelled'].includes(s.status))}
@@ -638,7 +665,7 @@ function setSlot(id, st) {
 // ---------- Admin ----------
 function covTable(s, rn, label) {
   const l = (s.covers || []).filter(c => c.role === rn).sort((a, b) => a.start.localeCompare(b.start));
-  return `<b>${label}</b>` + (l.length ? `<div style="overflow-x:auto"><table class="tb sm"><tr><th>Name</th><th>From</th><th>To</th><th>Action</th></tr>${l.map(c => `<tr><td>${esc(c.name)}</td><td>${t12(c.start)}</td><td>${t12(c.end)}</td><td>${(['Completed', 'Cancelled'].includes(s.status) || !isAd()) ? '' : `<button class="ghost" style="margin:0;padding:6px 12px" onclick="relC('${c.id}')">Remove</button>`}</td></tr>`).join('')}</table></div>` : '<p class="mut" style="margin:4px 0 10px">Not yet confirmed</p>');
+  return `<b>${label}</b>` + (l.length ? `<div style="overflow-x:auto"><table class="tb sm"><tr><th>Name</th><th>From</th><th>To</th><th>Action</th></tr>${l.map(c => `<tr><td>${esc(c.name)}</td><td>${t12(c.start)}</td><td>${t12(c.end)}</td><td>${(['Completed', 'Cancelled'].includes(s.status) || !isAd()) ? '' : `<button class="ghost" style="margin:0;padding:6px 12px" onclick="relC('${c.id}')">Remove</button> <button class="ghost" style="margin:0;padding:6px 12px" onclick="repC('${c.id}','${c.start}','${c.end}')">Change ${rn === 'Teacher' ? 'teacher' : 'volunteer'}</button> <button class="ghost" style="margin:0;padding:6px 12px" onclick="chgC('${c.id}','${c.start}','${c.end}')">Change time</button>`}</td></tr>`).join('')}</table></div>` : '<p class="mut" style="margin:4px 0 10px">Not yet confirmed</p>');
 }
 // each session card can be opened (−) or closed (+); finished sessions start closed
 const openCards = {};
@@ -651,6 +678,7 @@ function vAdmin() {
   if (!S.sessions.length) { $('v').innerHTML = '<div class="card">No sessions yet. Use "Create session".</div>'; return; }
   const full = isAd();
   const cardFull = s => `<div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px"><span>${esc(ttl(s))}</span>${togBtn(s)}</h3><span class="badge">${esc(stl(s))}</span>
+    ${(s.gaps || []).length ? `<div class="card" style="background:#fde2e2;border-color:#c0392b"><b>Needed: ${s.gaps.map(g => (g.role === 'Teacher' ? 'a teacher' : 'a volunteer') + ' from ' + t12(g.start) + ' to ' + t12(g.end)).join('; ')}.</b> Nobody is confirmed for ${s.gaps.length > 1 ? 'these times' : 'this time'}. Use "Change volunteer" (or "Change teacher") on the list below, or ask the other volunteers to confirm.</div>` : ''}
     ${s.pending ? `<div class="card" style="background:#fff3cd;border-color:var(--gold)"><b>Devotees are not added yet.</b> ${esc(s.pendingWhy || '')} They are added automatically, in the right order, when the earlier session is completed. Devotees cannot see this session until then. Teachers and volunteers can confirm their times now.</div>` : ''}
     ${kv([['Date', dtf(s.date)], ['Session time', rng(s.start, s.end)], ['Each devotee', s.per + ' minutes'], [s.type === 'IP' ? 'Volunteer cover' : 'Teacher and volunteer cover', s.ready >= s.n ? 'All devotee slots' : s.ready ? 'Some devotee slots' : 'No devotee slots yet'], ['Zoom', zoomHtml(s)], ['Live on YouTube', yt(s)]])}
     ${s.type === 'IP' ? '' : covTable(s, 'Teacher', 'Teachers')}${covTable(s, 'Volunteer', 'Zoom Volunteers')}
