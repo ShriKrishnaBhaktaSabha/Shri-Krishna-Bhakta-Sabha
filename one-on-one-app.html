@@ -300,7 +300,7 @@ const ttl2 = s => s.course + ' | ' + (/narayaneeyam/i.test(s.course) ? 'Dashakam
 const typeLabel = t => t === 'One on one session' ? 'One-to-One' : t === 'IP' ? 'Individual Parayanam' : t;
 const ttl = s => s.course + (s.lesson ? ' - ' + lessonLabel(s.course, s.lesson) : '') + (s.type ? ' - ' + typeLabel(s.type) : '') + (s.parts > 1 && s.part ? ' - Part ' + s.part : '');
 const SLL = { 'Scheduled': 'Waiting', 'Now': 'Now', 'Done': 'Done', 'Missed': 'Missed the slot', 'Not Available': 'Not available' };
-const stl = s => s.status === 'Awaiting Confirmation' ? (s.type === 'IP' ? (!s.vc ? 'Waiting for Volunteer' : 'Waiting for matching times') : (!s.tc && !s.vc ? 'Waiting for Teacher and Volunteer' : !s.tc ? 'Waiting for Teacher' : !s.vc ? 'Waiting for Volunteer' : 'Waiting for matching times')) : s.status;
+const stl = s => s.pending ? 'Waiting for the earlier session (no devotees yet)' : s.status === 'Awaiting Confirmation' ? (s.type === 'IP' ? (!s.vc ? 'Waiting for Volunteer' : 'Waiting for matching times') : (!s.tc && !s.vc ? 'Waiting for Teacher and Volunteer' : !s.tc ? 'Waiting for Teacher' : !s.vc ? 'Waiting for Volunteer' : 'Waiting for matching times')) : s.status;
 const byDate = (x, y) => (String(x.date) + String(x.start)).localeCompare(String(y.date) + String(y.start));
 const zoomHtml = s => s.zoom ? `<a href="${esc(s.zoom)}" target="_blank" rel="noopener">Open Zoom link</a>${s.zoomInfo ? ' <span class="mut">' + esc(s.zoomInfo) + '</span>' : ''}` : '';
 const link = s => s.zoom ? `<div style="margin-top:6px">Zoom: ${zoomHtml(s)}</div>` : '';
@@ -470,6 +470,7 @@ function saveMarks(sid, scope) {
 function vMineV() {
   const list = S.sessions.filter(s => (s.mine || []).length).sort((x, y) => ((x.status === 'Completed') - (y.status === 'Completed')) || byDate(x, y));
   $('v').innerHTML = list.length ? list.map(s => `<div class="card"><h3>${esc(ttl(s))}</h3><span class="badge">${esc(stl(s))}</span>
+    ${s.pending ? `<div class="card" style="background:#fff3cd;border-color:var(--gold)"><b>Devotees are not added yet.</b> ${esc(s.pendingWhy || '')} They are added automatically, in the right order, when the earlier session is completed. Devotees cannot see this session until then. Teachers and volunteers can confirm their times now.</div>` : ''}
     ${kv([['Date', dtf(s.date)], ['Session time', rng(s.start, s.end)], ['Each devotee', s.per + ' minutes'], ['Zoom', zoomHtml(s)], ['Live on YouTube', yt(s)]])}
     <b>My confirmed time</b>${timesTable(s.mine, !['Completed', 'Cancelled'].includes(s.status))}
     ${progress(s)}${report(s, s.slots, false)}${cons(s)}</div>`).join('')
@@ -645,6 +646,7 @@ function vAdmin() {
   if (!S.sessions.length) { $('v').innerHTML = '<div class="card">No sessions yet. Use "Create session".</div>'; return; }
   const full = isAd();
   const cardFull = s => `<div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px"><span>${esc(ttl(s))}</span>${togBtn(s)}</h3><span class="badge">${esc(stl(s))}</span>
+    ${s.pending ? `<div class="card" style="background:#fff3cd;border-color:var(--gold)"><b>Devotees are not added yet.</b> ${esc(s.pendingWhy || '')} They are added automatically, in the right order, when the earlier session is completed. Devotees cannot see this session until then. Teachers and volunteers can confirm their times now.</div>` : ''}
     ${kv([['Date', dtf(s.date)], ['Session time', rng(s.start, s.end)], ['Each devotee', s.per + ' minutes'], [s.type === 'IP' ? 'Volunteer cover' : 'Teacher and volunteer cover', s.ready >= s.n ? 'All devotee slots' : s.ready ? 'Some devotee slots' : 'No devotee slots yet'], ['Zoom', zoomHtml(s)], ['Live on YouTube', yt(s)]])}
     ${s.type === 'IP' ? '' : covTable(s, 'Teacher', 'Teachers')}${covTable(s, 'Volunteer', 'Zoom Volunteers')}
     ${s.status === 'Cancelled' ? '' : progress(s) + report(s, s.slots, isSa())}
