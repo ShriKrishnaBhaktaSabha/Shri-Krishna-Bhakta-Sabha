@@ -252,6 +252,7 @@ function render() {
   if (r === 'Devotee') tabs.push(['progress', 'My progress']);
   if (['Teacher', 'Zoom Volunteer'].includes(r)) tabs.push(['mine', 'My slots']);
   if (ad || r === 'Coordinator') tabs.push(['request', 'Create session']);
+  if (ad) tabs.push(['history', 'Request history']);
   if (ad) tabs.push(['links', 'Links']);
   const pn = ad ? S.users.filter(u => u.status === 'Pending').length : 0;
   if (ad) tabs.push(['users', 'Users' + (pn ? ' (' + pn + ' pending)' : '')]);
@@ -260,7 +261,7 @@ function render() {
   a.innerHTML = `<header><span><b>${esc(S.user.name)} (${esc(r)})</b> <span style="font-weight:400;font-size:13px;opacity:.8">v${APP_VERSION}</span> <span id="upd" style="font-weight:400;font-size:12px;opacity:.7">${lastOk ? 'Updated ' + lastOk.toLocaleTimeString('en-IN') : ''}</span></span><span>
     ${r === 'Devotee' ? `<button class="ghost" onclick="togBig()" title="Large text">${big ? 'A-' : 'A+'}</button><button class="ghost" onclick="togLang()">${lang === 'ta' ? 'English' : '\u0ba4\u0bae\u0bbf\u0bb4\u0bcd'}</button>` : ''}<button class="ghost" onclick="call('data')">Refresh</button>${(S.roles || []).length > 1 && cred && (cred.mobile || cred.ticket) ? '<button class="ghost" onclick="switchRole()">Switch role</button>' : ''}${(r === 'Devotee' && !(cred && cred.mobile)) || (cred && cred.ticket) ? '' : '<button class="ghost" onclick="chPin()">Change PIN</button>'}<button class="ghost" onclick="logout()">Back to the Sabha website</button></span></header>
     <main>${S.viewing ? `<div class="card" style="background:#fff3cd;border:2px solid #c99a2e"><b>You are viewing the screen of ${esc(S.viewing)}.</b> Read only: nothing can be changed here.<br><button onclick="stopView()">Stop viewing</button></div>` : ''}${verBanner()}<nav>${tabs.map(t => `<button class="${tab == t[0] ? '' : 'ghost'}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join('')}</nav><div id="v"></div></main>`;
-  ({ sessions: vSessions, progress: vProgress, mine: vMine, request: vRequest, links: vLinks, users: vUsers, courses: vCourses })[tab]();
+  ({ sessions: vSessions, progress: vProgress, mine: vMine, request: vRequest, history: vHistory, links: vLinks, users: vUsers, courses: vCourses })[tab]();
   // slot requests: devotees see what they can ask for; volunteers and Admin see what waits for a decision
   if (tab === 'sessions' && r === 'Devotee') $('v').insertAdjacentHTML('afterbegin', howCard() + progressCard() + reqOpenCard());
   if (tab === 'sessions' && ad) loadDash();
@@ -372,15 +373,16 @@ async function relC(id) { if (await ask('Cancel this confirmed time?')) { if (aw
 
 // ---------- My slots ----------
 function vMine() { return S.user.role === 'Teacher' ? vMineT() : vMineV(); }
+const tTable = list => !list.length ? '' : `<div style="overflow-x:auto"><table class="tb"><tr><th>Date</th><th>Lesson</th><th>Start Time</th><th>End Time</th><th>Action</th></tr>
+  ${list.map(x => `<tr><td>${dtf(x.s.date)}</td><td>${esc(lessonLabel(x.s.course, x.s.lesson))}</td><td>${t12(x.c.start)}</td><td>${t12(x.c.end)}</td><td>${['Completed', 'Cancelled'].includes(x.s.status) || x.c.past ? ''
+    : `<button class="bad" style="margin:0;padding:8px 14px" onclick="relC('${x.c.id}')">Cancel</button>`}</td></tr>`).join('')}</table></div>`;
 function vMineT() {
   const rc = [];
   S.sessions.filter(s => s.course === mineCourse).forEach(s => (s.mine || []).forEach(c => rc.push({ s, c })));
   rc.sort((x, y) => (x.s.date + x.c.start).localeCompare(y.s.date + y.c.start));
   $('v').innerHTML = `${liveMarks()}${poolCards()}<div class="card"><h3>My slots</h3><label for="mc">Course</label>
     <select id="mc" onchange="mineCourse=this.value;vMine()"><option value="">-- Select course --</option>${S.courses.filter(c => c.active).map(c => `<option ${c.name === mineCourse ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-    ${mineCourse ? (rc.length ? `<div style="overflow-x:auto"><table class="tb"><tr><th>Date</th><th>Lesson</th><th>Start Time</th><th>End Time</th><th>Action</th></tr>
-      ${rc.map(x => `<tr><td>${dtf(x.s.date)}</td><td>${esc(lessonLabel(x.s.course, x.s.lesson))}</td><td>${t12(x.c.start)}</td><td>${t12(x.c.end)}</td><td>${['Completed', 'Cancelled'].includes(x.s.status) || x.c.past ? ''
-        : `<button class="bad" style="margin:0;padding:8px 14px" onclick="relC('${x.c.id}')">Cancel</button>`}</td></tr>`).join('')}</table></div>`
+    ${mineCourse ? (rc.length ? `${tTable(rc.filter(x => recentS(x.s)))}${rc.some(x => !recentS(x.s)) ? `<details><summary>Earlier dashakams (${rc.filter(x => !recentS(x.s)).length})</summary>${tTable(rc.filter(x => !recentS(x.s)))}</details>` : ''}`
       : '<p class="mut">You have not confirmed any time for this course.</p>') : ''}</div>
     ${mineCourse ? marksCard(rc) : ''}`;
 }
@@ -447,33 +449,34 @@ function savePool(sid) {
 function marksCard(rc) {
   const ex = S.sessions.filter(s => s.course === mineCourse && extraSlots(s).length);
   if (!rc.length && !ex.length) return '';
-  return `<div class="card"><h3>Mistakes and remarks</h3><p class="mut">Both the <b>initial</b> and the <b>final</b> number of mistakes are needed for every devotee; the remark is optional. Tick <b>PST</b> or <b>1-1</b> if the devotee is eligible to become a PST or a 1-1 teacher. Mark only the devotees you conducted. Devotees nobody has marked yet are also shown to the other teachers of the session in the card "waiting to be marked".</p>${rc.map(x => marksPanel(x.s, x.c)).join('')}${ex.map(s => marksPanel(s, null)).join('')}</div>`;
+  return `<div class="card"><h3>Mistakes and remarks</h3><p class="mut">Both the <b>initial</b> and the <b>final</b> number of mistakes are needed for every devotee; the remark is optional. Tick <b>PST</b> or <b>1-1</b> if the devotee is eligible to become a PST or a 1-1 teacher. Mark only the devotees you conducted. Devotees nobody has marked yet are also shown to the other teachers of the session in the card "waiting to be marked".</p>${rc.filter(x => recentS(x.s)).map(x => marksPanel(x.s, x.c)).join('')}${ex.filter(recentS).map(s => marksPanel(s, null)).join('')}${rc.some(x => !recentS(x.s)) || ex.some(s => !recentS(s)) ? `<details><summary><b>Earlier dashakams</b></summary>${rc.filter(x => !recentS(x.s)).map(x => marksPanel(x.s, x.c)).join('')}${ex.filter(s => !recentS(s)).map(s => marksPanel(s, null)).join('')}</details>` : ''}</div>`;
 }
 function marksPanel(s, c) {
   const sl = blockList(s, c), rowsE = sl.filter(z => ['Done', 'Now'].includes(z.status));
   const need = sl.filter(z => z.status === 'Done' && !marked(z)).length;
   const title = `${esc(lessonLabel(s.course, s.lesson))} &middot; ${dtf(s.date)} &middot; ${c ? t12(c.start) + ' to ' + t12(c.end) : 'assigned to you by a volunteer'}${need ? ` <span class="badge No">${need} to mark</span>` : ''}`;
   let body;
-  if (!rowsE.length) body = '<p class="mut">No devotee in this time has attended, so there is nothing to mark.</p>';
+  const absent = sl.filter(z => ['Missed', 'Not Available'].includes(z.status)), absTxt = absent.length ? `<p class="mut">Not marked, because they did not attend: ${absent.map(z => esc(z.roll) + (z.status === 'Missed' ? ' (missed the slot)' : ' (not available)')).join(', ')}</p>` : '';
+  if (!rowsE.length) body = '<p class="mut">No devotee in this time has attended, so there is nothing to mark. You do not need to do anything here.</p>' + absTxt;
   else body = `<div style="overflow-x:auto"><table class="tb sm"><tr><th>Roll No</th><th>Name</th><th>Time taken</th><th>Initial</th><th>Final</th><th>Eligible</th><th>Remarks</th></tr>${rowsE.map(z =>
     `<tr><td><b>${esc(z.roll)}</b></td><td>${esc(z.name)}${z.assignedBy ? `<br><span class="mut">Assigned to you by ${esc(z.assignedBy)}</span>` : ''}</td><td>${tkn(z)}</td><td><input id="mk_${z.id}" ${NUMATTR} style="width:64px" value="${esc(z.ini)}"></td><td><input id="mf_${z.id}" ${NUMATTR} style="width:64px" value="${esc(z.mistakes)}"></td><td style="white-space:nowrap">${eligBoxes('mp_', 'mo_', z)}</td><td><input id="rm_${z.id}" style="min-width:180px" maxlength="200" placeholder="optional" value="${esc(z.remark)}"></td></tr>`).join('')}</table></div>
-    <button class="ok" onclick="saveMarks('${s.id}','${c ? c.id : 'x'}')">Save</button>`;
+    <button class="ok" onclick="saveMarks('${s.id}','${c ? c.id : 'x'}')">Save</button>${absTxt}`;
   return `<details><summary>${title}</summary>${body}</details>`;
 }
 function saveMarks(sid, scope) {
   const s = S.sessions.find(x => x.id == sid), c = scope === 'x' ? null : (s.mine || []).find(x => x.id == scope);
   const x = readRows(blockList(s, c), 'mk_', 'mf_', 'rm_', 'mp_', 'mo_');
   if (x.bad) return msg('Please type both the initial and the final number of mistakes (digits only) for ' + x.bad + '. Nothing was saved.', 1);
-  if (!x.items.length) return msg('Please type the initial and final mistakes of at least one devotee', 1);
+  if (!x.items.length) return msg('Nothing to save yet. Type the initial and final mistakes of the devotees who attended. Devotees who missed their slot or were not available are not marked.', 1);
   call('markMany', { items: x.items });
 }
 function vMineV() {
   const list = S.sessions.filter(s => (s.mine || []).length).sort((x, y) => ((x.status === 'Completed') - (y.status === 'Completed')) || byDate(x, y));
-  $('v').innerHTML = list.length ? list.map(s => `<div class="card"><h3>${esc(ttl(s))}</h3><span class="badge">${esc(stl(s))}</span>
+  $('v').innerHTML = list.length ? list.map(s => `<div class="card"><h3 style="display:flex;justify-content:space-between;gap:8px"><span>${esc(ttl(s))}</span>${togBtn(s)}</h3><span class="badge">${esc(stl(s))}</span>${cardOpen(s) ? `
     ${s.pending ? `<div class="card" style="background:#fff3cd;border-color:var(--gold)"><b>Devotees are not added yet.</b> ${esc(s.pendingWhy || '')} They are added automatically, in the right order, when the earlier session is completed. Devotees cannot see this session until then. Teachers and volunteers can confirm their times now.</div>` : ''}
     ${kv([['Date', dtf(s.date)], ['Session time', rng(s.start, s.end)], ['Each devotee', s.per + ' minutes'], ['Zoom', zoomHtml(s)], ['Live on YouTube', yt(s)]])}
     <b>My confirmed time</b>${timesTable(s.mine, !['Completed', 'Cancelled'].includes(s.status))}
-    ${progress(s)}${report(s, s.slots, false)}${cons(s)}</div>`).join('')
+    ${progress(s)}${report(s, s.slots, false)}${cons(s)}` : ''}</div>`).join('')
     : '<div class="card">You have not confirmed any time yet. Open the Sessions tab to confirm.</div>';
 }
 
@@ -543,7 +546,7 @@ function report(s, list, marks) {
   const tc = {}; sl.filter(x => x.status === 'Done' && x.teacher).forEach(x => { tc[x.teacher] = (tc[x.teacher] || 0) + 1; });
   const tcs = !ip && Object.keys(tc).length ? ' Devotees conducted: ' + Object.keys(tc).map(k => esc(k) + ' ' + tc[k]).join(', ') + '.' : '';
   const sum = `<p class="mut" style="margin:6px 0">Planned: ${rng(s.start, s.end)}.${tcs}${sp ? ` Actual: ${t12(hmm(sp.a))}${sp.b !== null ? ' to ' + t12(hmm(sp.b)) : ' (still running)'}${over > 0 ? ' (' + over + ' min later than planned)' : ''}.` : ''}${avg !== null ? ` Average per devotee: ${avg.toFixed(1)} min (${dn.length} devotees). Times are to the nearest minute.` : ''}</p>`;
-  const row = x => `<tr><td><b>${esc(x.roll)}</b></td><td>${esc(x.name)}${x.swapped ? ` <span class="mut">(swapped with ${esc(x.swapped)})</span>` : ''}</td>${ip ? '' : `<td>${esc(['Missed', 'Not Available'].includes(x.status) ? '' : x.teacher)}</td>`}<td>${esc(x.volunteer)}</td><td>${rng(x.pstart, x.pend)}</td><td>${x.sat ? t12(x.sat) + (x.dat ? ' to ' + t12(x.dat) : '') : ''}</td><td>${taken(x)}</td><td>${SLL[x.status] || x.status}</td>${marks ? `<td>${esc(x.ini || '')}</td><td>${esc(x.mistakes || '')}</td><td>${esc(x.pst || '')}</td><td>${esc(x.one || '')}</td><td>${esc(x.remark || '')}</td>` : ''}<td>${esc(x.vremark || '')}</td></tr>`;
+  const row = x => `<tr><td><b>${esc(x.roll)}</b></td><td>${esc(x.name)}${x.swapped ? ` <span class="mut">(swapped with ${esc(x.swapped)})</span>` : ''}</td>${ip ? '' : `<td>${esc(['Missed', 'Not Available'].includes(x.status) ? '' : x.teacher)}${x.assignedBy && !['Missed', 'Not Available'].includes(x.status) ? `<br><span class="mut">chosen by ${esc(x.assignedBy)}</span>` : ''}</td>`}<td>${esc(x.volunteer)}</td><td>${rng(x.pstart, x.pend)}</td><td>${x.sat ? t12(x.sat) + (x.dat ? ' to ' + t12(x.dat) : '') : ''}</td><td>${taken(x)}</td><td>${SLL[x.status] || x.status}</td>${marks ? `<td>${esc(x.ini || '')}</td><td>${esc(x.mistakes || '')}</td><td>${esc(x.pst || '')}</td><td>${esc(x.one || '')}</td><td>${esc(x.remark || '')}</td>` : ''}<td>${esc(x.vremark || '')}</td></tr>`;
   return `<details><summary>Session report</summary>${sum}<div style="overflow-x:auto"><table class="tb sm"><tr><th>Roll No</th><th>Name</th>${ip ? '' : '<th>Teacher</th>'}<th>Volunteer</th><th>Planned</th><th>Actual</th><th>Taken</th><th>Status</th>${marks ? '<th>Initial</th><th>Final</th><th>PST</th><th>1-1</th><th>Teacher remark</th>' : ''}<th>Volunteer remark</th></tr>${sl.map(row).join('')}</table></div>
     <button class="ghost" onclick="copyReport('${s.id}')">Copy report</button></details>`;
 }
@@ -551,7 +554,7 @@ function copyReport(id) {
   const s = S.sessions.find(x => x.id == id), ip = s.type === 'IP', marks = !ip && (isSa() || S.user.role === 'Teacher');
   const sl = (s.slots && s.slots.length ? s.slots : s.tslots || []).slice().sort((a, b) => a.order - b.order);
   const head = ['Roll No', 'Name'].concat(ip ? [] : ['Teacher'], ['Volunteer', 'Planned', 'Actual', 'Minutes', 'Status'], marks ? ['Initial mistakes', 'Final mistakes', 'Eligible PST', 'Eligible 1-1', 'Teacher remark'] : [], ['Volunteer remark', 'Swapped with']);
-  const t = [ttl(s) + ' | ' + dtf(s.date), head.join('\t')].concat(sl.map(x => [x.roll, x.name].concat(ip ? [] : [['Missed', 'Not Available'].includes(x.status) ? '' : x.teacher], [x.volunteer, rng(x.pstart, x.pend), x.sat ? t12(x.sat) + (x.dat ? ' to ' + t12(x.dat) : '') : '', dmin(x) === null ? '' : dmin(x), SLL[x.status] || x.status], marks ? [x.ini || '', x.mistakes || '', x.pst || '', x.one || '', x.remark || ''] : [], [x.vremark || '', x.swapped || '']).join('\t'))).join('\n');
+  const t = [ttl(s) + ' | ' + dtf(s.date), head.join('\t')].concat(sl.map(x => [x.roll, x.name].concat(ip ? [] : [['Missed', 'Not Available'].includes(x.status) ? '' : x.teacher + (x.assignedBy ? ' (chosen by ' + x.assignedBy + ')' : '')], [x.volunteer, rng(x.pstart, x.pend), x.sat ? t12(x.sat) + (x.dat ? ' to ' + t12(x.dat) : '') : '', dmin(x) === null ? '' : dmin(x), SLL[x.status] || x.status], marks ? [x.ini || '', x.mistakes || '', x.pst || '', x.one || '', x.remark || ''] : [], [x.vremark || '', x.swapped || '']).join('\t'))).join('\n');
   navigator.clipboard.writeText(t).then(() => msg('Copied. You can paste it in Excel or WhatsApp.'), () => msg('Could not copy. Please try again.', 1));
 }
 const slotTable = (list, ro) => `<div style="overflow-x:auto"><table class="tb sm"><tr><th>Roll No</th><th>Name</th><th>Time</th><th>Status</th>${isSa() && !(list[0] && list[0].ip) ? '<th>Initial</th><th>Final</th><th>PST</th><th>1-1</th><th>Remark</th>' : ''}<th>Action</th></tr>${list.map(l => slotRow(l, ro)).join('')}</table></div>`;
@@ -639,7 +642,9 @@ function covTable(s, rn, label) {
 }
 // each session card can be opened (−) or closed (+); finished sessions start closed
 const openCards = {};
-const cardOpen = s => openCards[s.id] !== undefined ? openCards[s.id] : !['Completed', 'Cancelled'].includes(s.status);
+// the sessions of the latest two dashakams (or chapters) of a course are open; older ones are closed until tapped
+const recentS = s => { const ls = [...new Set(S.sessions.filter(x => x.course === s.course && x.status !== 'Cancelled').map(x => x.lesson))].sort((a, b) => b - a); return s.lesson >= (ls[1] || ls[0] || 0); };
+const cardOpen = s => openCards[s.id] !== undefined ? openCards[s.id] : (!['Completed', 'Cancelled'].includes(s.status) || recentS(s));
 const togBtn = s => `<button class="ghost" style="margin:0;padding:2px 14px;font-size:22px;line-height:1.2" title="${cardOpen(s) ? 'Close' : 'Open'}" onclick="togCard('${s.id}')">${cardOpen(s) ? '&minus;' : '+'}</button>`;
 function togCard(id) { const s = S.sessions.find(x => x.id == id); openCards[id] = !cardOpen(s); render(); }
 function vAdmin() {
@@ -847,9 +852,19 @@ async function reqRevoke(id) {
   if (q && await ask('Take back the approval of ' + q.roll + ' ' + q.name + '? She is removed from the session and her request waits for approval again.', { ok: 'Take back' })) await call('reqRevoke', { reqId: id });
 }
 async function reqDec(id, yes) {
-  if (yes) return call('reqDecide', { reqId: id, approve: true });
+  if (yes) { const rm = await ask('Remark for the records (optional). Only admins can see it; the devotee cannot.', { input: true, max: 200, ok: 'Approve' }); if (rm === null) return; return call('reqDecide', { reqId: id, approve: true, remark: rm.trim() }); }
   const n = await ask('Reason for not approving (optional). The devotee will see it.', { input: true, max: 100, ok: 'Reject' });
   if (n !== null) await call('reqDecide', { reqId: id, approve: false, note: n.trim() });
+}
+let hisF = '', hisQ = '';
+function vHistory() {
+  const all = S.reqHistory || [], q = hisQ.trim().toLowerCase();
+  const l = all.filter(x => (!hisF || x.status === hisF) && (!q || (x.roll + ' ' + x.name + ' ' + x.by).toLowerCase().includes(q)));
+  $('v').innerHTML = `<div class="card"><h3>Slot request history</h3><p class="mut">Every approved and rejected request for one on one and Individual Parayanam sessions, latest first (up to 400). The remark is for admins only.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="hf" onchange="hisF=this.value;vHistory()"><option value="">All</option><option ${hisF === 'Approved' ? 'selected' : ''}>Approved</option><option ${hisF === 'Rejected' ? 'selected' : ''}>Rejected</option></select>
+    <input id="hq" placeholder="Search roll no, name or decided by" value="${esc(hisQ)}" oninput="hisQ=this.value;clearTimeout(window._hq);window._hq=setTimeout(()=>{vHistory();const e=$('hq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},400)" style="max-width:320px"></div>
+    <p class="mut">${l.length} of ${all.length} requests</p>
+    ${l.length ? `<div style="overflow-x:auto"><table class="tb sm"><tr><th>Decided</th><th>Devotee</th><th>Session</th><th>Decision</th><th>Reason given</th><th>Remark</th></tr>${l.map(x => `<tr><td>${esc(x.at)}<br><span class="mut">by ${esc(x.by)}</span></td><td><b>${esc(x.roll)}</b> ${esc(x.name)}<br><span class="mut">asked ${esc(x.askedAt)}</span></td><td>${esc(lessonLabel(x.course, x.lesson))}, ${esc(typeLabel(x.type))}<br><span class="mut">${dtf(x.date)}</span></td><td>${x.status === 'Approved' ? 'Approved' : '<span style="color:var(--bad)">Rejected</span>'}${x.note ? '<br><span class="mut">Told to devotee: ' + esc(x.note) + '</span>' : ''}</td><td>${esc(x.reason)}</td><td>${esc(x.remark)}</td></tr>`).join('')}</table></div>` : '<p class="mut">No requests match.</p>'}</div>`;
 }
 async function reqAll() { if (await ask('Approve all ' + (S.reqs || []).length + ' requests? The devotees are added at the end of their sessions.', { ok: 'Approve all' })) await call('reqApproveAll'); }
 // who comes before me: the devotees ahead who are still waiting, so that I know after whom I recite
@@ -957,7 +972,7 @@ async function vProgress() {
   $('v').innerHTML = PG.prog.map((p, i) => `<div class="card"><h3>${esc(p.course)}</h3>
     <p><b>One on One</b> (${p.done11.length} ${esc(p.word.toLowerCase())}s): ${esc(rng2(p.done11))}<br><b>Individual Parayanam</b> (${p.doneIP.length}): ${esc(rng2(p.doneIP))}</p>
     ${p.next ? `<p><b data-nt>${lang === 'ta' ? '\u0b85\u0b9f\u0bc1\u0ba4\u0bcd\u0ba4 \u0ba4\u0b9a\u0b95\u0bae\u0bcd' : 'Next dashakam'}</b>: ${esc(p.word)} ${p.next}</p>` : ''}
-    ${p.marks && p.marks.length ? `<p class="mut">Mistakes (initial to final): ${p.marks.map(m => esc(p.word + ' ' + m.lesson + ': ' + (m.ini === '' ? '' : m.ini + ' to ') + m.fin)).join('; ')}</p>` : ''}
+    ${p.marks && p.marks.length ? `<p class="mut">Mistakes (initial to final): ${p.marks.slice(-2).map(m => esc(p.word + ' ' + m.lesson + ': ' + (m.ini === '' ? '' : m.ini + ' to ') + m.fin)).join('; ')}</p>${p.marks.length > 2 ? `<details><summary>Earlier dashakams (${p.marks.length - 2})</summary><p class="mut">${p.marks.slice(0, -2).map(m => esc(p.word + ' ' + m.lesson + ': ' + (m.ini === '' ? '' : m.ini + ' to ') + m.fin)).join('; ')}</p></details>` : ''}` : ''}
     ${p.earned.length ? `<p><b>Certificate</b>: ${p.earned.map(n => `<button class="ok" style="margin:2px 6px 2px 0" onclick="certOpen(${i},${n})">${n} ${esc(p.word.toLowerCase())}s</button>`).join('')}</p>` : `<p class="mut">The first certificate is given after ${p.milestones[0] || 25} ${esc(p.word.toLowerCase())}s of One on One.</p>`}
     ${p.recs.length ? `<details><summary><b>Recordings of my sessions</b></summary>${p.recs.map(x => `<div style="margin-top:6px"><a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="mut">${dtf(x.date)}${x.exact ? ', opens near your turn' : ''}</span></div>`).join('')}</details>` : ''}</div>`).join('') || '<div class="card">Nothing is recorded for you yet.</div>';
   applyView();
@@ -1099,7 +1114,7 @@ function vLinks() {
     <label>Roll numbers in order</label><textarea id="orl" placeholder="SN0194 SN0217 SN0185 ..."></textarea>
     <div class="mut" id="ocnt"></div>
     <button onclick="saveOrd()">Save order</button>
-    ${(S.orders || []).length ? `<details open><summary>Saved orders (${S.orders.length})</summary><table class="tb sm"><tr><th>Course</th><th>Type</th><th>Number</th><th>Rolls</th><th></th></tr>${S.orders.map((o, i) => `<tr><td>${esc(o.course)}</td><td>${esc(typeLabel(o.type))}</td><td>${o.lesson}</td><td>${o.rolls.split(' ').length}</td><td><button class="ghost" style="margin:0 6px 4px 0;padding:6px 12px" onclick="editOrd(${i})">Edit</button>${isSa() ? `<button class="bad" style="margin:0 0 4px 0;padding:6px 12px" onclick="delOrd(${i})">Delete</button>` : ''}</td></tr>`).join('')}</table></details>` : ''}</div>
+    ${(S.orders || []).length ? `<details open><summary>Saved orders (${S.orders.length})</summary><table class="tb sm"><tr><th>Course</th><th>Type</th><th>Number</th><th>Rolls</th><th></th></tr>${S.orders.map((o, i) => `<tr><td>${esc(o.course)}</td><td>${esc(typeLabel(o.type))}</td><td>${o.lesson}</td><td>${o.rolls.split(' ').length}</td><td><button class="ghost" style="margin:0 6px 4px 0;padding:6px 12px" onclick="editOrd(${i})">Edit</button>${isAd() ? `<button class="bad" style="margin:0 0 4px 0;padding:6px 12px" onclick="delOrd(${i})">Clear saved order</button>` : ''}</td></tr>`).join('')}</table></details>` : ''}</div>
   <div class="card"><h3>Courses: Zoom link and number of ${'dashakams or chapters'}</h3>${S.courses.filter(c => c.active).map(c => `<div style="border-top:1px solid var(--line);margin-top:10px"><b>${esc(c.name)}</b>
     <label>Zoom link</label><input id="zl_${c.id}" value="${esc(c.zoom || '')}" placeholder="https://zoom.us/j/...">
     <label>Meeting details shown with the link (meeting ID, passcode)</label><input id="zi_${c.id}" maxlength="100" value="${esc(c.zoomInfo || '')}" placeholder="Meeting ID: 838 7299 2561 | Passcode: 18">
@@ -1121,11 +1136,11 @@ function editOrd(i) {
 }
 async function delOrd(i) {
   const o = S.orders[i];
-  if (await ask('Delete the saved order for ' + o.course + ', ' + lessonLabel(o.course, o.lesson) + ', ' + typeLabel(o.type) + '? That session will then follow the mistakes of the earlier session.', { ok: 'Delete' })) await call('setOrder', { course: o.course, lesson: o.lesson, type: o.type, rolls: '' });
+  if (await ask('Delete the saved order for ' + o.course + ', ' + lessonLabel(o.course, o.lesson) + ', ' + typeLabel(o.type) + '? That session will then follow the mistakes of the earlier session.', { ok: 'Clear' })) await call('setOrder', { course: o.course, lesson: o.lesson, type: o.type, rolls: '' });
 }
 async function saveOrd() {
   const x = { course: $('oc').value, type: $('ot').value, lesson: $('on').value, rolls: $('orl').value };
-  if (!x.rolls.trim()) return msg('Please type the roll numbers. Only the Super Admin can delete a saved order, with its Delete button.', 1);
+  if (!x.rolls.trim()) return msg('Please type the roll numbers. To remove a saved order, use its Clear saved order button.', 1);
   if (!x.lesson) return msg('Please type the dashakam or chapter number', 1);
   await call('setOrder', x);
 }
@@ -1194,7 +1209,7 @@ async function syncLive() {
 // Volunteers refresh every 30 seconds and devotees every 90 seconds (this keeps the progress and times up to date)
 let pollAt = 0;
 const sessionLive = () => S && S.sessions.some(x => x.date === S.today && ['Confirmed', 'In Progress'].includes(x.status));
-function touch() { lastOk = new Date(); const e = $('upd'); if (e) e.textContent = 'Updated ' + lastOk.toLocaleTimeString('en-IN'); }
+function touch() { lastOk = new Date(); const e = $('upd'); if (e) { e.style.color = ''; e.textContent = 'Updated ' + lastOk.toLocaleTimeString('en-IN') + (S && S.user.role !== 'Devotee' && sessionLive() ? ' (refreshes by itself every 10 seconds)' : ''); } }
 async function tick(force) {
   if (!cred || !S || busy || slotPending > 0 || !['Devotee', 'Zoom Volunteer', 'Teacher', 'Coordinator'].includes(S.user.role) || document.hidden || !$('pop').hidden) return;
   const gap = S.user.role === 'Devotee' ? 25000 : (sessionLive() ? 9000 : 28000);   // staff look every 10 seconds while a session runs
@@ -1207,8 +1222,10 @@ async function tick(force) {
     if (slotPending > 0) return;
     if (j.ok && j.sessions && JSON.stringify([j.sessions, j.reqs, j.reqOpen, j.progress]) !== JSON.stringify([S.sessions, S.reqs, S.reqOpen, S.progress])) { lastOk = new Date(); keepInputs(() => { S = j; render(); }); }
     else if (j.ok && j.ver) { S.ver = j.ver; touch(); }
-  } catch (e) {}
+    pollBad = 0;
+  } catch (e) { pollBad++; const el = $('upd'); if (el && pollBad >= 2) { el.style.color = '#ffb4b4'; el.textContent = 'Not updating (check the internet). Tap Refresh.'; } }
 }
+let pollBad = 0;
 setInterval(() => tick(false), 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(true); });
 </script>
