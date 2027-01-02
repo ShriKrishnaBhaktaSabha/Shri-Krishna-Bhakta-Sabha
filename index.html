@@ -6369,7 +6369,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     });
     if(S.zoom && S.zoom.link){
       var z = h('div', 'ah-card'); z.appendChild(h('h3', '', 'Zoom'));
-      var a = h('a', 'ah-btn go', 'Open the Adityahridayam Zoom'); a.href = S.zoom.link; a.target = '_blank'; a.rel = 'noopener'; z.appendChild(a);
+      var a = h('a', 'class-join', 'Join in Zoom'); a.href = S.zoom.link; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('aria-label', 'Join the Adityahridayam Parayanam in Zoom'); try{ window.skbsZoomAsk(a, { name: 'Adityahridayam Parayanam', course: 'Adityahridayam Parayanam', link: S.zoom.link, reg: [] }); }catch(e){} z.appendChild(a);
       z.appendChild(h('p', 'ah-zid', 'Meeting ID: ' + S.zoom.id + (S.zoom.pass ? '   Passcode: ' + S.zoom.pass : '')));
       z.appendChild(h('p', 'ah-small', 'A volunteer lets in only the devotees whose turn it is.'));
       z.appendChild(h('p', 'ah-small', 'Those who wish to listen can follow the recitation on YouTube.'));
