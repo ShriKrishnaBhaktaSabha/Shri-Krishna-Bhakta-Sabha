@@ -4662,7 +4662,11 @@ const FIREBASE_CONFIG = {
         if(first){ tmsg.textContent = 'Please correct the points marked above.'; tmsg.className = 'prac-msg err'; if(first.focus) first.focus(); return; }
         act(sv, tmsg, { action: 'practicesave', sched: sched.map(function(x){ return { course: x.course, days: x.days, from: x.from, to: x.to, seats: x.seats }; }), langs: lsel, qual: fQ.value, prof: fP.value, link: fK.value.trim(), platform: fPl.value, mid: fPl.value === 'Zoom' ? fM.value : '', pass: fPl.value === 'Zoom' ? fW.value : '', note: fN.value });
       });
-      body.appendChild(form);
+      /* the details are behind an Edit button once the card is complete (a new teacher sees the form straight away) */
+      var eb = el('button', 'prac-btn', 'Edit my practice session details'); eb.type = 'button'; eb.id = 'pracEditBtn';
+      eb.setAttribute('aria-expanded', String(!me.complete)); form.hidden = !!me.complete; eb.hidden = !me.complete;
+      eb.addEventListener('click', function(){ form.hidden = !form.hidden; eb.setAttribute('aria-expanded', String(!form.hidden)); eb.textContent = form.hidden ? 'Edit my practice session details' : 'Close the details'; if(!form.hidden) form.scrollIntoView({ block: 'start' }); });
+      body.appendChild(eb); body.appendChild(form);
     }
   }
 
