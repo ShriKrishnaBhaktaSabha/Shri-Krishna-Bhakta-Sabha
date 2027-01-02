@@ -6257,7 +6257,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 /* Adityahridayam: the weekly (Saptahika) Parayanam. Devotees join, tick their free Sundays and see who is allotted; helpers approve and mark. */
 (function(){
   var API = 'https://script.google.com/macros/s/AKfycbx-hwpCdvyEDGOdLFG2eCyvgowkaqcOZE1-EQ72RvV_ayd61gdOUqHQ9QYWKss-BhXz-Q/exec';
-  var dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, person = '', repMode = 'date';
+  var ZJ = {}, dlg = null, body = null, S = null, A = null, mode = 'me', busy = false, person = '', repMode = 'date';
   var SELFSUB = { state: 1, join: 1, avail: 1, confirm: 1, cannot: 1, willing: 1, pracchoose: 1 };
   var MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var DAY = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -6301,6 +6301,12 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     document.head.appendChild(st);
   }
 
+  function copyText(t, btn){
+    function ok(){ var o = btn.textContent; btn.textContent = 'Copied. Now paste it in WhatsApp.'; setTimeout(function(){ btn.textContent = o; }, 3000); }
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok, fb); return; } }catch(e){}
+    fb();
+    function fb(){ var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-999px'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){ window.prompt('Copy this message:', t); } document.body.removeChild(ta); }
+  }
   function who(slots){
     var ul = h('ul', 'ah-who');
     if(!slots.length){ ul.appendChild(h('li', '', 'No one yet')); return ul; }
@@ -6345,10 +6351,22 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     if(me.status === 'Pending'){ var p = h('div', 'ah-card'); p.appendChild(h('h3', '', 'Your name is in the list.')); p.appendChild(h('p', '', 'A sevak will guide you and welcome you soon. Please come back shortly.')); body.appendChild(p); return; }
     if(me.status === 'Learning'){ learningCard(); return; }
     if(me.status !== 'Active'){ var pa = h('div', 'ah-card'); pa.appendChild(h('h3', '', me.status === 'Paused' ? 'Your turns are paused' : 'You are not in the list')); pa.appendChild(h('p', '', 'Please write to the Sabha on WhatsApp 9841811210 if you would like to start again.')); body.appendChild(pa); return; }
+    if(me.lost){
+      var lc = h('div', 'ah-card'); lc.style.cssText = 'background:#fff3cd;border-color:#c9972a';
+      lc.appendChild(h('h3', '', 'Your place on ' + pretty(me.lost.date) + ' was given to the next devotee'));
+      lc.appendChild(h('p', '', 'You did not confirm within the time given, so the place went to the next devotee in line. You have last preference for the next allotment, until you next confirm a place or recite. Please keep your Sundays ticked and confirm as soon as a place is given to you, within 24 hours.'));
+      body.appendChild(lc);
+    }
     var top = h('div', 'ah-card'); top.appendChild(h('h3', '', 'Welcome to the parayanam of Adityahridayam'));
     top.appendChild(h('p', '', 'May Surya Bhagavan bless you. Tick the Sundays you are free.' + ' The parayanam is every Sunday after sunrise.' + (me.missed >= 1 ? ' You could not come last time, so you are back in the queue.' : '')));
-    top.appendChild(h('p', 'ah-small', 'Parayanams completed: ' + (me.rounds || 0) + (me.last ? '. Last parayanam: ' + prettyD(me.last) + '.' : '.')));
+    top.appendChild(h('p', 'ah-small', 'Parayanams completed: ' + (me.rounds || 0) + (me.first ? '. First parayanam: ' + prettyD(me.first) : '') + (me.last ? '. Last parayanam: ' + prettyD(me.last) + '.' : '.')));
     body.appendChild(top);
+    if(me.line){
+      var ln = h('div', 'ah-card'); ln.appendChild(h('h3', '', 'Your place in the line'));
+      ln.appendChild(h('p', '', me.line.ticked ? 'You are number ' + me.line.pos + ' of ' + me.line.of + ' devotees waiting for a place. Each Sunday has ' + me.line.cap + ' places, and places are given at 9:00 AM every Sunday for the next Sunday.' : 'You have not ticked any Sunday yet. Please tick the Sundays you are free, so that a place can be given to you.'));
+      ln.appendChild(h('p', 'ah-small', 'Why this number: ' + me.line.basis + '. The order is: sevak order number, then new devotees, then fewer parayanams completed, then the longest waiting.' + (me.line.last ? ' You did not confirm the last place given, so you are at the end for now.' : '')));
+      body.appendChild(ln);
+    }
     var mineList = S.sundays.filter(function(s){ return s.slots.some(function(x){ return x.mine; }); });
     mineList.forEach(function(s){
       var mine = s.slots.filter(function(x){ return x.mine; })[0];
@@ -6494,7 +6512,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   function doAdm(p, text){ act(p, function(r){ A = r; renderAdmin(); msg(text || 'Saved.'); }); }
   function renderAdmin(){
     body.innerHTML = ''; hdr();
-    if(A.report.length){ var rp = h('div', 'ah-card'); rp.appendChild(h('h3', '', 'Missed 3 or more turns in a row')); A.report.forEach(function(x){ rp.appendChild(h('p', '', x.name + ' (' + x.missed + ')')); }); body.appendChild(rp); }
+    if(A.report.length){ var rp = h('div', 'ah-card'); rp.appendChild(h('h3', '', 'Missed 3 or more turns in a row')); A.report.forEach(function(x){ var rw = h('div', 'ah-row'); rw.appendChild(h('span', '', x.name + ' (' + x.missed + ')')); var pb = h('button', 'no', 'Pause her'); pb.type = 'button'; pb.setAttribute('aria-label', 'Pause ' + x.name); pb.onclick = function(){ if(!confirm('Pause ' + x.name + '? She will not be given any Sunday until you make her Active again.')) return; doAdm({ sub: 'status', id: x.id, status: 'Paused' }, x.name + ' is paused.'); }; rw.appendChild(pb); rp.appendChild(rw); }); body.appendChild(rp); }
     body.appendChild(h('h3', '', 'Waiting for approval (' + A.pending.length + ')'));
     if(!A.pending.length) body.appendChild(h('p', 'ah-small', 'No one is waiting.'));
     A.pending.forEach(function(p){
@@ -6516,16 +6534,49 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var mv = h('button', 'go', 'Practice completed: ready for parayanam'); mv.type = 'button'; mv.setAttribute('aria-label', 'Practice completed for ' + p.name); mv.onclick = function(){ if(!confirm('Mark the practice of ' + p.name + ' as completed?')) return; doAdm({ sub: 'toround1', id: p.id }, p.name + ' is ready for parayanam now.'); };
       r.appendChild(mv); c.appendChild(r); body.appendChild(c);
     });
+    if(A.hourly){ var hp = h('p', 'ah-small', A.hourly.ok ? 'Hourly check last ran: ' + A.hourly.last.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1] + ', '; }) + ' IST.' : 'The hourly check is not running' + (A.hourly.last ? ' (last ran ' + A.hourly.last + ')' : '') + '. Places not confirmed in time will not move until someone opens this page. In the Sabha sheet click Sabha tools, then Adityahridayam: start the hourly check.'); if(!A.hourly.ok){ hp.style.cssText = 'color:#9B1C1C;font-weight:700'; } body.appendChild(hp); }
+    var nx = A.sundays.filter(function(s){ return s.final && !s.past; })[0];
+    if(nx){
+      var hc = h('div', 'ah-card'); hc.appendChild(h('h3', '', 'Handover for ' + pretty(nx.date)));
+      var rows = nx.rows.filter(function(x){ return x.status !== 'Cannot come' && x.status !== 'Not confirmed'; });
+      var ho = []; ho.push('Adityahridayam Parayanam, ' + pretty(nx.date) + (nx.sunrise ? ', sunrise ' + nx.sunrise : '') + (A.time ? ' (' + A.time + ')' : ''));
+      rows.forEach(function(x, k){ ho.push((k + 1) + '. ' + x.name + ' - ' + (x.status === 'Allotted' ? 'not confirmed yet' : x.status.toLowerCase())); });
+      if(A.zoom && A.zoom.link) ho.push('Zoom: ' + A.zoom.link + (A.zoom.id ? ' | Meeting ID ' + A.zoom.id : '') + (A.zoom.pass ? ' | Passcode ' + A.zoom.pass : ''));
+      if(nx.youtube) ho.push('YouTube: ' + nx.youtube);
+      var hu = h('ol', 'ah-who'); rows.forEach(function(x){ hu.appendChild(h('li', '', x.name + ' \u2013 ' + (x.status === 'Allotted' ? 'not confirmed yet' : x.status.toLowerCase()) + (x.who ? ' (' + x.who.replace('mobile ending ', 'mobile ending ') + ')' : ''))); });
+      hc.appendChild(hu);
+      hc.appendChild(h('p', 'ah-small', 'Confirmed: ' + nx.confirmed + ' of ' + A.cap + '. ' + (nx.sunrise ? 'Sunrise: ' + nx.sunrise + '. ' : 'Sunrise time not added. ') + (nx.youtube ? 'YouTube link added.' : 'YouTube link not added yet.')));
+      if(A.zoom && A.zoom.link) hc.appendChild(h('p', 'ah-small', 'Zoom: Meeting ID ' + (A.zoom.id || '') + (A.zoom.pass ? ', Passcode ' + A.zoom.pass : '') + '. The sevak lets in only the devotees whose turn it is.'));
+      var cb1 = h('button', 'go', 'Copy the handover'); cb1.type = 'button'; cb1.onclick = function(){ copyText(ho.join('\n'), cb1); }; hc.appendChild(cb1);
+      body.appendChild(hc);
+    }
     var rem = [];
     A.sundays.forEach(function(s){ s.rows.forEach(function(x){ if(x.status === 'Allotted' && x.confirmBy) rem.push(x.name + ' (' + pretty(s.date) + ', ' + x.who.replace('mobile ending ', 'mobile ending ') + ', confirm by ' + x.confirmBy.slice(5).replace(/^(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ' '; }) + ' IST)'); }); });
-    if(rem.length){ var rc = h('div', 'ah-card'); rc.appendChild(h('h3', '', 'Reminder list: not confirmed yet')); var ru = h('ul', 'ah-who'); rem.forEach(function(t){ ru.appendChild(h('li', '', t)); }); rc.appendChild(ru); body.appendChild(rc); }
+    if(rem.length){ var rc = h('div', 'ah-card'); rc.appendChild(h('h3', '', 'Reminder list: not confirmed yet')); var ru = h('ul', 'ah-who'); rem.forEach(function(t){ ru.appendChild(h('li', '', t)); }); rc.appendChild(ru);
+      var msgT = ['\uD83D\uDE4F Adityahridayam Parayanam: please open the Sabha website and confirm your place (tap Confirm within 24 hours of the time shown, otherwise the place goes to the next devotee):'];
+      A.sundays.forEach(function(s){ s.rows.forEach(function(x){ if(x.status === 'Allotted' && x.confirmBy) msgT.push('\u2022 ' + x.name + ': ' + pretty(s.date) + ', confirm by ' + x.confirmBy.slice(5).replace(/^(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1] + ' '; }) + ' IST'); }); });
+      msgT.push('Hari Om. Surya Narayana Namah.');
+      var cb2 = h('button', 'go', 'Copy the reminder message for WhatsApp'); cb2.type = 'button'; cb2.onclick = function(){ copyText(msgT.join('\n'), cb2); }; rc.appendChild(cb2);
+      body.appendChild(rc); }
     body.appendChild(h('h3', '', 'Sundays'));
     A.sundays.forEach(function(s){
       var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.final ? (s.confirmed >= A.cap ? '  (final: all confirmed)' : '  (confirmation pending: ' + s.confirmed + ' of ' + A.cap + ')') : '  (not given yet)')));
       c.appendChild(sunriseRow(s)); c.appendChild(ytRow(s));
+      if(s.final && s.date <= todayIst() && s.rows.length){
+        var zr = h('div', 'ah-row'); var zb = h('button', '', ZJ[s.date] ? 'Check the Zoom list again' : 'Check who joined the Zoom'); zb.type = 'button';
+        zb.onclick = function(){ zb.disabled = true; act({ sub: 'zoom', date: s.date }, function(r){ A = r; ZJ[r.zoomDate] = r.zoomJoined || {}; renderAdmin(); msg('The Zoom list is shown against each name.' + (r.zoomUnmatched ? ' ' + r.zoomUnmatched + ' name(s) on Zoom had no Sabha number.' : '')); }); };
+        zr.appendChild(zb);
+        if(ZJ[s.date] && s.rows.some(function(x){ return (x.status === 'Allotted' || x.status === 'Confirmed') && ZJ[s.date][x.id] >= 10; })){
+          var zm = h('button', 'go', 'Mark everyone who joined the Zoom as Recited'); zm.type = 'button';
+          zm.onclick = function(){ if(!confirm('Mark as Recited every devotee of this Sunday who stayed on the Zoom for 10 minutes or more? You can still Undo each one.')) return; act({ sub: 'zoommark', date: s.date }, function(r){ A = r; ZJ[r.zoomDate] = r.zoomJoined || {}; renderAdmin(); msg(r.marked + ' marked as Recited.'); }); };
+          zr.appendChild(zm);
+        }
+        c.appendChild(zr);
+      }
+      if(s.final && !s.youtube && s.date <= todayIst()){ var yw = h('p', 'ah-small', 'The YouTube link of this Sunday is not added yet. It is looked for automatically every hour; you can also paste it above.'); yw.style.cssText = 'color:#9B1C1C;font-weight:700'; c.appendChild(yw); }
       if(s.final && A.confirmHours){ c.appendChild(h('p', 'ah-small', 'Each devotee has ' + A.confirmHours + ' hours from the time her place is given to confirm. After that the place goes to the next devotee in line, and she has last preference next time.')); }
       s.rows.forEach(function(x){
-        var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + ' \u2013 ' + x.status + (x.status === 'Allotted' && x.confirmBy ? ' (confirm by ' + x.confirmBy.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST; mobile ' + x.who.replace('mobile ending ', 'ending ') + ')' : '')));
+        var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + ' \u2013 ' + x.status + (x.status === 'Allotted' && x.confirmBy ? ' (confirm by ' + x.confirmBy.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST; mobile ' + x.who.replace('mobile ending ', 'ending ') + ')' : '') + (ZJ[s.date] ? (ZJ[s.date][x.id] ? ' \u2013 joined Zoom (' + ZJ[s.date][x.id] + ' min)' : ' \u2013 not seen on Zoom') : '')));
         var g = h('span', ''); 
         if(x.status === 'Allotted' || x.status === 'Confirmed'){
           if(s.date <= todayIst()){
@@ -6536,6 +6587,8 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
             var rm = h('button', 'no', 'Remove'); rm.type = 'button'; rm.onclick = function(){ doAdm({ sub: 'unassign', date: s.date, id: x.id }, x.name + ' is removed from this Sunday. The next devotee in line takes the place.'); };
             g.appendChild(rm);
           }
+        } else if((x.status === 'Cannot come' || x.status === 'Not confirmed') && s.date >= todayIst()){
+          var rs = h('button', '', 'Restore her place'); rs.type = 'button'; rs.onclick = function(){ doAdm({ sub: 'restore', date: s.date, id: x.id }, x.name + ' has her place again and 24 hours to confirm.'); }; g.appendChild(rs);
         } else if(x.status === 'Recited' || x.status === 'Did not come'){
           var u = h('button', '', 'Undo'); u.type = 'button'; u.onclick = function(){ doAdm({ sub: 'mark', date: s.date, id: x.id, result: 'undo' }, 'Undone.'); }; g.appendChild(u);
         }
