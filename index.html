@@ -4455,9 +4455,12 @@ const FIREBASE_CONFIG = {
       var who = people.filter(function(p){ return p.id === forPerson; })[0] || people[0];
       var err = el('div', 'prac-msg'); err.setAttribute('role', 'alert');
       /* a session at the same time as this person's own class is not offered */
-      var avail = data.sessions.filter(function(s){ return (s.busyFor || []).indexOf(who ? who.id : '') < 0; }), hiddenN = data.sessions.length - avail.length;
-      if(who && who.chosen){
-        var c = who.chosen, card = el('div', 'prac-card'); card.style.maxWidth = '420px';
+      var wid = who ? who.id : '';
+      var avail = data.sessions.filter(function(s){ return (s.busyFor || []).indexOf(wid) < 0 && (s.haveFor || []).indexOf(wid) < 0 && (s.clashFor || []).indexOf(wid) < 0; }), hiddenN = data.sessions.filter(function(s){ return (s.busyFor || []).indexOf(wid) >= 0; }).length;
+      var chosenL = who ? (who.chosenList || (who.chosen ? [who.chosen] : [])) : [];
+      if(chosenL.length){ body.appendChild(el('div', 'prac-row', (who.id ? who.name + ' can' : 'You can') + ' join one practice session of each course, and not two at the same time.')); }
+      chosenL.forEach(function(c){
+        var card = el('div', 'prac-card'); card.style.maxWidth = '420px'; var cerr = el('div', 'prac-msg'); cerr.setAttribute('role', 'alert');
         var waiting = c.state === 'pending';
         card.appendChild(el('span', 'prac-left' + (waiting ? ' few' : ''), waiting ? ('Waiting for the administrator\u2019s approval' + (who.id ? ' for ' + who.name : '')) : ('\u2713 ' + (who.id ? who.name + ' is' : 'You are') + ' approved for this session')));
         teacherHead(card, c); details(card, c);
@@ -4467,11 +4470,13 @@ const FIREBASE_CONFIG = {
           if(c.mid){ var rm = el('div', 'prac-row'); rm.appendChild(el('b', null, 'Meeting ID: ')); rm.appendChild(document.createTextNode(c.mid)); card.appendChild(rm); }
           if(c.pass){ var rp = el('div', 'prac-row'); rp.appendChild(el('b', null, 'Passcode: ')); rp.appendChild(document.createTextNode(c.pass)); card.appendChild(rp); } }
         var lv = el('button', 'prac-btn bad', waiting ? 'Cancel my request' : 'Leave this session'); lv.type = 'button';
-        lv.addEventListener('click', function(){ if(window.confirm(waiting ? 'Cancel this request?' : 'Leave this practice session? Your place will be given to another devotee.')) act(lv, err, { action: 'practiceleave', person: who.id }); });
-        card.appendChild(lv); card.appendChild(err); body.appendChild(card);
-      } else if(!avail.length){
-        body.appendChild(el('div', 'class-msg', hiddenN ? 'The practice sessions with open seats are at the same time as your class. Please check back soon.' : 'No practice session has open seats right now. Please check back soon.'));
+        lv.addEventListener('click', function(){ if(window.confirm(waiting ? 'Cancel this request?' : 'Leave this practice session? Your place will be given to another devotee.')) act(lv, cerr, { action: 'practiceleave', person: who.id, id: c.id }); });
+        card.appendChild(lv); card.appendChild(cerr); body.appendChild(card);
+      });
+      if(!avail.length){
+        body.appendChild(el('div', 'class-msg', chosenL.length ? 'There is no other practice session you can join now. You can join one practice session of each course, and not at the same time as another one.' : (hiddenN ? 'The practice sessions with open seats are at the same time as your class. Please check back soon.' : 'No practice session has open seats right now. Please check back soon.')));
       } else {
+        if(chosenL.length) body.appendChild(el('h4', 'prac-h', 'Join a practice session of another course'));
         body.appendChild(err);
         /* the list is not shown to everyone at once: the devotee first chooses what suits them */
         var fb = el('div', 'prac-filter'); fb.appendChild(el('div', 'prac-filter-h', 'Find a practice session that suits you'));
