@@ -1715,6 +1715,20 @@ function skbsMobileVariants(d){
   </div>
 </div>
 
+<div class="auth-overlay" id="nameOverlay" style="z-index:300;">
+  <div class="auth-box">
+    <h3>Please tell us your name</h3>
+    <p class="auth-sub">Your name is not saved in your profile yet. Please type your full name to continue. You need to do this only once.</p>
+    <form id="nameForm" autocomplete="off">
+      <label for="nmFull">Full Name</label>
+      <input id="nmFull" type="text" required minlength="2" maxlength="80">
+      <p class="auth-hint" id="nmMsg" role="status" style="min-height:1.2em;margin:8px 0;"></p>
+      <button type="submit" id="nmSave">Save and continue</button>
+      <p style="margin:14px 0 0;text-align:center;"><button class="auth-link" type="button" id="nmLogout">Log out</button></p>
+    </form>
+  </div>
+</div>
+
 <div class="auth-overlay" id="profileOverlay">
   <div class="auth-box">
     <button class="auth-close" type="button" id="pfClose" aria-label="Close">&times;</button>
@@ -1886,7 +1900,14 @@ const FIREBASE_CONFIG = {
         try{
           try{ await fsM.updateDoc(fsM.doc(db, 'members', u.uid), fields); }
           catch(e0){
-            if(e0 && e0.code === 'permission-denied' && 'city' in fields){ const f2 = Object.assign({}, fields); delete f2.city; await fsM.updateDoc(fsM.doc(db, 'members', u.uid), f2); }
+            if(e0 && e0.code === 'not-found'){
+              try{ await fsM.setDoc(fsM.doc(db, 'members', u.uid), Object.assign({ created_at: new Date().toISOString() }, fields), { merge: true }); }
+              catch(e1){
+                if(fields.full_name && Object.keys(fields).length === 1){ await authM.updateProfile(u, { displayName: fields.full_name }); return await profileFor(u); }
+                throw e1;
+              }
+            }
+            else if(e0 && e0.code === 'permission-denied' && 'city' in fields){ const f2 = Object.assign({}, fields); delete f2.city; await fsM.updateDoc(fsM.doc(db, 'members', u.uid), f2); }
             else throw e0;
           }
         }catch(e){
@@ -2821,7 +2842,9 @@ const FIREBASE_CONFIG = {
       inn.forEach(function(el){ el.style.display = 'inline-flex'; });
       var m = user.user_metadata || {};
       document.querySelectorAll('.member-name').forEach(function(el){ el.textContent = m.full_name || 'Devotee'; });
+      if(window.skbsNameAsk) window.skbsNameAsk(!String(m.full_name || '').trim());
     } else {
+      if(window.skbsNameAsk) window.skbsNameAsk(false);
       out.forEach(function(el){ el.style.display = 'inline-flex'; });
       inn.forEach(function(el){ el.style.display = 'none'; });
     }
@@ -2829,6 +2852,31 @@ const FIREBASE_CONFIG = {
   }
 
   window.skbsSetAuthUI = setAuthUI;
+  /* A name is needed for every member: ask for it (cannot be skipped) when the profile has none. */
+  (function(){
+    var ov = document.getElementById('nameOverlay'), f = document.getElementById('nameForm'),
+        inp = document.getElementById('nmFull'), msg = document.getElementById('nmMsg');
+    if(!ov || !f) return;
+    window.skbsNameAsk = function(need){
+      if(need){ ov.classList.add('open'); setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 50); }
+      else ov.classList.remove('open');
+    };
+    document.getElementById('nmLogout').addEventListener('click', function(){ ov.classList.remove('open'); if(window.skbsAuth) skbsAuth.logout(); });
+    f.addEventListener('submit', async function(e){
+      e.preventDefault();
+      var name = inp.value.trim().replace(/\s+/g, ' ');
+      if(name.length < 2){ msg.style.color = '#B3261E'; msg.textContent = 'Please type your full name.'; return; }
+      msg.style.color = '#14633A'; msg.textContent = 'Saving…';
+      try{
+        var d = await skbsAuth.saveProfile({ full_name: name });
+        d = d || {}; d.full_name = d.full_name || name;
+        setAuthUI({ user_metadata: d });
+        msg.textContent = '';
+      }catch(err){
+        msg.style.color = '#B3261E'; msg.textContent = (err && err.message) || 'Could not save. Please try again.';
+      }
+    });
+  })();
   window.skbsOpenAuth = function(type){ openAuthModal(type); };
 
   function openAuthModal(type){
@@ -3142,7 +3190,7 @@ const FIREBASE_CONFIG = {
   overlay.addEventListener('click', function(e){ if(e.target === overlay) closeSearch(); });
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape'){
-      document.querySelectorAll('.auth-overlay.open').forEach(function(o){ o.classList.remove('open'); });
+      document.querySelectorAll('.auth-overlay.open').forEach(function(o){ if(o.id !== 'nameOverlay') o.classList.remove('open'); });
     }
   });
 
