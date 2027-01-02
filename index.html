@@ -4449,6 +4449,97 @@ const FIREBASE_CONFIG = {
     });
     return fm;
   }
+  /* ---- notices: the teacher tells her devotees (cancelled / late / message); a devotee tells her teacher (cannot attend / late / message); before, during or after the class ---- */
+  var NK_T = { before: ['cancel', 'late', 'info'], during: ['cancel', 'late', 'short', 'info'], after: ['cancel', 'short', 'info'] };
+  var NK_D = { before: ['absent', 'late', 'info'], during: ['late', 'problem', 'absent', 'info'], after: ['absent', 'info'] };
+  function nkLabel(fromT, kind, phase){
+    if(fromT){
+      if(kind === 'cancel') return phase === 'after' ? 'The session was not held' : (phase === 'during' ? 'The session is cancelled now' : 'The session is cancelled');
+      if(kind === 'late') return phase === 'during' ? 'The session is starting late' : 'The session will start late';
+      if(kind === 'short') return 'The session ended early / could not be completed';
+      return 'Message from the teacher';
+    }
+    if(kind === 'absent') return phase === 'after' ? 'Could not attend' : (phase === 'during' ? 'Cannot attend today' : 'Cannot attend');
+    if(kind === 'late') return phase === 'during' ? 'Joining late' : 'Will join late';
+    if(kind === 'problem') return 'Could not join (link or network problem)';
+    return 'Message';
+  }
+  function nkChoice(fromT, kind, phase){   /* the words on the drop-down */
+    if(fromT){
+      if(kind === 'cancel') return phase === 'after' ? 'The session was not held' : (phase === 'during' ? 'Cancelling the session now' : 'The session is cancelled');
+      if(kind === 'late') return phase === 'during' ? 'I am starting late, please wait' : 'The session will start late';
+      if(kind === 'short') return 'The session ended early / could not be completed';
+      return 'Another message';
+    }
+    if(kind === 'absent') return phase === 'after' ? 'I could not attend, sorry' : (phase === 'during' ? 'I cannot attend today' : 'I cannot attend');
+    if(kind === 'late') return phase === 'during' ? 'I am joining late' : 'I will join late';
+    if(kind === 'problem') return 'I cannot join (link or network problem)';
+    return 'Another message';
+  }
+  var NK_PH = { before: 'told before the class', during: 'told during the class', after: 'told after the class' };
+  function nkTime(w){ var m = /^\d{4}-(\d\d)-(\d\d) (\d\d:\d\d)$/.exec(w || ''); return m ? (+m[2] + '/' + +m[1] + ' ' + m[3]) : ''; }
+  function nkCopy(text, msgEl){
+    function fallback(){ window.prompt('Copy this message (Ctrl+C) and paste it in WhatsApp:', text); }
+    try{ navigator.clipboard.writeText(text).then(function(){ msgEl.textContent = 'Copied. You can paste it in your WhatsApp group.'; msgEl.className = 'prac-msg'; }, fallback); }catch(e){ fallback(); }
+  }
+  function noticeForm(o){   /* o: {fromT, sid, person, dates, course, send(btn,msgEl,obj)} */
+    var fm = el('form', 'prac-form'); fm.noValidate = true; fm.hidden = true; fm.style.marginTop = '8px';
+    var today = todayIST(), dates = o.dates || [], idn = 'pn' + Math.random().toString(36).slice(2, 7);
+    var l1 = el('label', null, 'Class day'); l1.setAttribute('for', idn + 'd'); fm.appendChild(l1);
+    var sd = el('select'); sd.id = idn + 'd';
+    dates.forEach(function(d){ var op = el('option', null, d.label + (d.date === today ? ' (today)' : '')); op.value = d.date; sd.appendChild(op); });
+    var def = dates.filter(function(d){ return d.date >= today; })[0] || dates[dates.length - 1]; if(def) sd.value = def.date;
+    fm.appendChild(sd);
+    var l2 = el('label', null, o.fromT ? 'What do you want to tell the devotees?' : 'What do you want to tell your teacher?'); l2.setAttribute('for', idn + 'k'); fm.appendChild(l2);
+    var sk = el('select'); sk.id = idn + 'k'; fm.appendChild(sk);
+    var ph = el('div', 'prac-row'); ph.style.fontSize = '.85rem'; fm.appendChild(ph);
+    var l3 = el('label', null, 'Message (a short reason or the new time)'); l3.setAttribute('for', idn + 'm'); fm.appendChild(l3);
+    var im = el('input'); im.id = idn + 'm'; im.type = 'text'; im.maxLength = 150; fm.appendChild(im);
+    function phaseOf(){ var d = dates.filter(function(x){ return x.date === sd.value; })[0]; return d ? d.phase : 'before'; }
+    function fill(){
+      var phz = phaseOf(), list = (o.fromT ? NK_T : NK_D)[phz], keep = sk.value; sk.innerHTML = '';
+      list.forEach(function(k){ var op = el('option', null, nkChoice(o.fromT, k, phz)); op.value = k; sk.appendChild(op); });
+      if(list.indexOf(keep) >= 0) sk.value = keep;
+      ph.textContent = phz === 'before' ? 'The class has not started: this is a notice before the class.' : (phz === 'during' ? 'The class is on now: this is a notice during the class.' : 'The class is over: this is a notice after the class.');
+    }
+    sd.addEventListener('change', fill); fill();
+    var m = el('div', 'prac-msg'); m.setAttribute('role', 'alert'); fm.appendChild(m);
+    var row = el('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+    var sb = el('button', 'prac-btn', o.fromT ? 'Send the notice to my devotees' : 'Send to my teacher'); sb.type = 'submit'; row.appendChild(sb);
+    if(o.fromT){
+      var cb = el('button', 'prac-btn alt', 'Copy for WhatsApp'); cb.type = 'button';
+      cb.addEventListener('click', function(){
+        var lab = dates.filter(function(x){ return x.date === sd.value; })[0], k = sk.value, ps = phaseOf();
+        var t = 'Hari Om. ' + (o.course || 'Practice session') + ', ' + (lab ? lab.label : '') + ': ' + nkLabel(true, k, ps).toLowerCase() + '.' + (im.value.trim() ? ' ' + im.value.trim() : '');
+        nkCopy(t, m);
+      });
+      row.appendChild(cb);
+    }
+    fm.appendChild(row);
+    fm.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      if(sk.value === 'info' && !im.value.trim()){ m.textContent = 'Please type your message.'; m.className = 'prac-msg err'; im.focus(); return; }
+      flash = o.fromT ? 'Your notice has been sent to the devotees of ' + (o.course || 'this session') + '.' : 'Your message has been sent to your teacher.';
+      o.send(sb, m, { action: 'practicenotice', as: o.fromT ? 'teacher' : 'devotee', session: o.sid, person: o.person || '', date: sd.value, kind: sk.value, msg: im.value });
+    });
+    return fm;
+  }
+  function noticeList(host, list, fromT, sid, person, withdrawable){
+    if(!list || !list.length) return;
+    var ul = el('ul', 'prac-names');
+    list.forEach(function(n){
+      var li = el('li'); var who = n.name ? n.name + ': ' : '';
+      li.appendChild(document.createTextNode(shortDate(n.date) + ' \u2013 ' + who + nkLabel(fromT, n.kind, n.phase) + (n.msg ? ': ' + n.msg : '') + ' (' + (NK_PH[n.phase] || '') + (n.when ? ', ' + nkTime(n.when) : '') + ') '));
+      if(withdrawable){
+        var wb = el('button', 'prac-btn alt', 'Withdraw'); wb.type = 'button'; wb.style.cssText = 'padding:2px 10px;font-size:.8rem';
+        var we = el('span', 'prac-msg');
+        wb.addEventListener('click', function(){ flash = 'The notice was withdrawn.'; withdrawable(wb, we, { action: 'practicenotice', as: fromT ? 'teacher' : 'devotee', session: sid, person: person || '', date: n.date, kind: n.kind, clear: true }); });
+        li.appendChild(wb); li.appendChild(we);
+      }
+      ul.appendChild(li);
+    });
+    host.appendChild(ul);
+  }
   function buildDash(me){
     var sess = me.sessions || [], dash = el('div'); dash.style.cssText = 'max-width:640px;margin:8px 0 18px';
     dash.appendChild(el('h4', 'prac-h', 'My practice sessions'));
@@ -4477,6 +4568,16 @@ const FIREBASE_CONFIG = {
         var fm = attendForm(ps, si, sc);
         mb.addEventListener('click', function(){ fm.hidden = !fm.hidden; mb.setAttribute('aria-expanded', String(!fm.hidden)); mb.textContent = fm.hidden ? 'Mark attendance' : 'Close'; });
         sc.appendChild(mb); sc.appendChild(fm);
+      }
+      /* tell the devotees: cancelled / late / message (before, during or after the class) */
+      if((ps.dates || []).length){
+        var nh = el('h4', 'prac-h', 'Notices'); nh.style.marginTop = '14px'; sc.appendChild(nh);
+        var nf = noticeForm({ fromT: true, sid: ps.sid, course: ps.course, dates: ps.dates, send: function(b, me2, o){ return act(b, me2, o); } });
+        var nb = el('button', 'prac-btn', 'Tell my devotees (cancelled / late / message)'); nb.type = 'button'; nb.setAttribute('aria-expanded', 'false');
+        nb.addEventListener('click', function(){ nf.hidden = !nf.hidden; nb.setAttribute('aria-expanded', String(!nf.hidden)); nb.textContent = nf.hidden ? 'Tell my devotees (cancelled / late / message)' : 'Close'; });
+        sc.appendChild(nb); sc.appendChild(nf);
+        if((ps.tnotices || []).length){ sc.appendChild(el('div', 'prac-row', 'Notices you sent:')); noticeList(sc, ps.tnotices, true, ps.sid, '', function(b, me3, o){ return act(b, me3, o); }); }
+        if((ps.dnotices || []).length){ sc.appendChild(el('div', 'prac-row', 'Messages from your devotees:')); noticeList(sc, ps.dnotices, false, ps.sid, '', null); }
       }
       dash.appendChild(sc);
     });
@@ -4517,6 +4618,19 @@ const FIREBASE_CONFIG = {
         else { var a = el('a', 'prac-btn', 'Open the practice session link'); a.href = c.link; a.target = '_blank'; a.rel = 'noopener'; card.appendChild(a);
           if(c.mid){ var rm = el('div', 'prac-row'); rm.appendChild(el('b', null, 'Meeting ID: ')); rm.appendChild(document.createTextNode(c.mid)); card.appendChild(rm); }
           if(c.pass){ var rp = el('div', 'prac-row'); rp.appendChild(el('b', null, 'Passcode: ')); rp.appendChild(document.createTextNode(c.pass)); card.appendChild(rp); } }
+        if(!waiting && (c.tnotices || []).length){
+          var tb = el('div', 'class-msg'); tb.style.cssText = 'border-left:4px solid #B3261E;margin-top:10px';
+          tb.appendChild(el('b', null, 'Notice from the teacher'));
+          c.tnotices.forEach(function(n){ tb.appendChild(el('div', null, shortDate(n.date) + ': ' + nkLabel(true, n.kind, n.phase) + (n.msg ? '. ' + n.msg : ''))); });
+          card.appendChild(tb);
+        }
+        if(!waiting && (c.dates || []).length){
+          var nf2 = noticeForm({ fromT: false, sid: c.id, person: who.id, dates: c.dates, send: function(b, me2, o){ return act(b, me2, o); } });
+          var nb2 = el('button', 'prac-btn alt', 'Tell my teacher (cannot attend / late / message)'); nb2.type = 'button'; nb2.setAttribute('aria-expanded', 'false');
+          nb2.addEventListener('click', function(){ nf2.hidden = !nf2.hidden; nb2.setAttribute('aria-expanded', String(!nf2.hidden)); nb2.textContent = nf2.hidden ? 'Tell my teacher (cannot attend / late / message)' : 'Close'; });
+          card.appendChild(nb2); card.appendChild(nf2);
+          if((c.mine || []).length){ card.appendChild(el('div', 'prac-row', 'What you told your teacher:')); noticeList(card, c.mine, false, c.id, who.id, function(b, me3, o){ return act(b, me3, o); }); }
+        }
         var lv = el('button', 'prac-btn bad', waiting ? 'Cancel my request' : 'Leave this session'); lv.type = 'button';
         lv.addEventListener('click', function(){ if(window.confirm(waiting ? 'Cancel this request?' : 'Leave this practice session? Your place will be given to another devotee.')) act(lv, cerr, { action: 'practiceleave', person: who.id, id: c.id }); });
         card.appendChild(lv); card.appendChild(cerr); body.appendChild(card);
