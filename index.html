@@ -6307,6 +6307,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     slots.forEach(function(s){
       var li = h('li', s.mine ? 'me' : '', s.name + (s.mine ? ' (you)' : ''));
       if(s.status === 'Confirmed') li.appendChild(h('span', 'ah-tag', 'confirmed'));
+      if(s.status === 'Allotted') li.appendChild(h('span', 'ah-tag', 'not confirmed yet'));
       if(s.status === 'Recited') li.appendChild(h('span', 'ah-tag', 'recited'));
       if(s.status === 'Did not come') li.appendChild(h('span', 'ah-tag', 'did not come'));
       ul.appendChild(li);
@@ -6352,7 +6353,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     mineList.forEach(function(s){
       var mine = s.slots.filter(function(x){ return x.mine; })[0];
       var c2 = h('div', 'ah-card'); c2.appendChild(h('h3', '', s.final ? 'Your turn: ' + pretty(s.date) : 'Planned for you: ' + pretty(s.date))); if(s.sunrise) c2.appendChild(h('p', 'ah-small', 'Sunrise: ' + s.sunrise + '. Please be ready on Zoom a little before.'));
-      if(!s.final){ c2.appendChild(h('p', 'ah-small', 'This is not final yet. It becomes final on ' + s.finalAt.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST. You can still change the Sundays you are free below.')); }
+      if(!s.final){ c2.appendChild(h('p', 'ah-small', 'Places for this Sunday are not given yet. They are given on ' + s.finalAt.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST. You can still change the Sundays you are free below.')); }
       else if(mine.status === 'Confirmed'){ c2.appendChild(h('p', '', 'You have confirmed. Thank you!')); }
       if(s.final){
         c2.appendChild(h('p', 'ah-small', 'Surya Bhagavan awaits your offering.'));
@@ -6380,11 +6381,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     S.sundays.forEach(function(s){
       var m = mon(s.date); if(m !== last){ last = m; body.appendChild(h('h4', 'ah-mon', m)); }
       var c3 = h('div', 'ah-card'); var row = h('div', 'ah-row'); row.appendChild(h('b', '', pretty(s.date)));
-      row.appendChild(h('span', 'ah-small', s.final ? 'Final' : 'Not final until ' + s.finalAt.slice(5, 10).replace(/(\d\d)-(\d\d)/, function(q, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3); })));
+      row.appendChild(h('span', 'ah-small', s.final ? (s.allConfirmed ? 'Final: all confirmed' : 'Confirmation pending: ' + s.confirmed + ' of ' + S.cap + ' confirmed') : 'Places are given on ' + s.finalAt.slice(5, 10).replace(/(\d\d)-(\d\d)/, function(q, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3); }) + ', 9:00 AM'));
       c3.appendChild(row); if(s.sunrise) c3.appendChild(h('p', 'ah-small', 'Sunrise: ' + s.sunrise + '. The parayanam is after sunrise.')); c3.appendChild(who(s.slots)); if(s.youtube){ var yl = h('a', 'ah-btn', 'Watch on YouTube'); yl.href = s.youtube; yl.target = '_blank'; yl.rel = 'noopener'; yl.setAttribute('aria-label', 'Watch the parayanam of ' + pretty(s.date) + ' on YouTube'); c3.appendChild(yl); }
-      if(!s.final){
+      if(!s.final || s.open){
         var lab = h('label', 'ah-chk'); var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = s.available; cb.value = s.date; checks.push(cb);
-        lab.appendChild(cb); lab.appendChild(document.createTextNode(' I am free on this Sunday')); c3.appendChild(lab);
+        lab.appendChild(cb); lab.appendChild(document.createTextNode(s.final ? ' I am free on this Sunday (if someone gives up, I may get the place)' : ' I am free on this Sunday')); c3.appendChild(lab);
       } else if(s.available){ c3.appendChild(h('p', 'ah-small', 'You had said you were free.')); }
       body.appendChild(c3);
     });
@@ -6515,13 +6516,16 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       var mv = h('button', 'go', 'Practice completed: ready for parayanam'); mv.type = 'button'; mv.setAttribute('aria-label', 'Practice completed for ' + p.name); mv.onclick = function(){ if(!confirm('Mark the practice of ' + p.name + ' as completed?')) return; doAdm({ sub: 'toround1', id: p.id }, p.name + ' is ready for parayanam now.'); };
       r.appendChild(mv); c.appendChild(r); body.appendChild(c);
     });
+    var rem = [];
+    A.sundays.forEach(function(s){ s.rows.forEach(function(x){ if(x.status === 'Allotted' && x.confirmBy) rem.push(x.name + ' (' + pretty(s.date) + ', ' + x.who.replace('mobile ending ', 'mobile ending ') + ', confirm by ' + x.confirmBy.slice(5).replace(/^(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ' '; }) + ' IST)'); }); });
+    if(rem.length){ var rc = h('div', 'ah-card'); rc.appendChild(h('h3', '', 'Reminder list: not confirmed yet')); var ru = h('ul', 'ah-who'); rem.forEach(function(t){ ru.appendChild(h('li', '', t)); }); rc.appendChild(ru); body.appendChild(rc); }
     body.appendChild(h('h3', '', 'Sundays'));
     A.sundays.forEach(function(s){
-      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.final ? '  (final)' : '  (not final)')));
+      var c = h('div', 'ah-card'); c.appendChild(h('h3', '', pretty(s.date) + (s.final ? (s.confirmed >= A.cap ? '  (final: all confirmed)' : '  (confirmation pending: ' + s.confirmed + ' of ' + A.cap + ')') : '  (not given yet)')));
       c.appendChild(sunriseRow(s)); c.appendChild(ytRow(s));
-      if(s.final && s.confirmBy){ c.appendChild(h('p', 'ah-small', 'A devotee who has not confirmed by ' + s.confirmBy + ' IST loses the place; it goes to the next devotee in line.')); }
+      if(s.final && A.confirmHours){ c.appendChild(h('p', 'ah-small', 'Each devotee has ' + A.confirmHours + ' hours from the time her place is given to confirm. After that the place goes to the next devotee in line, and she has last preference next time.')); }
       s.rows.forEach(function(x){
-        var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + ' \u2013 ' + x.status));
+        var r = h('div', 'ah-row'); r.appendChild(h('span', '', x.name + ' \u2013 ' + x.status + (x.status === 'Allotted' && x.confirmBy ? ' (confirm by ' + x.confirmBy.replace(/^\d{4}-(\d\d)-(\d\d) /, function(m, mm, dd){ return (+dd) + ' ' + MON[+mm - 1].slice(0, 3) + ', '; }) + ' IST; mobile ' + x.who.replace('mobile ending ', 'ending ') + ')' : '')));
         var g = h('span', ''); 
         if(x.status === 'Allotted' || x.status === 'Confirmed'){
           if(s.date <= todayIst()){
